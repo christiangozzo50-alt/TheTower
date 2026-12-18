@@ -52,7 +52,7 @@ const LOD={l:0,tutti:[],vicino:/dettaglio-pieno/.test(location.hash)};
 function lodLega(r){const e={start:r[LOD.l][0],count:r[LOD.l][1],r};LOD.tutti.push(e);return e;}
 function lodSciogli(e){const i=LOD.tutti.indexOf(e);if(i>=0)LOD.tutti.splice(i,1);}
 function lodMetti(l){if(LOD.l===l)return;LOD.l=l;for(const e of LOD.tutti){const r=e.r[l];e.start=r[0];e.count=r[1];}}
-function mdForma(j,gonfio){const r=mdLeggi(j.m),n=r.n,k=1/12000*(j.s||1),pos=new Float32Array(n*3),hp=new Float32Array(n*3);for(let i=0;i<n;i++){const t=gonfio(r,i);for(let c=0;c<3;c++){const v=pos[i*3+c]=r.q[i*3+c]/12000*(j.s||1);hp[i*3+c]=v+r.nr[i*4+c]/127*t;}}
+function mdForma(j,gonfio,nome){const r=mdLeggi(j.m);if(nome)anatomia(r,nome,j.s,j.c&&j.c.scudo);const n=r.n,k=1/12000*(j.s||1),pos=new Float32Array(n*3),hp=new Float32Array(n*3);for(let i=0;i<n;i++){const t=gonfio(r,i);for(let c=0;c<3;c++){const v=pos[i*3+c]=r.q[i*3+c]/12000*(j.s||1);hp[i*3+c]=v+r.nr[i*4+c]/127*t;}}
   const A={pos:new THREE.BufferAttribute(pos,3),nor:new THREE.BufferAttribute(r.nr,4,true),idx:new THREE.BufferAttribute(r.idx,1)};if(r.bi){A.si=new THREE.BufferAttribute(r.bi,4);A.sw=new THREE.BufferAttribute(r.bw,4,true);}
   // livelli: 0 pieno, 1 in partita, 2 ombra in partita, 3 ombra da vicino
   const drM=lodLega([[0,r.ni],[r.ni,r.l1],[r.ni+r.l1,r.l2],[r.ni,r.l1]]),drH=lodLega([[0,r.no],[r.ni,r.c1],[r.ni,0],[0,0]]),hg=new THREE.BufferGeometry();

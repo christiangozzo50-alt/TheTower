@@ -172,7 +172,7 @@ function buildNpcs(){for(const n of npcs)mpRemoveHero(n);npcs=[];return;   // er
     mpMakeHero(R,c.id,[c.weapon,0,0,''],SKINPICK[c.id]||0);if(R.hero){R.hero.root.scale.setScalar(0.92);npcs.push(R);}});}
 function drawAs(R,dt,st){const bk={};for(const k2 of RKEYS){bk[k2]=P[k2];P[k2]=R[k2];}
   const gH=hero,gW=G.weapon,gC=G.cls,gS=G.state,uT=updTrail,uB=updBear;hero=R.hero;G.weapon=R.wobj;G.cls=R.cls;G.state=st||'play';updTrail=()=>{};updBear=()=>{};
-  try{_updHeroVisual(dt);}catch(e){}finally{for(const k2 of RKEYS){R[k2]=P[k2];P[k2]=bk[k2];}hero=gH;G.weapon=gW;G.cls=gC;G.state=gS;updTrail=uT;updBear=uB;}}
+  try{eroeVivo(dt);}catch(e){}finally{for(const k2 of RKEYS){R[k2]=P[k2];P[k2]=bk[k2];}hero=gH;G.weapon=gW;G.cls=gC;G.state=gS;updTrail=uT;updBear=uB;}}
 let npcNear=null;
 function updNpcs(dt){const on=G.scene==='cellar';npcNear=null;
   for(const R of npcs){if(!R.hero)continue;R.hero.root.visible=on;if(!on)continue;drawAs(R,dt,'play');

@@ -8,12 +8,12 @@
    ========================================================= */
 const EV={on:!/eroi-prima/.test(location.hash),ver:4,dati:new Map(),corso:new Map(),no:new Set(),H:.225,S:.76,A:.60};
 // una forma scaricata si apre solo la prima volta che serve: quelle mai viste non occupano memoria
-EV.dati.get=function(n){const D=Map.prototype.get.call(this,n);if(!D||!D.chiuso)return D;const E=evLeggi(D.chiuso);E.nome=n;this.set(n,E);return E;};
+EV.dati.get=function(n){const D=Map.prototype.get.call(this,n);if(!D||!D.chiuso)return D;const E=evLeggi(D.chiuso,n);E.nome=n;this.set(n,E);return E;};
 const EVS=['pelle','capelli','stoffa','stoffa2','stoffa3','cuoio','cuoio2','acciaio','acciaio2','oro','scuro','bianco','iride','bocca','pelo','gemma','lana','osso'];
 const EVM={acciaio:.55,acciaio2:.45,oro:.55,gemma:1,bianco:0};
 const evNome=(id,sk)=>id+(sk||0);
 // contorno: la stessa figura gonfiata di poco lungo le normali (un po' meno sulla testa)
-function evLeggi(j){const t=j.t||.0095;return mdForma(j,(r,i)=>r.bi[i*4]===3?t*.72:t);}
+function evLeggi(j,n){const t=j.t||.0095;return mdForma(j,(r,i)=>r.bi[i*4]===3?t*.72:t,n);}
 // colori: tavolozza × ombre; una copia per ogni colore del negozio, condivisa da tutti
 function evGeo(D,pal,k){let g=D.col.get(k);if(g)return g;g=mdGeo(D,pal);if(D.col.size>12)D.col.clear();D.col.set(k,g);return g;}
 /* Scaricamento dei modelli: pochi alla volta, e se la rete inciampa si riprova da soli (sul telefono succede spesso).

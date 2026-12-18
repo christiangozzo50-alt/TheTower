@@ -685,6 +685,7 @@ function syncEnemy(e,dt){
     p.neck.rotation.x+=(head-p.neck.rotation.x)*damp(dt,8);
     p.jaw.rotation.x+=((breath||st==='roarWind'||(st==='fireWind'&&w>0.5)||st==='trans'?0.6:0.05)-p.jaw.rotation.x)*damp(dt,14);
     p.tail.forEach((s,i)=>{s.rotation.x=Math.sin(t*2+i*0.8)*0.15+(e.tailT>0?0.5:0);});e.tailT=(e.tailT||0)-dt;
+    if(typeof dragoVola==='function')dragoVola(p,e,dt,air,st,w,breath);
     p.fire.emissiveIntensity=breath?3.5:1.2+Math.sin(t*4)*0.3;
     const sq=e.landT>0?e.landT/0.25:0;p.g.scale.set(1+sq*0.1,1-sq*0.12,1+sq*0.1);break;}
   }

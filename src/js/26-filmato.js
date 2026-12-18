@@ -29,6 +29,7 @@ function fmAs(h,fn){const R=h.R,bk={};for(const k of FM_KEYS){bk[k]=P[k];P[k]=R[
   try{return fn();}catch(e){if(!fmAs.err){fmAs.err=1;console.warn('filmato',e);}}
   finally{for(const k of FM_KEYS){R[k]=P[k];P[k]=bk[k];}hero=gH;G.weapon=gW;G.cls=gC;G.state=gS;G.scene=gSc;G.solids=gSo;G.timers=gT;window.__LABCALM=lc;S.atkSpd=sp;}}
 function fmDraw(h,dt){const R=h.R,H=R.hero;if(!H)return;H.root.visible=h.on;if(!h.on){fmRibOff(H);return;}
+  if(H.sc&&h.pose){scRimetti(H.sc.S);H.sc.h.v=H.sc.q.v=0;H.sc.j.clear();}
   if(h.pose){   // posa di regia (in ginocchio, alle sbarre, urlo...)
     const tg=tgBase(),W=WREST[h.c.weapon]||{},B=BREST[h.id]||BREST_DEF;Object.assign(tg,{shF:W.sh,elF:W.el,wrF:W.wr,shB:B.sh,elB:B.el,wrB:B.wr});
     h.poseT+=dt;h.pose(tg,h,h.poseT);H.root.position.set(R.x,R.y,R.z);H.root.rotation.z=0;H.model.rotation.y=R.face*Math.PI/2;H.model.scale.set(R.face,1,1);
@@ -36,7 +37,7 @@ function fmDraw(h,dt){const R=h.R,H=R.hero;if(!H)return;H.root.visible=h.on;if(!
     for(const mm of H.mats){mm.emissive.copy(mm.userData.baseE);mm.emissiveIntensity=mm.userData.baseI;}fmRibOff(H);}
   else fmAs(h,()=>{const uB=updBear;updBear=()=>{};
     try{if(H.an&&H.an.wc&&H.arms){H.arms[0].wr.rotation.x-=H.an.wc;H.an.wc=0;}
-      _updHeroVisual(dt);if(AV2()){spinModel(H);twoHands(H,anOf(H),dt);weaponFloor(H,anOf(H));deathRoot(H,anOf(H),dt);}}
+      if(H.sc)scRimetti(H.sc.S);_updHeroVisual(dt);if(AV2()){spinModel(H);twoHands(H,anOf(H),dt);weaponFloor(H,anOf(H));deathRoot(H,anOf(H),dt);}sciolto(dt);}
     finally{updBear=uB;}});
   // scudo alzato per parare (senza l'abilità)
   if(h.blockT>0&&!h.pose&&!R.atk){const b=H.arms[1];b.sh.rotation.x=-1.25;b.el.rotation.x=-0.85;}

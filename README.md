@@ -17,6 +17,9 @@ src/js/51-... 57-...     modelli compatti e livelli di dettaglio, corpi, armi e 
 src/js/58-... 61-...     armeria, altare, seminterrato, bottega
 src/js/62-tutorial.js    il tutorial
 src/js/70-oggetti-nuovi.js  elmi, corazze, guanti e armi nuove, Zannadrago ed Eclissi
+src/js/53b-anatomia.js   risagoma i corpi scolpiti (petto, vita, polpacci, polsi) quando si aprono
+src/js/74-corpo-sciolto.js  movimento continuo: presa delle armi (tabella PORTA), corpo che segue, nemici, peso delle armi pesanti
+src/js/75-volo-drago.js  il volo del drago
 src/js/99-avvio.js       fa partire il gioco
 build.py                 unisce tutto in index.html
 ```
