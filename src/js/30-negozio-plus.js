@@ -95,50 +95,7 @@ function cosPic(c){const col=hexCss(c.col||'#ffd27a');
   if(c.cat==='frame')return `<span class="cos-tagp fr" data-fr="${c.id}" style="--fc:${col}"><b>${esc(MP.name())}</b></span>`;
   if(c.cat==='pet'){const im=petThumb(c.id);return im?`<img class="cos-petimg" src="${im}" alt="">`:`<span class="cos-aura" style="--ac:${col}"><b></b></span>`;}
   return '';}
-const RI_SVG={
-  amu:'<svg class="cos-pic" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 14 Q50 44 70 14" fill="none" stroke="#d9b45a" stroke-width="4"/><path d="M50 40 L68 58 L50 88 L32 58 Z" fill="#ff4d6a" stroke="#fff" stroke-width="2"/><path d="M50 40 L58 58 L50 88 L42 58 Z" fill="#ff8a9c"/><circle cx="50" cy="40" r="6" fill="#d9b45a"/></svg>',
-  key:'<svg class="cos-pic" viewBox="0 0 100 100" aria-hidden="true"><circle cx="34" cy="38" r="17" fill="none" stroke="#ffd27a" stroke-width="8"/><path d="M46 50 L80 84 M66 70 L74 62 M74 78 L82 70" stroke="#ffd27a" stroke-width="8" stroke-linecap="round"/><circle cx="34" cy="38" r="6" fill="#7a5a1a"/></svg>',
-  scr:'<svg class="cos-pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="24" y="22" width="52" height="58" rx="4" fill="#f3e6c8" stroke="#8a6a3a" stroke-width="3"/><rect x="18" y="16" width="64" height="10" rx="5" fill="#c9a06a"/><rect x="18" y="76" width="64" height="10" rx="5" fill="#c9a06a"/><path d="M34 40 H66 M34 50 H62 M34 60 H58" stroke="#8a6a3a" stroke-width="3"/><circle cx="64" cy="66" r="7" fill="#c7a8ff" stroke="#fff" stroke-width="2"/></svg>',
-  ton:'<svg class="cos-pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="42" y="14" width="16" height="14" rx="3" fill="#8a6a3a"/><path d="M40 28 H60 V40 Q78 50 74 70 Q70 88 50 88 Q30 88 26 70 Q22 50 40 40 Z" fill="#7fe08a" stroke="#fff" stroke-width="3"/><path d="M30 64 Q50 56 70 64 Q68 84 50 84 Q32 84 30 64" fill="#3fae5a"/><path d="M44 50 H56 M50 44 V56" stroke="#fff" stroke-width="5"/></svg>',
-  pack:'<svg class="cos-pic" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 40 H80 V84 H20 Z" fill="#7a5434" stroke="#2a1a0e" stroke-width="3"/><path d="M14 30 H86 V42 H14 Z" fill="#9a6a3e" stroke="#2a1a0e" stroke-width="3"/><path d="M50 30 V84" stroke="#d9b45a" stroke-width="7"/><path d="M50 30 Q36 10 30 22 Q28 30 50 30 Q72 30 70 22 Q64 10 50 30" fill="#ff4d6a" stroke="#2a1a0e" stroke-width="2"/></svg>'};
-
-/* ---------- le schede del negozio ---------- */
-const buyB=(attr,p)=>`<button class="sh-buy" ${attr} ${COINS.n<p?'disabled':''}>${coinI}<span>${fmtC(p)}</span></button>`;
 const COS_CAT1={trail:'Scia dell\'arma',kill:'Effetto uccisione',aura:'Aura',pet:'Compagno',title:'Titolo',frame:'Cornice'};
-function cosCard(c,offer){const own=cosOwn(c.id),on=own&&COS.sel[c.cat]===c.id,R=COS_R[c.r];
-  return `<article class="sh-card cos-card r${c.r}${on?' on':''}" style="--vc:${hexCss(c.col||'#ffd27a')};--rc:${R.css}"><button class="sh-stage cos-stage" data-cprev="${c.id}" aria-label="Anteprima di ${esc(c.n)}">${cosPic(c)}${on?'<em class="sh-rib">In uso</em>':''}<span class="cos-rar">${R.n}</span><span class="cos-try">Anteprima</span></button>
-    <div class="sh-info"><b>${esc(c.n)}</b><span>${COS_CAT1[c.cat]} · ${esc(c.d)}</span></div>
-    ${own?`<button class="sh-buy ${on?'off':'wear'}" data-cwear="${c.id}">${on?'Togli':'Usa'}</button>`:offer?buyB(`data-cbuy="${c.id}"`,c.p):'<button class="sh-buy off" disabled>Non in vendita oggi</button>'}</article>`;}
-function renderCos(){const today=cosToday();let h=`<div class="sh-h"><b>Oggi dal Mercante</b><span>nuovi tra ${untilNew()} · tocca l'immagine per vederli in azione</span></div>`;
-  for(let r=4;r>=1;r--){const l=today.filter(c=>c.r===r);if(!l.length)continue;h+=`<div class="sh-h rr" style="--rc:${COS_R[r].css}"><b>${l.length>1?['','Comuni','Rari','Epici','Leggendari'][r]:COS_R[r].n}</b><span>${fmtC(COS_P[r])} rubini</span></div>`+l.map(c=>cosCard(c,true)).join('');}
-  const mine=COS_LIST.filter(c=>cosOwn(c.id));
-  h+=`<div class="sh-h"><b>I tuoi cosmetici</b><span>${mine.length?'uno per tipo: tocca «Usa» per indossarlo':'non ne hai ancora'}</span></div>`;
-  for(const [cat,tt] of COS_CATS){const l=mine.filter(c=>c.cat===cat);if(l.length)h+=`<div class="sh-h sub"><b>${tt}</b></div>`+l.map(c=>cosCard(c,false)).join('');}
-  return h+'<p class="note">Titoli e cornici li vedono gli amici e i compagni in co-op. Aure ed effetti li vede anche chi ti guarda come spettatore.</p>';}
-function riCard(o){const n=riN(o.id),on=!!RI.prep[o.id]&&n>0,full=n>=RI_MAX;
-  return `<article class="sh-card ri-card${on?' on':''}" style="--vc:${o.col}"><div class="sh-stage cos-stage">${RI_SVG[o.id]}<span class="sh-cnt">${n}/${RI_MAX}</span>${on?'<em class="sh-rib">Pronto</em>':''}</div>
-    <div class="sh-info"><b>${esc(o.n)}</b><span>${esc(o.d)}</span></div>
-    <div class="ri-act">${full?'<button class="sh-buy off" disabled>Pieno</button>':buyB(`data-ribuy="${o.id}"`,o.p)}${n?`<button class="sh-buy ${on?'off':'wear'}" data-riprep="${o.id}" aria-pressed="${on}">${on?'Non usare':'Prepara'}</button>`:''}</div></article>`;}
-function riHtml(){const canPack=RUN_ITEMS.every(o=>riN(o.id)<RI_MAX);
-  return `<div class="sh-h"><b>Per la prossima scalata</b><span>prepara quelli che vuoi: si consumano quando entri nella torre</span></div>`+RUN_ITEMS.map(riCard).join('')+
-  `<article class="sh-card ri-card pack" style="--vc:#ffd27a"><div class="sh-stage cos-stage">${RI_SVG.pack}<em class="sh-rib">−25%</em></div>
-    <div class="sh-info"><b>Pacchetto della scalata</b><span>Uno di ognuno dei 4 oggetti, già preparati per la prossima scalata</span></div>
-    <s class="sh-was">${fmtC(RUN_ITEMS.reduce((s,o)=>s+o.p,0))}</s>${canPack?buyB('data-bundle="run"',RUN_PACK_P):'<button class="sh-buy off" disabled>Ne hai già troppi</button>'}</article>`;}
-const _rsPlus=renderShop;
-renderShop=function(){
-  if(shTab==='cos'){const t=shTab;shTab='ogg';try{_rsPlus();}finally{shTab=t;}
-    for(const b of document.querySelectorAll('#shop .tab'))b.setAttribute('aria-selected',b.dataset.st===shTab);
-    const box=$('shBody');box.className='sh-body sh-cos';box.innerHTML=renderCos();return;}
-  _rsPlus();const box=$('shBody');
-  if(shTab==='casse'){
-    const leg=box.querySelector('.cr-leggenda .sh-info');if(leg)leg.insertAdjacentHTML('beforeend',`<span class="pity">${PITY>=PITY_N-1?'<b>La prossima è Leggendaria sicura!</b>':`Leggendaria sicura entro ${PITY_N-PITY} casse`}</span><i class="pity-bar"><i style="width:${PITY/(PITY_N-1)*100}%"></i></i>`);}
-  else if(shTab==='ogg')box.insertAdjacentHTML('afterbegin',riHtml());
-  else if(shTab==='skin'){const vn=box.querySelector('.sh-h.vn');if(vn){const nx=vn.nextElementSibling;if(nx&&nx.classList.contains('sh-card'))nx.remove();vn.remove();}
-    const h=box.querySelector('.sh-h:not(.vn)');const left=SKRR_MAX-skrrN();
-    if(h)h.insertAdjacentHTML('beforeend',left>0?`<button class="sh-rr" data-rr="1" ${COINS.n<SKRR_P?'disabled':''}>Rinnova ${coinI}${SKRR_P} <small>(${left} oggi)</small></button>`:'<small class="sh-rr-off">Rinnovi finiti per oggi</small>');}};
-// una scheda in più: Cosmetici
-(function(){const tabs=document.querySelector('#shop .sh-tabs');if(tabs&&!tabs.querySelector('[data-st="cos"]')){const b=document.createElement('button');b.className='tab';b.dataset.st='cos';b.setAttribute('role','tab');b.textContent='Cosmetici';
-  const sk=tabs.querySelector('[data-st="skin"]');sk?sk.after(b):tabs.appendChild(b);}})();
 function shPay(p){if(COINS.n<p)return false;COINS.n-=p;saveCoins();coinHud();sfx('pick');tributo(p);return true;}
 $('shop').addEventListener('click',e=>{
   const cb=e.target.closest('[data-cbuy]');if(cb&&!cb.disabled){const c=COS_BY[cb.dataset.cbuy];if(!c||cosOwn(c.id)||!cosToday().includes(c))return;if(!shPay(c.p))return;
@@ -258,7 +215,11 @@ function petTick(dt){const c=cosOf('pet');petSet(c?c.id:null);const g=CPET.g;if(
   const tx=P.x-f*(slime?1.0:0.85),ty=slime?P.y:P.y+1.9+Math.sin(t*2.4)*0.12;
   CPET.x+=(tx-CPET.x)*damp(dt,slime?7:4.5);CPET.y+=(ty-CPET.y)*damp(dt,slime?10:4);
   const hop=slime?Math.abs(Math.sin(t*6))*0.32:0;g.position.set(CPET.x,CPET.y+hop,(P.z||0)+0.45);
-  const dx=tx-CPET.x;g.rotation.y+=((Math.abs(dx)>0.05?(dx>0?0.5:-0.5):f*0.35)-g.rotation.y)*damp(dt,6);
+  // guarda sempre dove va: quando cambia verso si gira (passando col muso dalla parte di chi guarda), non va mai all'indietro
+  const dx=tx-CPET.x,vx=(CPET.x-(CPET.px==null?CPET.x:CPET.px))/Math.max(dt,.004);CPET.px=CPET.x;CPET.v=(CPET.v||0)+(clamp(vx,-12,12)-(CPET.v||0))*damp(dt,10);
+  if(Math.abs(CPET.v)>.5)CPET.d=CPET.v>0?1:-1;else if(Math.abs(dx)<.3)CPET.d=f;const dr=CPET.d||f,co=Math.min(1,Math.abs(CPET.v)/4);
+  // il draghetto è scolpito di profilo (muso a destra): a sinistra è mezzo giro; gli altri guardano avanti e si voltano di lato quanto più corrono
+  const ry=CPET.id==='pet_drago'?(dr>0?-.28:-Math.PI+.28):dr*(.40+.75*co);g.rotation.y+=(ry-g.rotation.y)*damp(dt,CPET.id==='pet_drago'?9:8);
   const pp=g.userData.parts;
   if(pp.wings)pp.wings.forEach((w,i)=>{const s=i?1:-1;if(CPET.id==='pet_drago')w.rotation.x=s*(0.6+Math.sin(t*12)*0.5);else if(CPET.id==='pet_gufo')w.rotation.z=s*(0.2+Math.sin(t*14)*0.35);else w.rotation.z=s*(0.5+Math.sin(t*30)*0.6);});
   if(pp.halo){const k=1+Math.sin(t*5)*0.15;pp.halo.scale.setScalar(k);if(Math.random()<dt*6)burst(CPET.x,CPET.y,0xd8ff7a,1,0.2,0,0.1,0.45);}
@@ -280,55 +241,43 @@ const _hbCos=heartbeat;heartbeat=function(){_hbCos.apply(this,arguments);if(!fbO
   fbPatch('players/'+encodeURIComponent(nameKey(MP.name())),{n:MP.name(),pid:PID,t:Date.now(),ti:ti?ti.id:'',fr:fr?fr.id:''}).catch(()=>{});};
 const _slCos=statLine;statLine=function(p){const s=_slCos(p),ti=p&&COS_BY[p.ti];return ti?`<i class="cos-ti">${esc(ti.n)}</i> `+s:s;};
 
-/* ---------- anteprima dentro il negozio: una scena vera, ripresa da una seconda telecamera ----------
+/* ---------- anteprima dei cosmetici: una scena vera su un piano della torre (la inquadra il file 60) ----------
    Il tuo eroe (quello vero, nel seminterrato dietro al negozio) corre verso un nemico, lo colpisce con tre
    fendenti e lo sconfigge; poi torna indietro e il nemico ricompare. Scia, effetto uccisione, aura e compagno
    sono quelli del gioco; titolo e cornice compaiono sopra la testa. */
 const CV={c:null,on:false,t:0,ph:'run',pt:0,hits:0,base:0,dir:1,ex:0,e:null,cam:null,bk:null,respawn:0};
-const CVW=168,CVH=210;
 const _cosOfCv=cosOf;cosOf=function(cat){if(CV.on&&CV.c&&CV.c.cat===cat)return CV.c;return _cosOfCv(cat);};
-// foto della scena principale con la telecamera dell'anteprima (stessa resa a pixel del gioco)
-function cvShot(cam){const E=psEnv(),T=psRT(CVW,CVH);
-  const bk={t:towerG.visible,l:levelGroup.visible,c:cellarG.visible,h:hemi.intensity,s:sun.intensity,fn:scene.fog.near,ff:scene.fog.far,sg:safeG&&safeG.visible};
-  towerG.visible=true;levelGroup.visible=true;cellarG.visible=false;if(safeG)safeG.visible=false;hemi.intensity=0.6;sun.intensity=0.7;scene.fog.near=26;scene.fog.far=70;
-  try{if(PIX.ok){renderer.setRenderTarget(T.a);renderer.render(scene,cam);const u=E.mat.uniforms;u.tCol.value=T.a.texture;u.tDep.value=T.a.depthTexture;u.res.value.set(CVW,CVH);u.cn.value=cam.near;u.cf.value=cam.far;
-      renderer.setRenderTarget(T.b);renderer.render(E.q,E.oc);}
-    else{renderer.setRenderTarget(T.b);renderer.render(scene,cam);}
-    renderer.readRenderTargetPixels(T.b,0,0,CVW,CVH,T.buf);}finally{renderer.setRenderTarget(null);towerG.visible=bk.t;levelGroup.visible=bk.l;cellarG.visible=bk.c;if(safeG)safeG.visible=bk.sg;hemi.intensity=bk.h;sun.intensity=bk.s;scene.fog.near=bk.fn;scene.fog.far=bk.ff;}
-  const img=new ImageData(CVW,CVH),d=img.data;for(let y=0;y<CVH;y++)d.set(T.buf.subarray((CVH-1-y)*CVW*4,(CVH-y)*CVW*4),y*CVW*4);for(let i=3;i<d.length;i+=4)d[i]=255;return img;}
 function cvEnemy(){cvEnemyOff();try{const n=G.enemies.length;spawnEnemy('guard',{x:CV.ex,summon:true});const e=G.enemies[n];if(!e)return;
   e.cvPrev=true;e.face=-CV.dir;e.x=CV.ex;e.y=0;e.state='idle';e.sc=(e.sc||1)*1.1;CV.e=e;}catch(err){CV.e=null;}}
 function cvEnemyOff(){const e=CV.e;CV.e=null;if(!e)return;e.dead=true;try{scene.remove(e.parts.root);disposeObj(e.parts.root);}catch(err){}const i=G.enemies.indexOf(e);if(i>=0)G.enemies.splice(i,1);}
 function cvKill(){const e=CV.e;if(!e)return;const x=e.x,y=e.y+(e.h||2)*0.5,col=e.color||0xe8e0cc;cvEnemyOff();
   const k=cosOf('kill');if(k)try{killFx(k,x,y,false);}catch(err){}
   burst(x,y,col,18,6,5);sfx('die');for(let i=0;i<5;i++){const mm=new THREE.Mesh(chunkGeo,chunkMat(col));mm.scale.setScalar(rand(0.25,0.45));mm.position.set(x,y,0);scene.add(mm);G.chunks.push({m:mm,vx:rand(-4,4),vy:rand(4,8),vz:rand(-1,1.5),rx:rand(-10,10),rz:rand(-10,10),t:0});}
-  CV.respawn=1.6;}
-function cosView(id){const c=COS_BY[id];if(!c||G.scene!=='cellar'||G.state!=='shop')return;closeView(true);
-  CV.bk={x:P.x,y:P.y,face:P.face};CV.base=-3.6;CV.dir=1;CV.ex=CV.base+CV.dir*2.9;P.x=CV.base;P.y=0;
-  Object.assign(CV,{c,on:true,t:0,ph:'atk',pt:0.25,hits:0,respawn:0,cx:null});P.vx=0;P.atk=null;P.face=CV.dir;
-  if(!CV.cam)CV.cam=new THREE.PerspectiveCamera(42,CVW/CVH,0.1,80);
-  cvEnemy();const pc=cosOf('pet');petSet(pc?pc.id:null);
-  SV.m=null;SV.k='cos:'+id;
-  const cv=$('svCan');cv.width=CVW;cv.height=CVH;cv.parentNode.classList.add('cv-on');
-  const R=COS_R[c.r];$('svHero').textContent=COS_CAT1[c.cat]+' · '+R.n;$('svName').textContent=c.n;$('svName').style.color=R.css;$('svDesc').textContent=c.d;$('shView').style.setProperty('--vc',R.css);
-  let tg=$('cvTag');if(!tg){tg=document.createElement('span');tg.id='cvTag';tg.className='cos-tagp';cv.parentNode.insertBefore(tg,cv);}
-  const ti=cosOf('title'),fr=cosOf('frame');tg.innerHTML=`<b>${esc(MP.name())}</b>${ti?`<small>${esc(ti.n)}</small>`:''}`;
-  if(fr){tg.dataset.fr=fr.id;tg.style.setProperty('--fc',fr.col);}else{delete tg.dataset.fr;tg.style.removeProperty('--fc');}tg.hidden=!(ti||fr);
-  const fx=$('cvFx');if(fx)fx.hidden=true;
-  cvAct();$('shView').hidden=false;sfx('ui');
-  const loop=()=>{if(!CV.on||SV.k!=='cos:'+id)return;try{cvAim();$('svCan').getContext('2d').putImageData(cvShot(CV.cam),0,0);cvTagPos();}catch(err){}SV.raf=requestAnimationFrame(loop);};SV.raf=requestAnimationFrame(loop);}
-function cvAim(){const cat=CV.c&&CV.c.cat,wide=cat==='trail'||cat==='kill',cam=CV.cam;
-  // scia ed effetti: eroe e nemico; compagno, aura, nome: stretto sull'eroe (e il compagno, che gli sta dietro)
-  const cx=wide?CV.base+CV.dir*1.55:cat==='pet'?(P.x+CPET.x)/2:P.x+CV.dir*0.15,cy=cat==='pet'?1.5:1.3,z=wide?7.4:cat==='pet'?6.0:5.6;
-  CV.cx=CV.cx==null?cx:CV.cx+(cx-CV.cx)*0.12;cam.position.set(CV.cx,cy+0.3,z);cam.lookAt(CV.cx,cy,0);cam.updateMatrixWorld();}
-function cvTagPos(){const tg=$('cvTag');if(!tg||tg.hidden)return;const v=new THREE.Vector3(P.x,P.y+2.6,P.z||0).project(CV.cam),cv=$('svCan'),r=cv.getBoundingClientRect(),pr=cv.parentNode.getBoundingClientRect();
-  tg.style.left=(r.left-pr.left+(v.x+1)/2*r.width)+'px';tg.style.top=(r.top-pr.top+(1-v.y)/2*r.height)+'px';}
-// la coreografia: attacca tre volte, il nemico cade, corre indietro, corre avanti, ricomincia
+  CV.respawn=CV.c&&CV.c.cat==='kill'?1.15:1.6;}
+/* Scie ed effetti uccisione: niente camminate, l'effetto si deve vedere subito e di continuo.
+   Scia: un fendente dietro l'altro contro un nemico che regge. Uccisione: un colpo, il nemico cade, ne arriva un altro.
+   Chi combatte da lontano tira davvero, e il tiro porta il colore della scia. */
+const CVT=[];
+function cvColpito(){const e=CV.e;if(!e)return;e.flash=0.10;e.flinch=0.2;burst(e.x,e.y+0.9,0xffffff,5,4,2);sfx('hit');if(CV.c&&CV.c.cat==='kill')cvKill();}
+function cvTiro(){const tr=cosOf('trail'),arco=WTYPES[G.weapon.type].cast.kind==='arrow',col=tr?sciaCol(tr):(G.cls.fx||0xb48cff),M=boltMats(col),m=new THREE.Mesh(arco?arrowGeo:boltGeo,arco?(tr?M.halo:arrowMat):M.core);
+  if(!arco||tr){const h=new THREE.Mesh(haloGeo,M.halo);h.scale.setScalar(arco?.8:1.25);m.add(h);m.add(new THREE.Mesh(boltTailGeo,M.tail));}m.position.set(P.x+P.face*.9,P.y+1.35,0);scene.add(m);CVT.push({m,tr,vx:9*P.face});}
+function cvTiri(dt){for(let i=CVT.length-1;i>=0;i--){const q=CVT[i],p=q.m.position;p.x+=q.vx*dt;if(q.tr)burst(p.x-.2,p.y,sciaCol(q.tr),2,1.2,.5,0,0);if(!CV.on||!CV.e||p.x*CV.dir>=(CV.ex-.25*CV.dir)*CV.dir){scene.remove(q.m);CVT.splice(i,1);if(CV.on)cvColpito();}}}
+function cvColpi(dt,cat){const lontano=!!WTYPES[G.weapon.type].cast;P.x=CV.base+CV.dir*(lontano?.1:1.2);P.vx=0;P.face=CV.dir;CV.ph='atk';CV.pt-=dt;
+  if(CV.colpo>0){CV.colpo-=dt;if(CV.colpo<=0){if(lontano)cvTiro();else cvColpito();}}
+  if(CV.pt<=0&&!P.atk&&CV.e&&!(CV.e.spawnT>0)){try{startAttack(true);}catch(e){}const A=P.atk;CV.colpo=A?A.wind+A.act*.45:.15;CV.hits++;CV.pt=cat==='kill'?.8:CV.hits%6===0?.5:.06;}}
+function sciaCol(c){return c.rain?SCIA7[Math.floor(G.time*9)%SCIA7.length]:c.col;}
+const SCIA7=[0xff5a5a,0xffa53a,0xffe14a,0x6ee06a,0x4ad8ff,0x6a8cff,0xd06aff];
+// in partita: frecce e colpi magici prendono il colore della scia scelta (prima la scia si vedeva solo con le armi da mischia)
+const _spScia=spawnProj;spawnProj=function(o){const c=o&&o.owner==='p'&&!o.ghost&&(o.kind==='bolt'||o.kind==='arrow')&&G.scene==='tower'?cosOf('trail'):null;if(c&&o.kind==='bolt')o.col=sciaCol(c);const r=_spScia.apply(this,arguments);
+  if(c&&o.mesh){o.scia=c;if(o.kind==='arrow'){const M=boltMats(sciaCol(c));o.mesh.material=M.halo;o.mesh.add(new THREE.Mesh(boltTailGeo,M.tail));}}return r;};
+const _upScia=updProjs;updProjs=function(dt){const r=_upScia.apply(this,arguments);for(const p of G.projs)if(p.scia&&!p.dead&&p.mesh)burst(p.mesh.position.x,p.mesh.position.y,sciaCol(p.scia),1,1,.45,0,0);return r;};
+// aure, compagni, titoli, cornici: attacca tre volte, il nemico cade, corre indietro, corre avanti, ricomincia
 function cvTick(dt){if(!CV.on)return;if(G.scene!=='cellar'||G.state!=='shop'){cvStop();return;}CV.t+=dt;
   P.landT-=dt;if(P.atk){P.atk.t+=dt;if(P.atk.t>=P.atk.wind+P.atk.act+P.atk.rec)P.atk=null;}
   if(CV.respawn>0){CV.respawn-=dt;if(CV.respawn<=0)cvEnemy();}
   // il nemico: nel negozio il gioco non lo aggiorna, quindi comparsa, lampo e sobbalzo vanno avanti qui
   {const e=CV.e;if(e){if(e.spawnT>0)e.spawnT=Math.max(0,e.spawnT-dt);if(e.flash>0)e.flash=Math.max(0,e.flash-dt);if(e.flinch>0)e.flinch=Math.max(0,e.flinch-dt);e.t=(e.t||0)+dt;}}
+  cvTiri(dt);const cat=CV.c&&CV.c.cat;if(cat==='trail'||cat==='kill')return cvColpi(dt,cat);
   CV.pt-=dt;const near=CV.base+CV.dir*1.2,sp=4;
   if(CV.ph==='atk'){P.vx=0;P.face=CV.dir;if(CV.pt<=0&&!P.atk){if(CV.hits<3&&CV.e){try{startAttack(true);}catch(err){}CV.hits++;CV.pt=0.38;
         const e=CV.e;if(e){setTimeout(()=>{if(CV.e===e){e.flash=0.12;e.flinch=0.2;burst(e.x,e.y+0.5,0xffffff,5,4,2);sfx('hit');if(CV.hits>=3)cvKill();}},180);}}
@@ -337,15 +286,9 @@ function cvTick(dt){if(!CV.on)return;if(G.scene!=='cellar'||G.state!=='shop'){cv
   else if(CV.ph==='wait'){P.vx=0;if(CV.pt<=0&&CV.e){CV.ph='fwd';}}
   else if(CV.ph==='fwd'){P.face=CV.dir;P.vx=CV.dir*sp;P.x+=P.vx*dt;if((P.x-near)*CV.dir>=0){P.x=near;P.vx=0;CV.ph='atk';CV.pt=0.15;CV.hits=0;}}
   if(CV.ph==='atk'&&CV.hits===0&&(P.x-near)*CV.dir<0){/* prima volta: l'eroe è ancora alla base */CV.ph='fwd';}}
-function cvStop(){if(!CV.on)return;CV.on=false;cvEnemyOff();if(CV.bk){P.x=CV.bk.x;P.y=CV.bk.y;P.face=CV.bk.face;}P.vx=0;P.atk=null;CV.c=null;
-  const pc=cosOf('pet');petSet(pc?pc.id:null);const cv=$('svCan');if(cv){cv.width=112;cv.height=140;cv.parentNode.classList.remove('cv-on');}const tg=$('cvTag');if(tg)tg.hidden=true;}
-function cvAct(){const c=CV.c;if(!c)return;const own=cosOwn(c.id),on=own&&COS.sel[c.cat]===c.id,can=!own&&cosToday().includes(c);
-  $('svAct').innerHTML=own?`<button class="sh-buy ${on?'off':'wear'}" data-cwear="${c.id}">${on?'Togli':'Usa'}</button>`:can?`<button class="sh-buy" data-cbuy="${c.id}" ${COINS.n<c.p?'disabled':''}>${coinI}<span>${fmtC(c.p)}</span></button>`:'';
-  $('svNote').textContent=own?'È tuo.':can?(COINS.n<c.p?'Ti mancano '+fmtC(c.p-COINS.n)+' rubini.':''):'Oggi il Mercante non lo vende: torna un altro giorno.';}
+function cvStop(){if(!CV.on)return;CV.on=false;CV.colpo=0;cvTiri(0);cvEnemyOff();if(CV.bk){P.x=CV.bk.x;P.y=CV.bk.y;P.face=CV.bk.face;}P.vx=0;P.atk=null;CV.c=null;
+  const pc=cosOf('pet');petSet(pc?pc.id:null);}
 const _uhvCv=updHeroVisual;updHeroVisual=function(dt){try{cvTick(dt);}catch(e){}return _uhvCv(dt);};
-const _cvClose=closeView;closeView=function(q){cvStop();return _cvClose.apply(this,arguments);};
-$('shop').addEventListener('click',e=>{const b=e.target.closest('[data-cprev]');if(b){e.stopPropagation();cosView(b.dataset.cprev);}},true);
-const _rsCv=renderShop;renderShop=function(){const r=_rsCv.apply(this,arguments);if(CV.on&&CV.c)cvAct();return r;};
 const _csCv=closeShop;closeShop=function(){cvStop();return _csCv.apply(this,arguments);};
 
 /* ---------- Venom: non si vende più; è del giocatore «zero» ---------- */

@@ -343,6 +343,7 @@ function legIK(crouch,z){const L1=.48,L2=.43,h=Math.max(.3,.95-crouch-.09),d=cla
 function poseShop(R,cls,over){const t=Object.assign({crouch:.1,ff:.3,fb:-.3,lean:0,head:0,twist:0,shF:-2,elF:-.2,wrF:0,shB:-1,elB:-.5,wrB:0,sF:0,sB:0,ry:.5},SHOP_POSE[cls.id],over);
   const [hF,kF]=t.kick||legIK(t.crouch,t.ff),[hB,kB]=legIK(t.crouch,t.fb);Object.assign(t,{hF,kF,hB,kB});
   try{const a=applyVariant(buildWeaponMesh(cls.weapon,3,null),{type:cls.weapon,rarity:3,v:0});R.arms[0].wr.add(a.g);if(cls.weapon==='pugnali'){const b=applyVariant(buildWeaponMesh(cls.weapon,3,null),{type:cls.weapon,rarity:3,v:0});R.arms[1].wr.add(b.g);}}catch(e){}
+  for(const a of R.arms)a.wr.traverse(o=>{if(o.isPoints)o.visible=false;});   // in miniatura gli aloni coprivano tutto
   applyPose(R,t,1,1);R.arms[0].sh.rotation.z=t.sF;R.arms[1].sh.rotation.z=t.sB;
   for(const [i,h,k,free] of [[0,hF,kF,!!t.kick],[1,hB,kB,false]])if(R.legs[i].foot)R.legs[i].foot.rotation.x=free?.35:clamp(-(h+k),-.9,.9);
   for(const f of R.flows||[])f.segs.forEach((g,i)=>{g.rotation.x=(i===0?f.base:0.1)+(i===0?.75:.2)*f.amp;});
@@ -367,20 +368,9 @@ function openCrate(cr){const f=Math.max(5,STATS.best||1);let r=Math.max(cr.min,r
   const o=Math.random()<0.5?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f);invAdd(o);saveInv();crateShow(cr,o);return o;}
 
 /* ---------- il mercante ---------- */
-const SHOP_X=-4.0;
+const SHOP_X=-6.0;
 // il mercante del seminterrato è lo stesso che compare sui piani (con la sua bancarella)
 function merchantModel(){return travelMerchantModel();}
-function merchantModelOld(){const g=new THREE.Group();
-  const robe=toon(0x3a2a55),robe2=toon(0x4b3770),hood=toon(0x2a1e40),gold=toon(0xd9b45a,{emissive:0x5a3a00,emissiveIntensity:0.4}),wood=toon(0x5a3a22);
-  mesh(new THREE.ConeGeometry(0.55,1.7,14),robe,0,0.85,0,g);mesh(new THREE.CylinderGeometry(0.3,0.42,0.12,14),robe2,0,0.95,0,g);
-  mesh(rbox(0.5,0.08,0.06,0.02),gold,0,0.95,0.38,g);mesh(sph(0.3,14,12),hood,0,1.85,0,g);
-  const tip=mesh(new THREE.ConeGeometry(0.2,0.45,10),hood,0,2.15,-0.12,g);tip.rotation.x=-0.6;
-  mesh(sph(0.17,10,8),new THREE.MeshBasicMaterial({color:0x0a0710}),0.06,1.83,0.17,g,true);
-  for(const s of [-1,1])mesh(sph(0.04,6,6),new THREE.MeshBasicMaterial({color:0xffd27a}),0.05+s*0.07,1.86,0.3,g,true);
-  mesh(rbox(1.0,0.75,0.6,0.05),wood,-0.05,0.38,0.8,g);mesh(rbox(1.06,0.08,0.66,0.03),gold,-0.05,0.78,0.8,g);
-  for(let i=0;i<4;i++)mesh(new THREE.CylinderGeometry(0.07,0.07,0.03,12),gold,-0.4+i*0.17,0.84+(i%2)*0.03,0.8,g);
-  mesh(rbox(0.3,0.26,0.22,0.04),toon(0x7a5434),0.3,0.95,0.75,g);mesh(sph(0.06,8,6),toon(0x6fd0ff,{emissive:0x1a6aa0,emissiveIntensity:0.6}),0.3,1.12,0.75,g);
-  mesh(sph(0.09,10,8),new THREE.MeshBasicMaterial({color:0xffc56b}),-0.42,1.3,0.75,g,true);return g;}
 function crateModel(id){const g=new THREE.Group(),T={viandante:[0x7a5434,0x3a3a44,0x8a8a96],eroe:[0x2e3f5c,0xa9b3c4,0x5fb0ff],leggenda:[0x2a1830,0xd9b45a,0xc27bff],mitica:[0x3a0c14,0xffd27a,0xff5470]}[id];
   const body=toon(T[0]),band=toon(T[1],{metalness:0.4}),gem=toon(T[2],{emissive:T[2],emissiveIntensity:0.5});
   mesh(rbox(1.3,0.72,0.86,0.06),body,0,0.36,0,g);
@@ -393,7 +383,7 @@ function crateModel(id){const g=new THREE.Group(),T={viandante:[0x7a5434,0x3a3a4
 const CRATE_IMG={},PORTRAIT={v:null};
 function crateImg(id){if(CRATE_IMG[id]!=null)return CRATE_IMG[id];try{const m=crateModel(id);m.rotation.y=-0.55;m.position.y=0.06;const u=psURL(psShot(m,72,96,{cx:0,cy:0.55,h:2.5,dist:9,oy:2.2},true));disposeObj(m);return CRATE_IMG[id]=u;}catch(e){return CRATE_IMG[id]='';}}
 function portraitImg(){if(PORTRAIT.v!=null)return PORTRAIT.v;try{const m=merchantModel();m.rotation.y=0.35;const u=psURL(psShot(m,48,48,{cx:0.05,cy:1.65,h:1.15,dist:9,oy:0.1},false));disposeObj(m);return PORTRAIT.v=u;}catch(e){return PORTRAIT.v='';}}
-(function(){const C=cellarG,g=merchantModel();g.position.set(SHOP_X+0.35,0,-2.1);g.rotation.y=-0.25;C.add(g);
+(function(){const C=cellarG,g=merchantModel();g.position.set(SHOP_X+0.35,0,-2.1);g.rotation.y=-0.25;C.add(g);ARRV.mercante=[g];
   // insegna appesa sopra il banco
   const [cn,x]=cv(128,48);x.fillStyle='#5a4020';x.fillRect(0,0,128,48);
   x.strokeStyle='#c8963a';x.lineWidth=4;x.strokeRect(3,3,122,42);x.fillStyle='#ffd27a';x.font='bold 22px "Pixelify Sans", monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('BOTTEGA',64,25);
@@ -402,65 +392,29 @@ function portraitImg(){if(PORTRAIT.v!=null)return PORTRAIT.v;try{const m=merchan
   mesh(new THREE.PlaneGeometry(1.7,0.64),new THREE.MeshBasicMaterial({map:tx}),0,0,0.04,sg,true);mesh(rbox(1.78,0.7,0.06,0.02),toon(0x2a2a32),0,0,0,sg);
   for(const s of [-0.7,0.7])mesh(new THREE.CylinderGeometry(0.02,0.02,CELLAR_CEIL-3.9,6),toon(0x3a3a44),s,(CELLAR_CEIL-3.9)/2+0.32,0,sg,true);
   const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),SHOP_X,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);
-  INTER.push({id:'shop',x:SHOP_X,y:2.6,name:'Mercante',sub:()=>`${fmtC(COINS.n)} rubini · casse e skin`,ring:r,act:openShop});})();
+  INTER.push({id:'shop',x:SHOP_X,y:2.6,name:'Mercante',sub:()=>`${fmtC(COINS.n)} rubini · casse e skin`,ring:r,act:()=>openShop()});})();
 
 let shTab='casse';
+// la bottega si disegna nel file 60: qui restano prezzi, acquisti e chiusura
 function openShop(){if(G.state!=='cellar')return;G.state='shop';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);shTab='casse';renderShop();$('shop').hidden=false;}
-function closeShop(){closeView(true);$('shop').hidden=true;if(G.state==='shop'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
+function closeShop(){$('shop').hidden=true;if(G.state==='shop'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 const SH_QUOTES=['«Rubini lucenti, merce rara.»','«Tutto ha un prezzo, eroe. Anche la gloria.»','«Questa l\'ho trovata al piano cento. Forse.»','«Ogni rubino ha una storia. La tua quanti ne vale?»','«Oggi ho roba che domani non avrò.»'];
 const coinI='<i class="cn" aria-hidden="true"></i>';
-function renderShop(){$('shCoins').textContent=fmtC(COINS.n);for(const b of document.querySelectorAll('#shop .tab'))b.setAttribute('aria-selected',b.dataset.st===shTab);
-  const pi=portraitImg(),pe=$('shPortrait');if(pi&&pe.getAttribute('src')!==pi)pe.src=pi;pe.hidden=!pi;$('shQuote').textContent=SH_QUOTES[dayNo()%SH_QUOTES.length];
-  const off=dailyOffer(),box=$('shBody');box.className='sh-body sh-'+shTab;
-  const buyBtn=(k,p)=>`<button class="sh-buy" data-buy="${k}" ${COINS.n<p?'disabled':''}>${coinI}<span>${fmtC(p)}</span></button>`;
-  if(shTab==='casse'){box.innerHTML=CRATES.map(c=>{const k='c:'+c.id,p=priceOf(k),im=crateImg(c.id),disc=k===off?'−30% oggi':(k==='c:mitica'&&mythSale()?'−10% oggi':'');
-      return `<article class="sh-card cr-${c.id}"><div class="sh-stage">${im?`<img src="${im}" alt="">`:''}${disc?`<em class="sh-rib">${disc}</em>`:''}</div>
-      <div class="sh-info"><b>${c.n}</b><span>${c.d}</span></div>${disc?`<s class="sh-was">${fmtC(c.p)}</s>`:''}${buyBtn(k,p)}</article>`;}).join('')
-      +`<p class="note">Gli oggetti finiscono nell'armadio. Le armi sono per ${esc(G.cls.name)}.</p>`;}
-  else if(shTab==='ogg'){const full=STONES.n>=STONE_MAX,sp=priceOf('o:stone');
-    box.innerHTML=`<div class="sh-h"><b>Oggetti</b></div><article class="sh-card" style="--vc:#ff4a64"><div class="sh-stage"><i class="sh-stone"></i><span class="sh-cnt">${STONES.n}/${STONE_MAX}</span></div>
-      <div class="sh-info"><b>Pietra della rinascita</b><span>Quando muori puoi scegliere se usarla: rinasci sul posto con metà vita. Una volta per run, si consuma.</span></div>
-      ${full?'<button class="sh-buy off" disabled>Ne hai già 3</button>':buyBtn('o:stone',sp)}</article>
-      <article class="sh-card" style="--vc:#7fd0ff"><div class="sh-stage"><i class="sh-seal"></i><span class="sh-cnt">${WARP.n}</span></div>
-      <div class="sh-info"><b>Sigillo del Santuario</b><span>A inizio scalata puoi usarlo per partire dal piano ${WARP_F} con un potenziamento a scelta. Lo lasciano, molto di rado, i guardiani dal piano 15 in su.</span></div>
-      <button class="sh-buy off" disabled>Non in vendita</button></article>`+fragShop(buyBtn);}
-  else{const card=(k,daily)=>{const o=sParse(k),c=clsOf(o.cid),own=ownsS(k),on=SSEL[o.cid]===k&&own,unl=isUnlocked(c),p=priceOf('s:'+k),im=thumbOf(k);
-      return `<article class="sh-card sh-sk${on?' on':''}" style="--vc:${VARS[o.v].c}"><button class="sh-stage" data-view="${k}" aria-label="Guarda da vicino">${im?`<img src="${im}" alt="">`:`<i class="sh-sw"></i>`}<i class="sh-zoom" aria-hidden="true"></i>${on?'<em class="sh-rib">Indossata</em>':''}</button>
-      <div class="sh-info"><b>${esc(skinName(k))}</b><span>${esc(c.name)}${unl?'':' <i class="sh-lock">da sbloccare</i>'}</span></div>
-      ${own?`<button class="sh-buy ${on?'off':'wear'}" data-wear="${k}" ${unl?'':'disabled'}>${on?'Togli':'Indossa'}</button>`:buyBtn('s:'+k,p)}</article>`;};
-    const day=dailySkins();
-    box.innerHTML=(venomCan()?`<div class="sh-h vn"><b>Recupera Venom</b><span>restituisci il rimborso</span></div>${card(VENOM_K,false)}`:'')+`<div class="sh-h"><b>Skin di oggi</b><span>nuove tra ${untilNew()}</span></div>${day.map(k=>card(k,true)).join('')}`
-      
-      +'<p class="note">Tocca una skin per guardarla da vicino. Ogni giorno ne arrivano 3 nuove, quelle comprate le trovi nell\'armadio.</p>';}}
-/* ---------- vista ingrandita della skin ---------- */
-const SV={k:null,m:null,fr:null,a:0.5,spin:0.6,drag:null,raf:0};
-function openView(k){closeView(true);try{SV.m=skinModel(k);}catch(e){return;}SV.k=k;SV.a=SV.m.userData.ry||0.5;SV.spin=0.6;SV.fr=psFrame(SV.m,1.14,0.8);SV.fr.cy-=0.08;
-  const o=sParse(k),c=clsOf(o.cid),sk=SKINS[o.cid][o.sk];$('svHero').textContent=o.v==='venom'?c.name+' · Edizione limitata':c.name+' · '+VARS[o.v].n;$('svName').textContent=o.v==='venom'?'Venom':(sk.name||'Skin');$('svName').style.color=VARS[o.v].c;
-  $('svDesc').textContent=o.v==='venom'?'Interamente nera, con occhi, dettagli e magia rosso sangue.':(sk.desc||'');$('shView').style.setProperty('--vc',VARS[o.v].c);svAct();$('shView').hidden=false;sfx('ui');
-  let last=performance.now();const loop=t=>{if(!SV.m)return;const dt=Math.min(0.05,(t-last)/1000);last=t;if(!SV.drag)SV.a+=SV.spin*dt;SV.m.rotation.y=SV.a;
-    try{const img=psShot(SV.m,112,140,SV.fr,true);$('svCan').getContext('2d').putImageData(img,0,0);}catch(e){}SV.raf=requestAnimationFrame(loop);};SV.raf=requestAnimationFrame(loop);}
-function svAct(){const k=SV.k,o=sParse(k),c=clsOf(o.cid),own=ownsS(k),on=SSEL[o.cid]===k&&own,unl=isUnlocked(c),p=priceOf('s:'+k);
-  $('svAct').innerHTML=own?`<button class="sh-buy ${on?'off':'wear'}" data-wear="${k}" ${unl?'':'disabled'}>${on?'Togli':'Indossa'}</button>`:`<button class="sh-buy" data-buy="s:${k}" ${COINS.n<p?'disabled':''}>${coinI}<span>${fmtC(p)}</span></button>`;
-  $('svNote').textContent=unl?(own?'È tua.':(COINS.n<p?'Ti mancano '+fmtC(p-COINS.n)+' rubini.':'')):'Sblocca '+c.name+' per indossarla.';}
-function closeView(quiet){cancelAnimationFrame(SV.raf);if(SV.m){disposeObj(SV.m);SV.m=null;}SV.k=null;const v=$('shView');if(v&&!v.hidden){v.hidden=true;if(!quiet)sfx('ui');}}
-(function(){const c=$('svCan');const pt=e=>e.touches?e.touches[0].clientX:e.clientX;
-  const down=e=>{SV.drag={x:pt(e),a:SV.a};};const move=e=>{if(!SV.drag)return;SV.a=SV.drag.a+(pt(e)-SV.drag.x)*0.012;};const up=()=>{SV.drag=null;};
-  c.addEventListener('pointerdown',e=>{c.setPointerCapture&&c.setPointerCapture(e.pointerId);down(e);});c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
-  $('shView').addEventListener('click',e=>{const r=e.target.closest('[data-rot]');if(r){SV.a+=+r.dataset.rot*0.6;SV.spin=0;return;}if(e.target.id==='shView'||e.target.closest('#svClose'))closeView();});})();
-$('shop').addEventListener('click',e=>{const vw=e.target.closest('[data-view]');if(vw){openView(vw.dataset.view);return;}const t=e.target.closest('.tab');if(t){shTab=t.dataset.st;sfx('ui');renderShop();return;}
+function renderShop(){}
+$('shop').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){shTab=t.dataset.st;sfx('ui');renderShop();return;}
   const b=e.target.closest('[data-buy]');if(b&&!b.disabled){const k=b.dataset.buy,p=priceOf(k);if(COINS.n<p||(k==='s:'+VENOM_K&&!venomCan()))return;COINS.n-=p;saveCoins();coinHud();sfx('pick');
     if(k.startsWith('c:')){openCrate(CRATES.find(c=>'c:'+c.id===k));}
     else if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));if(isUnlocked(c)||c.tier>=3||(UNL.frag[c.id]||0)>=fragNeed(c)){COINS.n+=p;saveCoins();coinHud();return;}UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();toast(UNL.frag[c.id]>=fragNeed(c)?`${c.name}: frammenti completi!`:'Frammento comprato',UNL.frag[c.id]>=fragNeed(c)?'Sbloccala al piedistallo nel seminterrato':`${c.name} ${UNL.frag[c.id]}/${fragNeed(c)}`);}
     else if(k==='o:stone'){if(STONES.n>=STONE_MAX){COINS.n+=p;saveCoins();coinHud();return;}STONES.n++;saveStones();toast('Pietra della rinascita',`Ne hai ${STONES.n}`);}
     else{const sk=k.slice(2),o=sParse(sk),c=clsOf(o.cid);if(!OWNS.includes(sk))OWNS.push(sk);store.set('shopskins',OWNS);if(isUnlocked(c)){SSEL[o.cid]=sk;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);}toast('Nuova skin!',skinName(sk)+' per '+c.name);}
-    tributo(p);renderShop();if(SV.k)svAct();return;}
-  const w=e.target.closest('[data-wear]');if(w&&!w.disabled){const k=w.dataset.wear,o=sParse(k);if(SSEL[o.cid]===k)delete SSEL[o.cid];else SSEL[o.cid]=k;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);sfx('equip');renderShop();if(SV.k)svAct();}});
+    tributo(p);renderShop();return;}
+  const w=e.target.closest('[data-wear]');if(w&&!w.disabled){const k=w.dataset.wear,o=sParse(k);if(SSEL[o.cid]===k)delete SSEL[o.cid];else SSEL[o.cid]=k;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);sfx('equip');renderShop();}});
 $('board').addEventListener('click',e=>{const b=e.target.closest('.sk');if(b&&!b.disabled&&G.cls&&SSEL[G.cls.id]){delete SSEL[G.cls.id];store.set('shopskinsel',SSEL);}},true);
 $('shClose').onclick=()=>{sfx('ui');closeShop();};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&G.state==='shop'){e.preventDefault();e.stopPropagation();if(SV.k)closeView();else closeShop();}},true);
-const _padBackSh=padBack;padBack=function(){if(SV.k){closeView();return true;}const b=$('shClose');if(b&&b.offsetParent!==null&&!b.closest('[hidden]')){b.click();return true;}return _padBackSh();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&G.state==='shop'){e.preventDefault();e.stopPropagation();closeShop();}},true);
+const _padBackSh=padBack;padBack=function(){const b=$('shClose');if(b&&b.offsetParent!==null&&!b.closest('[hidden]')){b.click();return true;}return _padBackSh();};
 const _uhvS=updHeroVisual;updHeroVisual=function(dt){_uhvS(dt);if(G.scene==='tower')barrelCoins();};
-if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{openShop,COINS,addCoins,recolor,dailySkins,openView,closeView,SV,OWNS,SSEL,skinOf:id=>skinOf(id)});
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{openShop,COINS,addCoins,recolor,dailySkins,OWNS,SSEL,skinOf:id=>skinOf(id)});
 
 /* =========================================================
    MERCANTE ERRANTE (vita o rubini), PIETRA DELLA RINASCITA,

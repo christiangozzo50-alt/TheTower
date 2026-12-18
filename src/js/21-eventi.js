@@ -10,7 +10,7 @@ function evHudSet(t,warn){if(evHud.textContent!==t)evHud.textContent=t;if(evHud.
 setInterval(()=>{if((G.scene!=='tower'||!G.event||G.state==='over')&&!evHud.hidden)evHud.hidden=true;},400);
 const _sfEv=startFloor;
 startFloor=function(f){G.evT=null;G.evDone=false;G.evSpawned=false;G.evStart=G.time;G.evMt=2.5;G.evThief=null;evHud.hidden=true;
-  _sfEv(f);if(G.event==='tempo')G.evT=Math.round(20+2.6*Math.max(4,G.queue.length));};
+  _sfEv(f);if(G.event==='tempo')G.evT=Math.round(23+2.8*Math.max(4,G.queue.length));};
 const _bqEv=buildQueue;
 buildQueue=function(f){const q=_bqEv(f);if(!q.length||q[0]==='boss')return q;
   if(G.event==='giganti')return q.slice(0,Math.max(3,Math.ceil(q.length*0.55)));

@@ -1,11 +1,14 @@
 /* =========================================================
    AUDIO (suoni e musica generati al volo)
    ========================================================= */
-const AU={ctx:null,lastXp:0};
+const AU={ctx:null,lastXp:0,pv:1,last:{}};   // pv: variazione di tono del suono che sta partendo
 function audioInit(){
   if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return;}
   try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();AU.ctx=c;
-    AU.master=c.createGain();AU.master.connect(c.destination);AU.music=c.createGain();AU.music.connect(AU.master);AU.sfx=c.createGain();AU.sfx.connect(AU.master);
+    AU.master=c.createGain();
+    // limitatore: quando tanti colpi suonano insieme il volume resta pieno ma non gracchia
+    const lim=c.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=0.003;lim.release.value=0.16;AU.master.connect(lim);lim.connect(c.destination);AU.lim=lim;
+    AU.duck=c.createGain();AU.duck.connect(AU.master);AU.music=c.createGain();AU.music.connect(AU.duck);AU.sfx=c.createGain();AU.sfx.connect(AU.master);
     const len=c.sampleRate,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.noise=b;
     applyVolumes();MUS.next=c.currentTime+0.1;
   }catch(e){AU.ctx=null;}
@@ -13,15 +16,15 @@ function audioInit(){
 function applyVolumes(){if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(SETTINGS.master,t,0.02);AU.music.gain.setTargetAtTime(SETTINGS.music*0.6,t,0.05);AU.sfx.gain.setTargetAtTime(SETTINGS.sfx,t,0.02);}
 const audioOk=()=>AU.ctx&&AU.ctx.state==='running';
 function note(f,o){o=o||{};const c=AU.ctx,t=o.at||c.currentTime,dur=o.dur||0.15;
-  const osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'sine';osc.frequency.setValueAtTime(f,t);if(o.f2)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2),t+dur);
+  const osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'sine';f*=AU.pv;osc.frequency.setValueAtTime(f,t);if(o.f2)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2*AU.pv),t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.vol||0.2,t+(o.attack||0.004));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   let n=osc;if(o.lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;osc.connect(fl);n=fl;}
-  n.connect(g);g.connect(o.dest||AU.sfx);osc.start(t);osc.stop(t+dur+0.05);}
+  n.connect(g);g.connect(o.dest||AU.out||AU.sfx);osc.start(t);osc.stop(t+dur+0.05);}
 function hiss(o){o=o||{};const c=AU.ctx,t=o.at||c.currentTime,dur=o.dur||0.15;
   const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const fl=c.createBiquadFilter();fl.type=o.type||'bandpass';fl.Q.value=o.q||1;
-  fl.frequency.setValueAtTime(o.f||1000,t);if(o.f2)fl.frequency.exponentialRampToValueAtTime(o.f2,t+dur);
+  fl.frequency.setValueAtTime((o.f||1000)*AU.pv,t);if(o.f2)fl.frequency.exponentialRampToValueAtTime(o.f2*AU.pv,t+dur);
   const g=c.createGain();g.gain.setValueAtTime(o.vol||0.2,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  s.connect(fl);fl.connect(g);g.connect(o.dest||AU.sfx);s.start(t,Math.random()*0.5);s.stop(t+dur+0.05);}
+  s.connect(fl);fl.connect(g);g.connect(o.dest||AU.out||AU.sfx);s.start(t,Math.random()*0.5);s.stop(t+dur+0.05);}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const arp=(notes,base,step,o)=>notes.forEach((n,i)=>note(mtof(base+n),Object.assign({at:AU.ctx.currentTime+i*step},o)));
 const SFX={
@@ -77,7 +80,7 @@ const WSND={
   arco:{sw(){note(170,{type:'triangle',dur:.14,vol:.12,f2:330});hiss({dur:.09,vol:.1,f:2600,f2:1200,q:3});},hit:'pierce'},
   bastone:{sw(){arp([0,7,12],79,.025,{dur:.16,vol:.04});hiss({dur:.18,vol:.08,f:3200,f2:6400,q:4});},hit:'magic'},
 };
-function wsfx(fin){if(!audioOk())return;try{(WSND[G.weapon.type]||WSND.spada).sw();if(fin){note(72,{dur:.32,vol:.16,f2:40});hiss({dur:.2,vol:.12,f:400,f2:150,type:'lowpass'});}}catch(e){}}
+function wsfx(fin){if(!audioOk())return;AU.pv=rand(0.94,1.06);try{(WSND[G.weapon.type]||WSND.spada).sw();if(fin){note(72,{dur:.32,vol:.16,f2:40});hiss({dur:.2,vol:.12,f:400,f2:150,type:'lowpass'});}}catch(e){}AU.pv=1;}
 Object.assign(SFX,{
   slash(){hiss({dur:.07,vol:.22,f:3600,q:1.2});note(240,{type:'square',dur:.06,vol:.06,f2:110,lp:1500});},
   chop(){note(130,{type:'square',dur:.12,vol:.12,f2:60,lp:900});hiss({dur:.1,vol:.2,f:1400,q:.8});},
@@ -111,53 +114,16 @@ function absnd(n){if(!audioOk())return;const k=n===3?1.6:n===2?1.25:1,t0=AU.ctx.
   default:SFX.ability();}
   if(n===3){note(48,{dur:1.2,vol:.3,f2:28});hiss({at:t0+0.05,dur:.9,vol:.2,f:500,f2:60,type:'lowpass'});}
 }catch(e){}}
-function sfx(n){if(!audioOk())return;if(n==='xp'){const t=AU.ctx.currentTime;if(t-AU.lastXp<0.05)return;AU.lastXp=t;}try{SFX[n]();}catch(e){}}
+function sfx(n){if(!audioOk())return;if(n==='xp'){const t=AU.ctx.currentTime;if(t-AU.lastXp<0.05)return;AU.lastXp=t;}
+  // lo stesso rumore due volte nello stesso istante somma solo volume: se ne sente uno; i colpi non suonano mai identici
+  const raw=SFX_RAW.has(n);if(raw){const t=AU.ctx.currentTime;if(t-(AU.last[n]||-1)<0.03)return;AU.last[n]=t;AU.pv=rand(0.94,1.07);}
+  if(n==='boom'||n==='roar'||n==='slam')duck(n==='slam'?0.7:0.5,0.35);
+  try{SFX[n]();}catch(e){}AU.pv=1;}
+const SFX_RAW=new Set(['swing','heavy','stab','thrust','hit','crit','hurt','dash','die','bones','slam','boom','arrow','land','jump','flip','orb','zap','block','slash','chop','blunt','pierce','stabhit','fuse']);
+// abbassa per un attimo la musica sotto i botti grossi
+function duck(v,d){if(!AU.duck)return;const g=AU.duck.gain,t=AU.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,0.015);g.setTargetAtTime(1,t+d*0.4,d);}
 const MUS={mood:'cellar',step:0,next:0};
-const CHORDS=[[57,60,64],[53,57,60],[55,59,62],[52,55,59]];
-// musica dei guardiani: re minore con progressione cupa (i–bVI–bII–V), basso martellante a sedicesimi, batteria e un tema minaccioso
-const BOSS_CH=[[50,53,57],[46,50,53],[51,55,58],[45,49,52]];
-const BOSS_LEAD=[12,12,13,12,15,13,12,11,12,12,13,15,17,15,13,12];
-const BOSS_BASS=[0,0,12,0,0,0,12,0,0,0,12,0,7,0,12,0];
-function bossMusic(s,t,d,final){
-  const ch=BOSS_CH[Math.floor(s/32)%4],r=ch[0],sd=60/(final?166:152)/4;
-  // basso a sedicesimi, accentato sul battere
-  note(mtof(r-12+BOSS_BASS[s%16]),{type:'sawtooth',dur:sd*0.9,vol:s%4===0?.07:.045,at:t,dest:d,lp:s%4===0?700:480});
-  // cassa (con sincope), rullante sul 2 e sul 4, charleston
-  if(s%8===0||s%16===10){note(118,{dur:.2,vol:.3,f2:42,at:t,dest:d});}
-  if(s%16===4||s%16===12){hiss({dur:.13,vol:.13,f:1900,q:.7,at:t,dest:d});note(200,{type:'triangle',dur:.07,vol:.06,f2:120,at:t,dest:d});}
-  if(s%2===0)hiss({dur:.03,vol:s%4===2?.045:.025,f:8500,type:'highpass',at:t,dest:d});
-  // coro d'organo cupo a ogni cambio di accordo
-  if(s%32===0)for(const n of ch)note(mtof(n),{type:'sawtooth',dur:sd*30,vol:.022,at:t,dest:d,lp:900,attack:.25});
-  if(s%32===0)note(mtof(r-24),{type:'triangle',dur:sd*30,vol:.12,at:t,dest:d,attack:.05});
-  // tema minaccioso, una frase sì e una no (sempre nella battaglia finale)
-  if(s%2===0&&(final||Math.floor(s/64)%2===1)){const k=(s%32)/2;note(mtof(r+BOSS_LEAD[k]),{type:'square',dur:sd*1.7,vol:.028,at:t,dest:d,lp:1700});}
-  // campana a morto all'inizio di ogni giro
-  if(s%128===0)note(mtof(r+24),{type:'triangle',dur:2.4,vol:.05,at:t,dest:d});
-  // rullata di tamburi a fine frase
-  if(s%32>=28&&(final||s%64>=60))note(150-(s%32-28)*12,{dur:.1,vol:.16,f2:70,at:t,dest:d});
-  return sd;
-}
-// ingresso del guardiano: pulsazione lenta, battito del cuore e un bordone che sale
-function introMusic(s,t,d){const sd=60/72/2;
-  if(s%8===0){note(62,{dur:.22,vol:.32,f2:38,at:t,dest:d});note(58,{dur:.2,vol:.22,f2:36,at:t+0.22,dest:d});}
-  if(s%16===0){note(mtof(38),{type:'sawtooth',dur:sd*16,vol:.05,at:t,dest:d,lp:300,attack:.4});note(mtof(39),{type:'sawtooth',dur:sd*16,vol:.03,at:t,dest:d,lp:260,attack:.6});}
-  if(s%4===2)hiss({dur:.5,vol:.02,f:300,f2:900,q:4,at:t,dest:d});
-  return sd;}
-function musicTick(){
-  if(!audioOk())return;const c=AU.ctx;
-  if(MUS.mood!==MUS.last){MUS.last=MUS.mood;MUS.step=0;MUS.next=Math.max(MUS.next,c.currentTime+0.05);}
-  const bpm=MUS.mood==='tower'?100:66,sd=60/bpm/2;
-  if(MUS.next<c.currentTime-0.5)MUS.next=c.currentTime+0.05;
-  while(MUS.next<c.currentTime+0.25){
-    const s=MUS.step,t=MUS.next,ch=CHORDS[Math.floor(s/16)%4],d=AU.music;
-    if(MUS.mood==='boss'||MUS.mood==='final'){MUS.next+=bossMusic(s,t,d,MUS.mood==='final');MUS.step++;continue;}
-    if(MUS.mood==='bossintro'){MUS.next+=introMusic(s,t,d);MUS.step++;continue;}
-    if(s%8===0)note(mtof(ch[0]-24),{type:'triangle',dur:sd*7.5,vol:.16,at:t,dest:d,attack:.02});
-    if(MUS.mood==='cellar'){if(s%4===2)note(mtof(ch[(s>>2)%3]+12),{dur:sd*3,vol:.045,at:t,dest:d,attack:.02});}
-    else{if(s%2===0)note(mtof(ch[(s>>1)%3]+(s%8>=4?12:0)),{type:'triangle',dur:sd*1.6,vol:.045,at:t,dest:d});
-      if(s%4===0)note(mtof(ch[0]-12),{type:'sawtooth',dur:sd*1.5,vol:.022,at:t,dest:d,lp:600});if(typeof battleLayer==='function')battleLayer(s,t,sd,d,ch);}
-    MUS.step++;MUS.next+=sd;
-  }
-}
+// la musica è solo quella d'orchestra (file 50): finché non è scaricata c'è silenzio, la vecchia musica generata non esiste più
+function musicTick(){if(audioOk()&&MUS.hook)MUS.hook();}
 setInterval(musicTick,100);
 

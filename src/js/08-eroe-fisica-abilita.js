@@ -246,26 +246,32 @@ const chunkGeo=new THREE.BoxGeometry(0.2,0.2,0.2),chunkMats={};
 const chunkMat=hex=>chunkMats[hex]||(chunkMats[hex]=toon(hex));
 const dropGeo=sph(0.07,6,5),wallSplatGeo=new THREE.CircleGeometry(1,12),ceilSplatGeo=new THREE.CircleGeometry(1,12);ceilSplatGeo.rotateX(Math.PI/2);
 dropGeo.userData.keep=wallSplatGeo.userData.keep=ceilSplatGeo.userData.keep=true;
-const DROPM={},SPLM={};
-const dropMat=c=>DROPM[c]||(DROPM[c]=(()=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.keep=true;return m;})());
-const splatMat=c=>SPLM[c]||(SPLM[c]=(()=>{const m=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(0.65),transparent:true,opacity:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});m.userData.keep=true;return m;})());
 const bloodOf=e=>(BLOOD[e.type==='boss'?e.arch:e.type]||[0xb01020])[0];
-G.drops=[];G.decals=[];
+G.drops=[];
+// gocce in volo e macchie su pavimento, muri e soffitto: un disegno solo per tipo, qualunque sia il loro numero
+const DROP_N=140,DEC_N=170,decO=new THREE.Object3D(),decC=new THREE.Color();
+const dropI=new THREE.InstancedMesh(dropGeo,new THREE.MeshBasicMaterial({color:0xffffff}),DROP_N);dropI.frustumCulled=false;dropI.count=0;dropI.setColorAt(0,decC);scene.add(dropI);
+const decSet=geo=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide}),DEC_N);
+  m.frustumCulled=false;m.count=0;m.setColorAt(0,decC);scene.add(m);return {m,i:0};};
+let DEC=null;const decInit=()=>DEC||(DEC={floor:decSet(bloodGeo),ceil:decSet(ceilSplatGeo),wall:decSet(wallSplatGeo)});
+function decClear(){if(DEC)for(const k in DEC){DEC[k].i=0;DEC[k].m.count=0;}}
+function decAdd(kind){const D=decInit()[kind==='floor'||kind==='ceil'?kind:'wall'],k=D.i++%DEC_N;decO.updateMatrix();D.m.setMatrixAt(k,decO.matrix);D.m.setColorAt(k,decC);D.m.count=Math.min(DEC_N,D.i);
+  D.m.instanceMatrix.needsUpdate=true;D.m.instanceColor.needsUpdate=true;}
 function spray(x,y,col,n,spd,up){if(G.scene!=='tower')return;
-  for(let i=0;i<n;i++){const m=new THREE.Mesh(dropGeo,dropMat(col));const s=rand(0.6,1.4);m.scale.setScalar(s);scene.add(m);
-    G.drops.push({m,x,y,z:rand(-0.3,0.3),vx:rand(-1,1)*spd,vy:rand(0.1,1)*spd*0.9+(up||0),vz:rand(-1.4,0.5)*spd*0.45,col,s,t:0});}
-  while(G.drops.length>140){const d=G.drops.shift();scene.remove(d.m);}}
-function splat(kind,x,y,z,col,s,vx,vy){const geo=kind==='floor'?bloodGeo:kind==='ceil'?ceilSplatGeo:wallSplatGeo,m=new THREE.Mesh(geo,splatMat(col)),r=rand(0.12,0.3)*s;
-  if(kind==='floor'||kind==='ceil'){m.scale.set(r*rand(1,2.2),1,r);m.rotation.y=rand(0,TAU);}
-  else{const st=Math.min(2.2,1+Math.hypot(vx,vy)*0.06);m.scale.set(r*st,r,1);m.rotation.z=Math.atan2(vy,vx);if(kind==='side')m.rotation.y=x<0?Math.PI/2:-Math.PI/2;}
-  m.position.set(x,y,z);levelGroup.add(m);G.decals.push(m);if(G.decals.length>160){const o=G.decals.shift();levelGroup.remove(o);}}
-function updDrops(dt){
+  for(let i=0;i<n;i++)G.drops.push({x,y,z:rand(-1,-0.3),vx:rand(-1,1)*spd,vy:rand(0.1,1)*spd*0.9+(up||0),vz:rand(-1.4,0.5)*spd*0.45,col,s:rand(0.6,1.4),t:0});
+  if(G.drops.length>DROP_N)G.drops.splice(0,G.drops.length-DROP_N);}
+function splat(kind,x,y,z,col,s,vx,vy){const r=rand(0.12,0.3)*s;decO.rotation.set(0,0,0);
+  if(kind==='floor'||kind==='ceil'){decO.scale.set(r*rand(1,2.2),1,r);decO.rotation.y=rand(0,TAU);}
+  else{const st=Math.min(2.2,1+Math.hypot(vx,vy)*0.06);decO.scale.set(r*st,r,1);decO.rotation.z=Math.atan2(vy,vx);if(kind==='side')decO.rotation.y=x<0?Math.PI/2:-Math.PI/2;}
+  decO.position.set(x,y,z);decC.set(col).multiplyScalar(0.65);decAdd(kind);}
+function updDrops(dt){let n=0;
   for(const d of G.drops){d.t+=dt;const py=d.y;d.vy+=GRAV*0.8*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;let hit=null;
     if(d.y<=0.02)hit=['floor',d.x,0.02+Math.random()*0.004,d.z];
     else if(d.vy<0){for(const s of G.solids)if(d.x>s.x1&&d.x<s.x2&&py>=s.y2&&d.y<=s.y2){hit=['floor',d.x,s.y2+0.02,d.z];break;}}
     if(!hit){if(d.z<=-3.1)hit=['back',d.x,d.y,-3.13];else if(d.x<=-HALF+0.05)hit=['side',-HALF+0.03,d.y,d.z];else if(d.x>=HALF-0.05)hit=['side',HALF-0.03,d.y,d.z];else if(d.y>=CEIL-0.05)hit=['ceil',d.x,CEIL-0.03,d.z];}
     if(hit){splat(hit[0],hit[1],hit[2],hit[3],d.col,d.s,d.vx,d.vy);d.dead=true;}else if(d.t>3)d.dead=true;
-    if(d.dead)scene.remove(d.m);else d.m.position.set(d.x,d.y,d.z);}
+    if(!d.dead&&n<DROP_N){decO.position.set(d.x,d.y,d.z);decO.rotation.set(0,0,0);decO.scale.setScalar(d.s);decO.updateMatrix();dropI.setMatrixAt(n,decO.matrix);decC.set(d.col);dropI.setColorAt(n,decC);n++;}}
+  dropI.count=n;if(n){dropI.instanceMatrix.needsUpdate=true;dropI.instanceColor.needsUpdate=true;}
   if(G.drops.some(d=>d.dead))G.drops=G.drops.filter(d=>!d.dead);}
 // radiografia: un riquadro in pixel art mostra un osso del nemico che si crepa e va in pezzi
 const XR={on:false,t:0,el:null,g:null};

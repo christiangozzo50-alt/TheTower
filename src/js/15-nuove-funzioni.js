@@ -315,11 +315,11 @@ const _ecF=enterCellar;
 enterCellar=function(){G.horde=false;G.event=null;$('darkFx').hidden=true;$('curseFx').hidden=true;const r=_ecF();buildNpcs();return r;};
 
 /* ---------- arredi nuovi del seminterrato: fabbro e bacheca ---------- */
-const FORGE_X=-7.2,BOARD_X=-1.25;
+const FORGE_X=-11.2,BOARD_X=-1.9;
 (function(){const C=cellarG;
   // fabbro della fucina: forno grande di mattoni con camino e mantice, incudine davanti
   const iron=toon(0x4a4a54),ironD=toon(0x2a2a32),brick=toon(0x6a3a2a),orange=0xff7a2e;
-  const fur=new THREE.Group();fur.position.set(FORGE_X-0.5,0,-2.45);C.add(fur);
+  let n0=C.children.length;const fur=new THREE.Group();fur.position.set(FORGE_X-0.5,0,-2.45);C.add(fur);
   mesh(rbox(2.1,2.3,1.1,0.06),brick,0,1.15,0,fur);mesh(rbox(2.3,0.2,1.25,0.04),ironD,0,2.35,0,fur);
   const mo=new THREE.Shape();mo.moveTo(-0.5,0);mo.lineTo(-0.5,0.45);mo.absarc(0,0.45,0.5,Math.PI,0,true);mo.lineTo(0.5,0);mo.lineTo(-0.5,0);
   mesh(new THREE.ShapeGeometry(mo,12),new THREE.MeshBasicMaterial({color:0x2a0a02}),0,0.45,0.56,fur,true);
@@ -384,12 +384,14 @@ const FORGE_X=-7.2,BOARD_X=-1.25;
     for(let i=0;i<4;i++){const e=mesh(sph(0.025,6,5),new THREE.MeshBasicMaterial({color:0xffd27a}),sX+rand(-0.2,0.2),0.9,0.3,C,true);const sd=i*1.7;
       cellarAnims.push((dt,t)=>{e.position.y+=dt*0.3;if(e.position.y>2.0)e.position.y=0.9;e.position.x=sX+Math.sin(t*1.3+sd)*0.12;});}
   })();
+  ARRV.forno=C.children.slice(n0);n0=C.children.length;
   // bacheca: lastra di ferro rivettata con i fogli appesi
   const b=new THREE.Group();b.position.set(BOARD_X,2.4,-3.0);C.add(b);
   mesh(rbox(1.8,1.35,0.1,0.03),iron,0,0,0,b);for(const [x,y] of [[-0.82,0.6],[0.82,0.6],[-0.82,-0.6],[0.82,-0.6]])mesh(sph(0.04,6,4),toon(0xc8963a),x,y,0.06,b,true);
   for(const [x,y,col] of [[-0.45,0.2,0x2a4a8a],[0.1,0.25,0xd8cca8],[0.55,0.05,0x2a4a8a],[-0.25,-0.3,0xd8cca8],[0.35,-0.35,0xe8dcc0]]){const p=mesh(new THREE.PlaneGeometry(0.42,0.5),new THREE.MeshBasicMaterial({color:col}),x,y,0.07,b,true);p.rotation.z=rand(-0.15,0.15);}
+  ARRV.bacheca=C.children.slice(n0);
   const mk=x=>{const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),x,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);return r;};
-  INTER.push({id:'forge',x:FORGE_X,y:2.2,name:'Fabbro',sub:()=>`${FRAG.n} frammenti · smonta e migliora gli oggetti`,ring:mk(FORGE_X),act:openForge});
+  INTER.push({id:'forge',x:FORGE_X,y:2.2,name:'Fabbro',sub:()=>`${FRAG.n} frammenti · smonta e migliora gli oggetti`,ring:mk(FORGE_X),act:()=>openForge()});
   INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Bacheca',sub:()=>'Trofei, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
 
 /* ---------- fabbro ---------- */

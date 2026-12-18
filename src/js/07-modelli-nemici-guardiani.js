@@ -721,7 +721,8 @@ const trailMat=new THREE.ShaderMaterial({
   fragmentShader:'uniform float uHead,uLen,uDir,uOpacity,uInner,uOuter;uniform vec3 uColor;varying vec2 vP;'+
     'void main(){float a=atan(vP.y,vP.x);float d=uDir<0.0?mod(a-uHead+12.5663706,6.2831853):mod(uHead-a+12.5663706,6.2831853);'+
     'if(uLen<0.001||d>uLen)discard;float k=1.0-d/uLen;float r=clamp((length(vP)-uInner)/max(0.05,uOuter-uInner),0.0,1.0);'+
-    'float rad=smoothstep(0.0,0.3,r)*(0.3+0.7*r)*smoothstep(1.0,0.92,r);gl_FragColor=vec4(uColor*(0.8+0.7*k),k*k*rad*uOpacity);}',
+    'float rad=smoothstep(0.0,0.3,r)*(0.3+0.7*r)*smoothstep(1.0,0.92,r);float edge=smoothstep(0.72,0.95,r)*k,head=smoothstep(0.8,1.0,k);float fr=sin(r*38.0+a*5.0)*0.5+0.5;float tail=mix(step(0.35,fr),1.0,smoothstep(0.15,0.6,k));'+
+    'gl_FragColor=vec4(mix(uColor*(0.75+0.6*k),vec3(1.0,0.98,0.92),clamp(edge*0.85+head*0.55,0.0,1.0)),(k*k*rad*tail+edge*0.5)*uOpacity);}',
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 const trail=new THREE.Mesh(new THREE.RingGeometry(0.15,3.8,96,1),trailMat);trail.frustumCulled=false;scene.add(trail);
 const streakMat=new THREE.ShaderMaterial({uniforms:{uOpacity:{value:0},uColor:{value:new THREE.Color(0xffe2b0)}},
@@ -734,14 +735,22 @@ const bubble=new THREE.Mesh(sph(1.3,32,24),new THREE.MeshBasicMaterial({color:0x
 
 /* ---------- Particelle, proiettili, fulmini ---------- */
 const partGeo=new THREE.BoxGeometry(0.16,0.16,0.16);const particles=[];
-for(let i=0;i<420;i++){const m=new THREE.Mesh(partGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true}));m.visible=false;scene.add(m);particles.push({m,life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,g:1});}
-let partIdx=0;
-function burst(x,y,color,n,spd,up,g,z0){spd=spd||6;up=up==null?4:up;g=g==null?1:g;z0=z0||0;for(let i=0;i<n;i++){const p=particles[partIdx];partIdx=(partIdx+1)%particles.length;
-  p.x=x;p.y=y;p.z=z0+rand(-0.4,0.8);const a=Math.random()*TAU,s=rand(0.3,1)*spd;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s*0.7+up*rand(0.4,1);p.vz=rand(-2,2);
-  p.max=p.life=rand(0.35,0.8);p.g=g;p.m.material.color.setHex(color);p.m.visible=true;}}
-function updParticles(dt){for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.m.visible=false;continue;}
+// tutte le particelle sono copie di un unico cubetto: la scheda grafica le disegna in un colpo solo
+const PART_N=420,partA=new THREE.InstancedBufferAttribute(new Float32Array(PART_N),1),partMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true});
+partA.setUsage(THREE.DynamicDrawUsage);partGeo.setAttribute('aA',partA);
+partMat.onBeforeCompile=s=>{s.vertexShader='attribute float aA;varying float vAA;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAA=aA;');
+  s.fragmentShader='varying float vAA;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vAA;');};
+const partI=new THREE.InstancedMesh(partGeo,partMat,PART_N);partI.frustumCulled=false;partI.instanceMatrix.setUsage(THREE.DynamicDrawUsage);partI.count=0;scene.add(partI);
+for(let i=0;i<PART_N;i++){partI.setColorAt(i,new THREE.Color(1,1,1));particles.push({life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,g:1,rx:0,ry:0,c:new THREE.Color()});}
+let partIdx=0;const partO=new THREE.Object3D();
+function burst(x,y,color,n,spd,up,g,z0){spd=spd||6;up=up==null?4:up;g=g==null?1:g;z0=z0||0;for(let i=0;i<n;i++){const p=particles[partIdx];partIdx=(partIdx+1)%PART_N;
+  p.x=x;p.y=y;p.z=z0+(G.scene==='tower'&&z0===0&&Math.random()<0.8?rand(-1.2,-0.35):rand(-0.4,0.8));const a=Math.random()*TAU,s=rand(0.3,1)*spd;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s*0.7+up*rand(0.4,1);p.vz=rand(-2,2);
+  p.max=p.life=rand(0.35,0.8);p.g=g;if(color&&color.isColor)p.c.copy(color);else p.c.setHex(color);}}
+function updParticles(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;
   p.vy+=GRAV*0.45*p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<0.05&&p.g>0){p.y=0.05;p.vy*=-0.3;p.vx*=0.7;}
-  p.m.position.set(p.x,p.y,p.z);const k=p.life/p.max;p.m.scale.setScalar(Math.max(0.05,k));p.m.material.opacity=Math.min(1,k*1.6);p.m.rotation.x+=dt*6;p.m.rotation.y+=dt*5;}}
+  const k=p.life/p.max;p.rx+=dt*6;p.ry+=dt*5;partO.position.set(p.x,p.y,p.z);partO.rotation.set(p.rx,p.ry,0);partO.scale.setScalar(Math.max(0.05,k));partO.updateMatrix();
+  partI.setMatrixAt(n,partO.matrix);partI.setColorAt(n,p.c);partA.setX(n,Math.min(1,k*1.6));n++;}
+  partI.count=n;if(n){partI.instanceMatrix.needsUpdate=true;partI.instanceColor.needsUpdate=true;partA.needsUpdate=true;}}
 const orbGeo=sph(0.3,20,14),haloGeo=sph(0.52,20,14);
 const orbMatE=new THREE.MeshBasicMaterial({color:0xd7a8ff}),haloMatE=new THREE.MeshBasicMaterial({color:0xa060ff,transparent:true,opacity:0.3,depthWrite:false});
 const orbMatP=new THREE.MeshBasicMaterial({color:0x9ff5ec}),haloMatP=new THREE.MeshBasicMaterial({color:0x3fcfc0,transparent:true,opacity:0.35,depthWrite:false});

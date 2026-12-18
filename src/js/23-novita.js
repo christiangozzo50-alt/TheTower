@@ -18,7 +18,7 @@ setInterval(()=>{const free=!G.tutorial&&!G.ctut&&(G.state==='play'||G.state==='
   if(NT.gap>0){NT.gap-=0.25;return;}
   while(NT.q.length&&NT.q[0].f!=null&&(G.scene!=='tower'||NT.q[0].f!==G.floor))NT.q.shift();
   if(free&&NT.q.length){NT.cur=NT.q.shift();NT.seen[NT.cur.k]=1;store.set('nt-seen',NT.seen);
-    box.hidden=false;box.classList.remove('done');$('tutStep').textContent='Novità';$('tutTitle').textContent=NT.cur.title;$('tutText').innerHTML=NT.cur.text;
+    box.hidden=false;box.classList.remove('done');$('tutStep').textContent='Novità';tutIcona('info');$('tutDots').innerHTML='';$('tutTitle').textContent=NT.cur.title;$('tutText').innerHTML=NT.cur.text;
     box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');document.body.classList.add('ntip-on');NT.t=Math.min(11,4+NT.cur.text.length/22);sfx('ui');}},250);
 
 /* ---------- stile del voto, del pannello novità e dei suggerimenti ---------- */
@@ -64,7 +64,7 @@ const _ruNov=rollUpgrades;
 rollUpgrades=function(n){const out=_ruNov(n);
   try{if(novOn()){const ev=evoReady();if(ev.length){const v=ev[0];out.unshift(v);if(out.length>n)out.pop();
         ntip('evo','Evoluzione!','Hai due carte al massimo che si combinano: prendi la carta dorata per farle evolvere in una versione molto più forte.');}
-      if(out.some(u=>CARD_NEW.includes(u.id)))ntip('carte','Carte speciali','Alcune carte cambiano il modo di combattere: fulmini, esplosioni, un famiglio… Si prendono al massimo 2 volte. Se due carte che vanno d\'accordo arrivano al massimo, compare un\'<b>Evoluzione</b>.');}}catch(err){console.warn('evo',err);}
+      if(out.some(u=>CARD_NEW.includes(u.id)))ntip('carte','Carte speciali','Alcune carte cambiano il modo di combattere: fulmini, esplosioni, un famiglio… Si prendono al massimo 2 volte. Se due carte che vanno d\'accordo arrivano al massimo, compare una carta dorata: l\'Evoluzione.');}}catch(err){console.warn('evo',err);}
   return out;};
 const CARD_NEW=['catena','esecuz','cadaveri','scia','turbine','spine','famiglio','gelo','rubini'];
 const _chNov=cardHTML;
@@ -233,15 +233,27 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-11-14b';
+const NEWS_V='2026-12-18';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>Eventi nei piani</b>: corsa contro il tempo, ladro di tesori, pioggia di meteore, giganti, furia e campione del piano.</li>
-<li><b>9 carte speciali</b>: fulmini, esplosioni, un famiglio, spine… e le <b>Evoluzioni</b> quando due carte compatibili arrivano al massimo.</li>
-<li><b>Voto di stile</b> da D a S a fine piano: con A e S guadagni rubini.</li>
-<li><b>Barili esplosivi, lampadari e spuntoni</b> da usare contro i nemici.</li>
-<li><b>Muri crepati</b>: rompili per trovare stanze segrete.</li>
-<li><b>Ultimo colpo al rallentatore</b> quando finisci un piano o un guardiano.</li>
-<li>Bende durante i guardiani, santuari ogni 13 piani, più bottino per chi è all'inizio, Golem rifatto, prezzi del mercante e limite a Forza e Cuore di ferro.</li>
+<li><b>Musica d'orchestra</b>: calma tra le ondate, tamburi e ottoni in lotta, sempre più epica salendo.</li>
+<li><b>Eroi, nemici e guardiani rifatti</b>: corpi scolpiti, scheletri di ossa vere, metallo che riflette.</li>
+<li><b>Movimenti nuovi</b>: più peso nei colpi, piedi ben piantati a terra, armi lunghe a due mani, cadute più vere.</li>
+<li><b>Armeria e altare degli eroi</b>: armadio e piedistallo hanno una sala tutta loro. Tocchi un pezzo e lo vedi già addosso, trascini per girare l'eroe.</li>
+<li><b>Potenzia gli oggetti</b>: dall'armadio, con i rubini, fino a +10. Più l'oggetto è raro, più costa.</li>
+<li><b>La bottega del mercante</b>: ora ci entri davvero. Quello che tocchi compare al centro, grande, prima di comprarlo, e le casse si aprono lì davanti a te.</li>
+<li><b>Mercante, fabbro e seminterrato rifatti</b>: personaggi, forgia, incudine, armadio e casse scolpiti da capo.</li>
+<li><b>Tutorial nuovo</b>: una cosa alla volta, con il tasto giusto che si illumina e una freccia che ti porta dove serve.</li>
+<li><b>Stanze e seminterrato più lunghi</b>: più spazio per correre e schivare, e nuove disposizioni delle piattaforme.</li>
+<li><b>Nuovo orso del druido</b>: pelliccia, artigli e un galoppo vero.</li>
+<li><b>Nuova atmosfera</b>: fiamme vere, bagliori, nebbia, e suoni registrati per colpi, passi e mostri.</li>
+<li><b>Più fluido</b>: meno scatti quando schivi, raccogli oggetti e la stanza è piena.</li>
+<li><b>Comandi più pronti</b>: se premi attacco, schivata o abilità un attimo prima, il colpo parte appena può.</li>
+<li><b>Nemici a turno</b>: in mezzo alla folla non caricano più tutti insieme, così puoi leggere i colpi.</li>
+<li><b>Frecce ai bordi</b>: rossa se qualcuno sta per colpirti da fuori schermo, chiara per trovare gli ultimi nemici.</li>
+<li><b>Vita bassa</b>: il bordo dello schermo pulsa e senti il battito.</li>
+<li><b>L'eroe resta sempre davanti</b> ai nemici, anche nella mischia, e la telecamera guarda avanti mentre corri.</li>
+<li><b>Riduci lampi</b>: nuova opzione in Impostazioni, scheda Grafica.</li>
+<li>Audio più pulito, scritte che non si coprono, santuari con la porta sempre libera, gioco apribile anche senza rete.</li>
 </ul><button class="big" id="newsOk">Andiamo!</button></div>`;document.body.appendChild(newsBox);
 $('newsOk').onclick=()=>{sfx('ui');newsBox.hidden=true;store.set('news-v',NEWS_V);canvas.focus();};
 setInterval(()=>{if(!newsBox.hidden||store.get('news-v','')===NEWS_V)return;

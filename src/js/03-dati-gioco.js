@@ -1,10 +1,10 @@
 /* =========================================================
    DATI DI GIOCO
    ========================================================= */
-const W=50,HALF=W/2,GRAV=-42,CEIL=13;
+const W=62,HALF=W/2,GRAV=-42,CEIL=13;
 const GATE_X=HALF-5,STAIR_X0=GATE_X+0.7,STAIR_N=5,STAIR_W=0.5,STAIR_RISE=0.6,LAND_X=STAIR_X0+STAIR_N*STAIR_W,STAIR_TOP=STAIR_N*STAIR_RISE,DOOR_X=HALF-1;
 const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensati per la stanza vecchia
-const CH=13,CELLAR_CEIL=6.4,PED_X=2.2,PED_Z=-1.2;
+const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
 const TOP_FLOOR=100;
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)

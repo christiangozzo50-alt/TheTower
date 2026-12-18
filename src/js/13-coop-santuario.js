@@ -480,7 +480,7 @@ setInterval(()=>{const want=G.scene==='cellar'&&!G.tutorial&&typeof fbOn==='func
   if(want&&!(HUB.want&&HUB.floor===0))hubJoin(0);else if(!want&&HUB.want&&HUB.floor===0)hubLeave();},2000);
 
 /* ---------- letto del santuario ---------- */
-const BED_X=-1.6;
+const BED_X=-2.6;
 function buildRestBed(){
   const g=new THREE.Group();g.position.set(BED_X,0,-1.7);safeG.add(g);
   const wd=toon(0x5a3a22),wdL=toon(0x7a5434),sheet=toon(0xe8dcc0),blk=toon(0x8a2a34),blk2=toon(0x6a1e28),gold=toon(0xd9b45a,{emissive:0x5a3a00,emissiveIntensity:0.3});
@@ -502,7 +502,7 @@ function restBed(){if(G.state!=='play')return;G.state='rest';clearInput();['prom
       saveRun();toast('Ti sei riposato · partita salvata','Riaprendo il gioco riparti da qui. Se muori il salvataggio si perde');},1700);});}
 const _buildSafeRoom=buildSafeRoom;
 buildSafeRoom=function(){_buildSafeRoom();try{buildRestBed();}catch(e){console.warn(e);}
-  G.safeInter.push({x:BED_X,y:2.3,name:'Letto',sub:()=>'Riposa e salva: riparti da qui la prossima volta (non se muori)',act:restBed});};
+  G.safeInter.push({x:BED_X,y:2.3,name:'Letto',sub:()=>'Riposa e salva: riparti da qui la prossima volta (non se muori)',act:()=>restBed()});};
 
 /* ---------- niente zoom accidentale su telefono (doppio tocco / pizzico) ---------- */
 (function(){

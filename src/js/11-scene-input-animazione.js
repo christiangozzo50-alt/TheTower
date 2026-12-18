@@ -11,7 +11,7 @@ function showScene(which){
 function enterCellar(){$('tutBox').hidden=true;G.tutorial=false;$('bossVig').classList.remove('on');G.bi=null;G.bossFlash=0;scene.fog.near=30;scene.fog.far=62;
   clearActors();showScene('cellar');G.solids=[];G.won=false;G.loot=null;
   cellarAmbience();applyLoadout();
-  Object.assign(P,{x:9.2,y:0,z:0,vx:0,vy:0,dead:false,hp:S.maxHp,stam:S.stamMax,face:-1,atk:null,dashT:0,dragon:null,shieldT:0,rageT:0,abilCd:0,abil2Cd:0,invul:0,flipT:0,dot:null,slowT:0,chargeT:0,spinT:0,throwT:0});
+  Object.assign(P,{x:CSCALA+.3,y:0,z:0,vx:0,vy:0,dead:false,hp:S.maxHp,stam:S.stamMax,face:-1,atk:null,dashT:0,dragon:null,shieldT:0,rageT:0,abilCd:0,abil2Cd:0,invul:0,flipT:0,dot:null,slowT:0,chargeT:0,spinT:0,throwT:0});
   hero.root.rotation.z=0;
   ['settings','classes','upgrade','pause','over','loot','win'].forEach(id=>$(id).hidden=true);
   $('hud').hidden=true;showMeds(false);$('cellarHud').hidden=false;$('touch').hidden=!isTouch;
@@ -462,7 +462,7 @@ function startTutorial(x,others){
   hero.root.rotation.z=0;G.queue=[];G.spawnT=99;G.cleared=false;G.gateY=0;G.gateOpen=false;G.climbFaded=false;bars.position.y=0;lockM.emissive.setHex(0xff3b1f);ctrLast=null;drawCounter(0);
   G.tutorial=true;G.tut={step:-1,others:others||[]};document.querySelector('.floor-label').style.visibility='hidden';$('hud').hidden=false;$('touch').hidden=!isTouch;setupAbilUi();showMeds(true);clearInput();MUS.mood='tower';
   G.state='play';canvas.focus();tutNext();}
-function endPrisonTutorial(){G.tutorial=false;G.tut=null;$('tutBox').hidden=true;enterCellar();P.x=9.2;G.fadeTarget=0;}
+function endPrisonTutorial(){G.tutorial=false;G.tut=null;$('tutBox').hidden=true;enterCellar();P.x=CSCALA+.3;G.fadeTarget=0;}
 
 /* ---------- Tutorial del seminterrato ---------- */
 let tutArrow=null;
@@ -471,7 +471,7 @@ const CTUT=[
   {t:'Piedistallo delle classi',at:()=>PED_X,x:()=>`Avvicinati al piedistallo e ${touchUI()?'tocca Usa':'premi '+kl('use')}: scegli l'eroe, guarda le abilità e spendi i punti.`,done:T=>{if(G.state==='select')T.seen=1;return T.seen&&G.state==='cellar';}},
   {t:'Armadio',at:()=>WD_X,x:()=>`Nell'armadio indossi armi e armature trovate nei forzieri. ${touchUI()?'Tocca Usa':'Premi '+kl('use')} per aprirlo.`,done:T=>{if(G.state==='wardrobe')T.seen=1;return T.seen&&G.state==='cellar';}},
   {t:'Banco da lavoro',at:()=>INTER.find(i=>i.id==='bench').x,x:()=>'Al banco cambi volume e comandi e vedi le statistiche. Avvicinati per vederlo.',done:()=>Math.abs(P.x-INTER.find(i=>i.id==='bench').x)<1.6},
-  {t:'La scala della torre',at:()=>10.2,x:()=>'Quando sei pronto, sali da qui. Ogni 5 piani c\'è un guardiano: sconfiggilo e libera gli eroi prigionieri!',done:()=>Math.abs(P.x-10.2)<1.6},
+  {t:'La scala della torre',at:()=>CSCALA+1.3,x:()=>'Quando sei pronto, sali da qui. Ogni 5 piani c\'è un guardiano: sconfiggilo e libera gli eroi prigionieri!',done:()=>Math.abs(P.x-CSCALA-1.3)<1.6},
 ];
 function startCellarTut(){G.ctut={step:-1};if(!tutArrow){tutArrow=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.6,4),toon(0xffd27a,{emissive:0xffb347,emissiveIntensity:0.9}));tutArrow.rotation.x=Math.PI;scene.add(tutArrow);}ctutNext();}
 function ctutNext(){const T=G.ctut;T.step++;T.t=0;T.seen=0;T.wait=0;const s=CTUT[T.step];
@@ -746,10 +746,14 @@ function updHeroVisual(dt){
   else if(bedWpn){scene.remove(bedWpn);disposeObj(bedWpn);bedWpn=null;bedPicked=true;for(const o of [hero.wpnF,hero.wpnB])if(o)o.visible=true;}
   else if(st==='select'){const b=Math.sin(G.time*2);t.crouch=0.02+b*0.012;t.hF=-0.12;t.kF=0.2;t.hB=0.1;t.kB=0.12;t.head=-0.05+b*0.03;t.lean=-0.04;
     show=selShow(dt,t);rx=PED_X+show.ox;ry=0.52+show.oy;rz=PED_Z;
-    {const tr=show.rot!=null?show.rot:0.55+Math.sin(G.time*0.7)*0.2;G.selRot=G.selRot==null?tr:lerp(G.selRot,tr,damp(dt,10));rotY=G.selRot+show.spin;}sx=1;special='pose';}
+    {const tr=show.rot!=null?show.rot:0.55+Math.sin(G.time*0.7)*0.2;G.selRot=G.selRot==null?tr:lerp(G.selRot,tr,damp(dt,10));rotY=G.selRot+show.spin+SALA.rot;}sx=1;special='pose';}
   else if(st==='climb'){rotY=lerp(P.face<0?-Math.PI/2:Math.PI/2,Math.PI,easeInOutCubic(P.climbTurn));sx=1;}
   else if(st==='enter'){rotY=lerp(0,P.face*Math.PI/2,easeInOutCubic(clamp((G.enterT-0.85)/0.4,0,1)));sx=P.face;}
-  else if(st==='wardrobe'){const b=Math.sin(G.time*2);t.crouch=0.02+b*0.012;t.hF=-0.12;t.kF=0.2;t.hB=0.1;t.kB=0.12;t.head=b*0.03;rotY=Math.sin(G.time*0.5)*0.3;sx=1;special='pose';}
+  else if(st==='wardrobe'){const b=Math.sin(G.time*1.6);t.crouch=.03;t.hF=-.10;t.kF=.10;t.hB=.10;t.kB=.12;t.lean=-.05+b*.008;t.head=-.02+b*.02;t.twist=.06;rotY=.30+Math.sin(G.time*.45)*.22*(1-Math.min(1,Math.abs(SALA.rot)))+SALA.rot;sx=1;special='pose';
+    // gesto quando provi un pezzo: alza l'arma, stringe i pugni, gonfia il petto, rialza la testa
+    const q=SALA.gesto;if(q){const u=q.t/q.d,k=Math.min(easeOutCubic(Math.min(1,u*4)),1-easeInOutCubic(clamp((u-.62)/.38,0,1)));if(q.k==='weapon'){t.shF=lerp(t.shF,-2.75,k);t.elF=lerp(t.elF,-.18,k);t.wrF=lerp(t.wrF,-.10,k);t.lean-=.10*k;t.head-=.30*k;}
+      else if(q.k==='guanti'){t.shF=lerp(t.shF,-1.15,k);t.elF=lerp(t.elF,-1.55,k);t.shB=lerp(t.shB,-1.15,k);t.elB=lerp(t.elB,-1.55,k);t.head+=.22*k;}
+      else if(q.k==='elmo')t.head+=.42*Math.sin(Math.min(1,u*1.7)*Math.PI)-.10*k;else{t.lean-=.14*k;t.shB=lerp(t.shB,.45,k);t.elB=lerp(t.elB,-.55,k);t.head-=.10*k;}}}
   const A=P.atk;
   R.root.position.set(rx,ry,rz);m.rotation.y=rotY;
   if(P.dead){R.root.rotation.z=approach(R.root.rotation.z,P.face*Math.PI/2,dt*5);R.root.position.y=ry+0.22*Math.abs(R.root.rotation.z)/(Math.PI/2);}else R.root.rotation.z=rootZ;

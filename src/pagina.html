@@ -61,7 +61,7 @@
 <div id="abilSplash"><b></b></div><div id="abilFlash"></div>
 <div id="fade"></div><div id="interLabels"></div>
 <div id="cine" hidden><div id="cineBlack"></div><div id="bossCard" hidden><div class="bcb"></div><div class="bct"><small id="bcTag"></small><b id="bcName"></b><em id="bcTitle"></em></div></div><div id="cineCut"></div><div id="cineCard" hidden><div class="ccb"></div><div class="cct"><b id="ccName"></b><span id="ccTag"></span></div></div><div class="cb top"></div><div class="cb bot"></div><div id="cineSub"></div><div id="cineChoice" hidden></div><button class="ghost" id="cineSkip" hidden>Salta</button></div>
-<div id="tutBox" hidden><span id="tutStep"></span><b id="tutTitle"></b><p id="tutText"></p><i class="tut-ok">✓</i></div><div id="unlockFx" hidden><div class="u-rays"></div><div class="u-card"><div class="u-top">Nuova classe</div><div class="u-ico" id="unlockIco"></div><div class="u-name" id="unlockName"></div><div class="u-rar" id="unlockRar"></div><div class="u-why" id="unlockWhy"></div></div></div><div id="deathFx"></div>
+<div id="tutBox" hidden><div class="tb-ic" id="tutIc" aria-hidden="true"></div><div class="tb-tx"><span id="tutStep"></span><b id="tutTitle"></b><p id="tutText"></p></div><i class="tut-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7"/></svg></i><div class="tb-dots" id="tutDots" aria-hidden="true"></div></div><div id="tutGo" hidden aria-hidden="true"><i></i><b></b></div><div id="unlockFx" hidden><div class="u-rays"></div><div class="u-card"><div class="u-top">Nuova classe</div><div class="u-ico" id="unlockIco"></div><div class="u-name" id="unlockName"></div><div class="u-rar" id="unlockRar"></div><div class="u-why" id="unlockWhy"></div></div></div><div id="deathFx"></div>
 <div id="tedit" hidden><span>Trascina i tasti per spostarli · tocca un tasto e cambia la grandezza</span><label>Grandezza <input type="range" id="tedSize" min="60" max="170" value="100"></label><button class="ghost" id="tedReset">Ripristina</button><button class="big" id="tedDone">Fatto</button></div>
 
 <div id="opener">
@@ -126,12 +126,13 @@
 
 <section class="screen" id="wardrobe" hidden>
   <aside class="wr-side wr-l" id="wrL"></aside>
-  <aside class="wr-side wr-r" id="wrR"></aside>
-  <div class="wr-bottom">
+  <div class="wr-tag" id="wrTag" hidden></div>
+  <aside class="wr-bottom">
+    <div class="wr-top"><div class="coin-chip" title="Rubini"><i class="cn" aria-hidden="true"></i> <b>0</b></div><button class="ghost wr-close" id="wrClose">Chiudi</button></div>
     <div class="wr-inv"><div class="eyebrow" id="wrTitle">Armadio</div><div class="wr-grid" id="wrList"></div><p class="note" id="wrNote"></p></div>
     <div class="wr-detail" id="wrDetail"></div>
-  </div>
-  <button class="big wr-close" id="wrClose">Chiudi</button>
+    <div class="wr-act" id="wrAct"></div>
+  </aside>
 </section>
 
 <section class="screen" id="classes" hidden>
@@ -336,22 +337,19 @@
 </div>
 <div id="updBar" hidden></div>
 <section class="screen" id="shop" hidden>
-  <div class="sh-frame">
-    <header class="sh-top">
-      <img id="shPortrait" alt="" hidden>
-      <div class="sh-title"><div class="eyebrow">Bottega del mercante</div><h2>Negozio</h2><p id="shQuote"></p></div>
-      <div class="sh-purse"><i class="cn" aria-hidden="true"></i><span id="shCoins">0</span></div>
-    </header>
-    <div class="tabs sh-tabs" role="tablist"><button class="tab" data-st="casse" role="tab">Casse</button><button class="tab" data-st="skin" role="tab">Skin</button><button class="tab" data-st="ogg" role="tab">Oggetti</button></div>
-    <div id="shBody" class="sh-body"></div>
-    <div class="row"><button class="ghost" id="shClose">Chiudi</button></div>
-  </div>
-  <div id="shView" hidden>
-    <div class="sv-box">
-      <div class="sv-stage"><canvas id="svCan" width="112" height="140"></canvas><div class="sv-rot"><button data-rot="-1" aria-label="Gira a sinistra">◀</button><span>Trascina per girare</span><button data-rot="1" aria-label="Gira a destra">▶</button></div></div>
-      <div class="sv-side"><small id="svHero"></small><h3 id="svName"></h3><p id="svDesc"></p><div id="svAct"></div><p id="svNote"></p><button class="ghost" id="svClose">Indietro</button></div>
-    </div>
-  </div>
+  <aside class="bo-side" id="boL">
+    <header class="bo-chi"><img id="shPortrait" alt="" hidden><div><h2>Bottega</h2><p id="shQuote"></p></div></header>
+    <div class="bo-tabs" role="tablist" id="boTabs"></div>
+  </aside>
+  <div class="wr-tag" id="boTag" hidden></div><span id="boNome" class="cos-tagp" hidden></span>
+  <div class="bo-att" id="boAtt" hidden>Il mercante la sta prendendo…</div>
+  <button class="bo-zoom" id="boZoom" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg><span>Vedi grande</span></button>
+  <aside class="bo-main" id="boR">
+    <div class="wr-top"><div class="coin-chip" title="Rubini"><i class="cn" aria-hidden="true"></i> <b id="shCoins">0</b></div><button class="ghost wr-close" id="shClose">Chiudi</button></div>
+    <div class="bo-list" id="shBody"></div>
+    <div class="wr-detail" id="boDet"></div>
+    <div class="wr-act" id="boAct"></div>
+  </aside>
 </section>
 
 <section class="screen" id="merchBox" hidden>

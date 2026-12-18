@@ -32,12 +32,11 @@ const dPos=new THREE.Vector3(),dLook=new THREE.Vector3();
 function updCamera(dt){
   if(G.state==='cine'&&G.cine){dPos.copy(G.cine.cp);dLook.copy(G.cine.cl);}
   else if(G.state==='bossintro'&&G.bi&&!G.bi.back){dPos.copy(G.bi.cp);dLook.copy(G.bi.cl);}
-  else if(G.state==='select'){dPos.set(PED_X+0.1,2.3,PED_Z+7.2);dLook.set(PED_X,1.75,PED_Z);}
-  else if(G.state==='wardrobe'){const low=innerHeight<=500;dPos.set(P.x,low?1.2:1.75,P.z+(low?5.0:isTouch?5.2:6.0));dLook.set(P.x,low?0.55:1.05,P.z-0.4);}   // su schermi bassi l'eroe sta sopra la striscia degli oggetti, piedi compresi
+  else if(SALA.on){const A=salaCam();dPos.copy(A.p);dLook.copy(A.l);}   // armadio e piedistallo: sale del file 58
   else{
     const tower=G.scene==='tower',climb=G.state==='climb',dist=(tower?(climb?19:24):17)*(isTouch?(tower?0.66:0.8):1)*(100/(SETTINGS.zoom||100)),halfH=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfW=halfH*camera.aspect;
     const half=tower?HALF+0.8:CH+0.6,maxX=Math.max(0,half-halfW),focusX=G.state==='intro'||G.state==='waking'?-9:P.x;
-    const cx=clamp(focusX,-maxX,maxX),cy=touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
+    const cx=clamp(focusX+(G.lookX||0),-maxX,maxX),cy=touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
     dPos.set(cx,cy,dist);dLook.set(cx,cy-look,0);
     if(G.camFocus&&G.camFocus.t>0&&G.state==='play'){G.camFocus.t-=dt;dPos.set(G.camFocus.x+1.2,2.7,dist*0.4);dLook.set(G.camFocus.x,1.3,-0.6);}
     if(G.killcam){const k=G.killcam,z=k.xray?0.32:0.55;dPos.set(lerp(cx,k.x,k.xray?0.95:0.7),k.y+(k.xray?0.5:0.9),dist*z);dLook.set(lerp(cx,k.x,k.xray?1:0.85),k.y,0);}
@@ -45,10 +44,10 @@ function updCamera(dt){
     else if(P.dead&&tower&&G.state==='play'){dPos.set(lerp(cx,P.x,0.8),P.y+1.8,dist*0.6);dLook.set(lerp(cx,P.x,0.9),P.y+1,0);}
   }
   if(G.snapCam){camPos.copy(dPos);camLook.copy(dLook);G.snapCam=false;}
-  else{const k=damp(dt,(G.camFocus&&G.camFocus.t>0)?3.5:G.killcam||(P.dead&&G.state==='play')?7:G.finT>0?5.5:G.state==='select'||G.state==='wardrobe'?3.5:G.state==='climb'?2.6:G.state==='bossintro'?2.4:5);camPos.lerp(dPos,k);camLook.lerp(dLook,k);}
-  camShake.v=Math.max(0,camShake.v-dt*1.6);const s=(reduced||!SETTINGS.shake)?0:camShake.v*camShake.v*0.9;
+  else{const k=damp(dt,(G.camFocus&&G.camFocus.t>0)?3.5:G.killcam||(P.dead&&G.state==='play')?7:G.finT>0?5.5:SALA.on?(SALA.t<1.6?2.4:4):G.state==='climb'?2.6:G.state==='bossintro'?2.4:5);camPos.lerp(dPos,k);camLook.lerp(dLook,k);}
+  camShake.v=Math.max(0,camShake.v-dt*1.6);const s=(reduced||!SETTINGS.shake)?0:camShake.v*camShake.v*0.9*(SETTINGS.calm?0.4:1),st=camShake.t=(camShake.t||0)+dt*34;
   G.camPunch=Math.max(0,G.camPunch-dt*2);const pz=G.camPunch*G.camPunch*6;
-  camera.position.set(camPos.x+rand(-s,s),camPos.y+rand(-s,s),camPos.z-pz);camera.lookAt(camLook);
+  camera.position.set(camPos.x+s*(Math.sin(st*1.7)*0.7+Math.sin(st*3.1+1)*0.4),camPos.y+s*(Math.sin(st*2.3+2)*0.7+Math.sin(st*3.7)*0.4),camPos.z-pz);camera.lookAt(camLook);if(s>0)camera.rotateZ(s*0.035*Math.sin(st*1.3));
 }
 function updAbilBar(){const lv=prog(G.cls.id).lv;[...$('abilBar').children].forEach((b,i)=>{const n=i+1,s=SLOT[n],a=G.cls[s.k];if(!a)return;
   const lock=lv<s.lv,cd=Math.max(0,P[s.cd]||0),mx=a.cd*S.cdMul,ready=!lock&&cd<=0;b.classList.toggle('ready',ready);if(b.classList.contains('lock')!==lock)setupAbilUi();
@@ -61,7 +60,7 @@ function updHud(){updAbilBar();
   $('upFill').style.transform=`scaleX(${Math.min(1,G.upKills/G.upNeed)})`;
   const cOn=G.cmb>=2&&G.time-G.cmbT<1.6;$('combo').classList.toggle('show',cOn);if(cOn)$('comboN').textContent=G.cmb;
   const n=aliveCount()+G.queue.length;
-  $('foes').innerHTML=G.cleared?(bossLocked()?'<b>Piano libero</b>':'Cancello <b>aperto</b>'):(isBossFloor(G.floor)&&G.boss?'<b>Guardiano</b>':`Nemici <b>${n}</b>`);
+  {const fh=G.cleared?(bossLocked()?'<b>Piano libero</b>':'Cancello <b>aperto</b>'):(isBossFloor(G.floor)&&G.boss?'<b>Guardiano</b>':`Nemici <b>${n}</b>`);if(G.foesH!==fh){G.foesH=fh;$('foes').innerHTML=fh;}}
   if(G.boss)$('bossFill').style.transform=`scaleX(${Math.max(0,G.boss.hp/G.boss.maxHp)})`;
   const cdMax=G.cls.ability.cd*S.cdMul,p=Math.max(0,P.abilCd)/cdMax*100,ready=P.abilCd<=0;
   $('medCd').style.setProperty('--p',p+'%');$('abilCdT').style.setProperty('--p',p+'%');

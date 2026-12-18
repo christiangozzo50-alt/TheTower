@@ -6,25 +6,24 @@ const AV2=()=>window.__ANIMV!==1;
 // stato dell'animazione legato al modello (vale anche per gli eroi degli amici in co-op)
 const anOf=R=>R.an||(R.an={cyc:0,blend:0,stopT:0,wasRun:0,ps:0,acc:0,face:null,turnT:0,turnFrom:0});
 
+/* ---------- passo: quanto è lunga la falcata e per quanto tempo il piede sta a terra ----------
+   v: velocità (nelle misure del modello) · len: strada di un ciclo intero · d: parte del ciclo con il piede poggiato · a: 0 cammina, 1 corre
+   d·len è la strada che il piede fa sotto il corpo: deve restare quella di una gamba vera, così il piede non slitta e non si vola */
+function passoDi(v){const a=clamp((v-.6)/5.4,0,1),len=lerp(1.12,2.30,a)*(v>6?Math.pow(v/6,.5):1);return {a,len,d:Math.min(lerp(.62,.42,a),1.04/len)};}
+// le pose chiave hanno l'appoggio nel primo 30% del ciclo: si allungano o si accorciano su quello vero
+const passoFase=(p,d)=>{p=((p%1)+1)%1;return p<d?p/d*.30:.30+(p-d)/(1-d)*.70;};
+function passoGambe(p,g){const L=q=>{q=passoFase(q,g.d);return [kSamp(RUNK.hip,q),kSamp(RUNK.knee,q),kSamp(RUNK.foot,q)];},c=Math.cos(4*Math.PI*(p-g.d/2));
+  return {a:L(p),b:L(p+.5),H:lerp(.905,.868,g.a)+c*lerp(.012,-.024,g.a)};}
 /* ---------- ciclo di corsa a pose chiave (una gamba; l'altra è sfasata di mezzo ciclo) ----------
    fasi: 0 contatto · .125 carico · .25 spinta · .375 volo · .5 tallone su · .625 ginocchio avanti · .75 ginocchio alto · .875 allungo */
 const RUNK={hip:[-0.5,0.0,0.55,0.65,0.2,-0.7,-1.05,-0.8],knee:[0.2,0.7,0.2,1.0,1.95,1.85,1.05,0.4],foot:[0.15,-0.7,-0.25,-0.55,-0.5,-0.25,0.05,0.25]};
-const RUN_LEN=2.76,RUN_ST=0.25,RUN_BUMP=0.07;
 const crm=(a,b,c,d,t)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
 function kSamp(arr,p){const N=arr.length;p=((p%1)+1)%1;const x=p*N,i=Math.floor(x),f=x-i;return crm(arr[(i+N-1)%N],arr[i],arr[(i+1)%N],arr[(i+2)%N],f);}
-// distanza fra l'anca e il punto più basso del piede (per tenere il piede d'appoggio sul pavimento)
-function legLow(h,k,f){const ay=-0.48*Math.cos(h)-0.43*Math.cos(h+k),w=h+k+f;return -Math.min(ay-0.05*Math.cos(w)+0.08*Math.sin(w),ay-0.05*Math.cos(w)-0.19*Math.sin(w));}
-function runLegs(p){const L=q=>[kSamp(RUNK.hip,q),kSamp(RUNK.knee,q),kSamp(RUNK.foot,q)];const a=L(p),b=L(p+0.5);
-  // altezza del bacino: in appoggio segue la gamba a terra, in volo sale un po' e riscende sul contatto
-  const s=((p%0.5)+0.5)%0.5,st=s<RUN_ST,lowAt=q=>{const x=L(q),y=L(q+0.5);return (((q%1)+1)%1)<0.5?legLow(x[0],x[1],x[2]):legLow(y[0],y[1],y[2]);};
-  let H;if(st)H=lowAt(p);else{const k=(s-RUN_ST)/(0.5-RUN_ST),p0=p-(s-RUN_ST),h0=lowAt(p0),h1=lowAt(p0+(0.5-RUN_ST));H=h0+(h1-h0)*k+RUN_BUMP*Math.sin(Math.PI*k);}
-  return {a,b,H};}
-
 function runPose2(t,speed,dt){const R=hero,an=anOf(R);
-  const amp=Math.min(1,speed/6.5),len=RUN_LEN*(0.45+0.55*amp);an.cyc=(an.cyc+dt*speed/len)%1;an.blend=Math.min(1,an.blend+dt/0.12);an.wasRun=Math.max(an.wasRun,amp);
-  const p=an.cyc,G2=runLegs(p),bl=(base,v)=>base+(v-base)*amp;
+  const amp=Math.min(1,speed/6.5),g=passoDi(speed);an.cyc=(an.cyc+dt*speed/g.len)%1;an.g=g;an.blend=Math.min(1,an.blend+dt/0.12);an.wasRun=Math.max(an.wasRun,amp);
+  const p=an.cyc,G2=passoGambe(p,g),bl=(base,v)=>base+(v-base)*amp;
   t.hF=bl(-0.1,G2.a[0]);t.kF=bl(0.2,G2.a[1]);t.fF=bl(-0.1,G2.a[2]);t.hB=bl(0.08,G2.b[0]);t.kB=bl(0.16,G2.b[1]);t.fB=bl(-0.24,G2.b[2]);
-  t.crouch=bl(0.02,0.95-G2.H);
+  t.crouch=.95-G2.H;
   const ph=2*Math.PI*p-Math.PI,sw=Math.sin(ph);           // braccia opposte alle gambe
   runArms(t,ph,amp);
   const acc=clamp(an.acc/45,-0.35,0.35);
@@ -32,7 +31,7 @@ function runPose2(t,speed,dt){const R=hero,an=anOf(R);
   t.twist=sw*0.22*amp;t.head=-0.16*amp+Math.abs(Math.cos(2*ph))*0.04*amp-acc*0.3;
   if(P.skidT>0){t.hF=-0.9;t.kF=0.7;t.hB=0.5;t.kB=0.4;t.crouch=0.16;t.fF=0.2;t.fB=-0.5;if(!an.skidPuff){an.skidPuff=true;puffAt(P.x,P.y,Math.sign(P.vx)||P.face,7,6);}}else an.skidPuff=false;
   t.snap=an.blend*(P.skidT>0?0:1);
-  const stp=Math.floor(p*2);if(stp!==an.lastStep){an.lastStep=stp;if(speed>5&&R===hero)burst(P.x-P.face*0.25,P.y+0.05,0xb9ad98,2,1.4,0.5);}}
+  const stp=Math.floor(p*2);if(stp!==an.lastStep){an.lastStep=stp;if(speed>5&&R===hero)burst(P.x-P.face*0.25,P.y+0.05,0xb9ad98,2,1.4,0.5);if(R===hero&&typeof stepSnd==='function')stepSnd(speed);}}
 
 // dopo il ramo delle pose: frenata, accelerazione, piedi
 function locoPost(t,run,speed,dt,special){const R=hero,an=anOf(R);airTrack(dt);landPost(t,dt,special);dashPost(t,dt,special);if(!an.idleMark){an.idleT=0;an.fid=null;an.nextFid=3.5;}an.idleMark=false;
@@ -64,7 +63,7 @@ updHeroVisual=function(dt){_uhvA(dt);if(!AV2()||!hero)return;const R=hero,an=anO
   if(P.face!==an.face){const ok=(st==='play'||st==='cellar')&&!P.dead&&!P.atk&&!P.dragon&&!(P.spinT>0)&&!(P.flipT>0);an.face=P.face;an.turnT=ok?TURN_T:0;}
   if(an.turnT>0){an.turnT-=dt;const k=1-Math.max(0,an.turnT)/TURN_T,e=k*k*(3-2*k),f=P.face;
     m.rotation.y=(-f*Math.PI/2)+(f*Math.PI)*e;if(k<0.5)m.scale.x=-Math.abs(m.scale.x)*f;}};
-if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{runLegs,legLow});
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{passoGambe,passoDi});
 
 /* =========================================================
    POSA DA FERMO: in guardia quando ci sono nemici, rilassata quando la stanza è tranquilla,
@@ -249,18 +248,18 @@ const _apkC=atkPose;atkPose=function(A){const r=_apkC(A);if(A.rev)r.tw=-r.tw;ret
    5c · SCIA DELL'ARMA A NASTRO (segue davvero la lama: archi, affondi, giri, salti)
    con fasce di trasparenza a gradini e bordo luminoso davanti, in stile pixel
    ========================================================= */
-const RIB_N=16,RIB_LIFE0=0.13;let RIB_LIFE=RIB_LIFE0;   // con una scia del negozio dura di più (si vede meglio)
+const RIB_N=16,RIB_SUB=6,RIB_V=(RIB_N-1)*RIB_SUB+1,RIB_LIFE0=0.15;let RIB_LIFE=RIB_LIFE0;   // con una scia del negozio dura di più (si vede meglio)
 const ribMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
   uniforms:{uColor:{value:new THREE.Color(0xffe2b0)},uOp:{value:1}},
   vertexShader:'attribute float aAge;attribute float aSide;varying float vA;varying float vS;void main(){vA=aAge;vS=aSide;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform vec3 uColor;uniform float uOp;varying float vA;varying float vS;void main(){float k=1.0-clamp(vA,0.0,1.0);if(k<=0.0)discard;'+
-    'float a=k*k*(0.35+0.65*vS);a=floor(a*4.0+0.35)/4.0;if(a<=0.0)discard;vec3 c=mix(uColor,vec3(1.0),smoothstep(0.75,1.0,k)*0.8+smoothstep(0.85,1.0,vS)*0.3);'+
+    'float a=k*(0.25+0.75*vS);a=floor(a*4.0+0.35)/4.0;if(a<=0.0)discard;vec3 c=mix(uColor,vec3(1.0),clamp(smoothstep(0.8,1.0,k)*0.7+smoothstep(0.8,0.95,vS)*step(0.25,k)*0.85,0.0,1.0));'+
     'gl_FragColor=vec4(c,a*uOp);}'});
 ribMat.userData.keep=true;
 function ribOf(R){const an=anOf(R);if(an.rib)return an.rib;const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RIB_N*2*3),3));g.setAttribute('aAge',new THREE.BufferAttribute(new Float32Array(RIB_N*2),1));
-  const side=new Float32Array(RIB_N*2);for(let i=0;i<RIB_N;i++){side[i*2]=0;side[i*2+1]=1;}g.setAttribute('aSide',new THREE.BufferAttribute(side,1));
-  const idx=[];for(let i=0;i<RIB_N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}g.setIndex(idx);g.userData.keep=true;
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RIB_V*2*3),3));g.setAttribute('aAge',new THREE.BufferAttribute(new Float32Array(RIB_V*2),1));
+  const side=new Float32Array(RIB_V*2);for(let i=0;i<RIB_V;i++){side[i*2]=0;side[i*2+1]=1;}g.setAttribute('aSide',new THREE.BufferAttribute(side,1));
+  const idx=[];for(let i=0;i<RIB_V-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}g.setIndex(idx);g.userData.keep=true;
   const m=new THREE.Mesh(g,ribMat.clone());m.frustumCulled=false;m.renderOrder=3;scene.add(m);return an.rib={m,s:[],atk:null};}
 const _rb1=new THREE.Vector3(),_rb2=new THREE.Vector3();
 function ribbonUpd(R){const A=P.atk,rib=ribOf(R),an=anOf(R),now=G.time;
@@ -273,8 +272,11 @@ function ribbonUpd(R){const A=P.atk,rib=ribOf(R),an=anOf(R),now=G.time;
   while(rib.s.length&&now-rib.s[0].t>RIB_LIFE)rib.s.shift();
   const n=rib.s.length;rib.m.visible=n>=2;if(n<2)return;
   const pos=rib.m.geometry.attributes.position,age=rib.m.geometry.attributes.aAge;
-  for(let i=0;i<RIB_N;i++){const s=rib.s[Math.max(0,n-1-i)],z=0.12;
-    pos.setXYZ(i*2,s.b.x,s.b.y,s.b.z+z);pos.setXYZ(i*2+1,s.p.x,s.p.y,s.p.z+z);const a=i>=n?1:(now-s.t)/RIB_LIFE;age.setX(i*2,a);age.setX(i*2+1,a);}
+  // tra un fotogramma e l'altro la curva si ricostruisce: la scia è un arco pieno e si assottiglia verso la coda, come una falce di luna
+  const S=rib.s,Q=k=>S[clamp(k,0,n-1)],cr=(g,x,k,f)=>crm(Q(k+1)[g][x],Q(k)[g][x],Q(k-1)[g][x],Q(k-2)[g][x],f),m=(n-1)*RIB_SUB;
+  for(let i=0;i<RIB_V;i++){const u=Math.min(i,m)/RIB_SUB,k0=n-1-Math.floor(u),f=u-Math.floor(u),A0=Q(k0),A1=Q(k0-1),ag=i>m?1:clamp((now-lerp(A0.t,A1.t,f))/RIB_LIFE,0,1),z=0.12,th=0.12+0.8*ag;
+    const bx=cr('b','x',k0,f),by=cr('b','y',k0,f),bz=cr('b','z',k0,f),px=cr('p','x',k0,f),py=cr('p','y',k0,f),pz=cr('p','z',k0,f);
+    pos.setXYZ(i*2,lerp(bx,px,th),lerp(by,py,th),lerp(bz,pz,th)+z);pos.setXYZ(i*2+1,px,py,pz+z);age.setX(i*2,ag);age.setX(i*2+1,ag);}
   pos.needsUpdate=true;age.needsUpdate=true;}
 const _utC=updTrail;
 updTrail=function(dt){if(!AV2())return _utC(dt);trailMat.uniforms.uOpacity.value=0;streakMat.uniforms.uOpacity.value=0;if(hero)ribbonUpd(hero);};

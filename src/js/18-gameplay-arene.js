@@ -65,10 +65,10 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{p
    ========================================================= */
 /* ---------- camminata dei nemici con il nuovo ciclo a pose chiave, piedi piatti ---------- */
 let CUR_E=null;
-function enemyWalk(tg,e,sp,dt){const amp=Math.min(1,sp/5.5),sc=(e.parts&&e.parts.rigScale)||1,len=RUN_LEN*(0.4+0.6*amp)*sc;
-  e.cyc=((e.cyc||0)+dt*sp/len)%1;const G2=runLegs(e.cyc),bl=(b,v)=>b+(v-b)*amp*0.85;
+function enemyWalk(tg,e,sp,dt){const amp=Math.min(1,sp/5.5),sc=(e.parts&&e.parts.rigScale)||1,g=passoDi(sp/sc);
+  e.cyc=((e.cyc||0)+dt*sp/(g.len*sc))%1;e.passo=g;e.passoT=G.time;const G2=passoGambe(e.cyc,g),bl=(b,v)=>b+(v-b)*amp*0.85;
   tg.hF=bl(-0.1,G2.a[0]);tg.kF=bl(0.2,G2.a[1]);tg.fF=bl(-0.1,G2.a[2]);tg.hB=bl(0.08,G2.b[0]);tg.kB=bl(0.16,G2.b[1]);tg.fB=bl(-0.24,G2.b[2]);
-  tg.crouch=bl(0.02,0.95-G2.H);tg.lean=(tg.lean||0)+0.14*amp;tg.twist=Math.sin(2*Math.PI*e.cyc-Math.PI)*0.14*amp;}
+  tg.crouch=.95-G2.H;tg.lean=(tg.lean||0)+0.14*amp;tg.twist=Math.sin(2*Math.PI*e.cyc-Math.PI)*0.14*amp;}
 const _apE=applyPose;
 applyPose=function(R,t,k,ka){_apE(R,t,k,ka);
   if(!AV2()||!CUR_E||R!==CUR_E.parts.rig)return;const gr=CUR_E.onGround,flat=(h,kn)=>clamp(-(h+kn),-0.9,0.9);
@@ -83,12 +83,6 @@ syncRig=function(e,p,dt,t,fl,k,w,st){const R=p.rig;
   const o={l:0.55*q*s,h:-0.5*q*s,a:-1.1*q};R.torso.rotation.x+=o.l;R.head.rotation.x+=o.h;R.arms[1].sh.rotation.x+=o.a;e.rOff=o;};
 /* ---------- musica di battaglia: batteria e basso che entrano quando ci sono nemici ---------- */
 const BAT={I:0};
-function battleLayer(s,t,sd,d,ch){const I=BAT.I;if(I<0.08)return;
-  if(s%4===0)note(58,{dur:.2,vol:.26*I,f2:36,at:t,dest:d});
-  if(s%8===4){hiss({dur:.13,vol:.13*I,f:1900,f2:700,q:1,at:t,dest:d});note(190,{type:'triangle',dur:.07,vol:.05*I,f2:120,at:t,dest:d});}
-  if(I>0.45)hiss({dur:.035,vol:(s%2?0.022:0.04)*I,f:7500,q:.8,at:t,dest:d});
-  if(I>0.3&&s%2===0)note(mtof(ch[0]-24+(s%8===6?7:0)),{type:'sawtooth',dur:sd*0.85,vol:.05*I,at:t,dest:d,lp:520});
-  if(I>0.75&&s%8===0)note(mtof(ch[1]+12),{type:'square',dur:sd*0.6,vol:.028*I,at:t,dest:d,lp:1600});}
 function battleIntensity(dt){let tgt=0;
   if(G.scene==='tower'&&(G.state==='play'||G.state==='upgrade')&&MUS.mood==='tower'&&!G.safe){const alive=(G.enemies||[]).filter(e=>!e.dead).length,q=(G.queue||[]).length;
     if(alive>0||(!G.cleared&&q>0))tgt=Math.min(1,0.45+alive*0.07+Math.min(0.25,(G.cmb||0)*0.012)+(G.horde?0.2:0));}

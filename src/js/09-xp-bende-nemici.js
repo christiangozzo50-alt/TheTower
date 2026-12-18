@@ -131,9 +131,7 @@ const BLOOD={slime:[0x6ad04a,0x3f9a2e],slimeKing:[0x6ad04a,0x3f9a2e],guard:[0xe8
 function bleed(e,dir,crit){const c=BLOOD[e.type==='boss'?e.arch:e.type]||[0xb01020,0x6a0812],x=e.x-dir*0.15,y=e.y+e.h*rand(0.4,0.7),n=crit?22:12;
   burst(x,y,c[0],n,7,3,1.3);burst(x,y,c[1],Math.round(n*0.6),5,2,1.6);
   const sx=e.x+dir*rand(0.3,1.4);burst(sx,y,c[0],5,3,1,1.4);spray(x,y,c[0],crit?12:5,8,2);   // schizzi nella direzione del colpo
-  if(G.scene==='tower'&&e.y<1.5&&(G.splats||0)<70&&Math.random()<(crit?0.9:0.45)){G.splats=(G.splats||0)+1;
-    const m=new THREE.Mesh(bloodGeo,new THREE.MeshBasicMaterial({color:c[1],transparent:true,opacity:0.8,depthWrite:false}));const r=rand(0.15,0.4)*(crit?1.6:1);
-    m.scale.set(r*rand(1,2),1,r);m.position.set(e.x+dir*rand(0.2,1.2),0.02+Math.random()*0.004,rand(-0.8,0.8));levelGroup.add(m);}}
+  if(G.scene==='tower'&&e.y<1.5&&Math.random()<(crit?0.9:0.45))splat('floor',e.x+dir*rand(0.2,1.2),0.02+Math.random()*0.004,rand(-0.8,0.8),c[1],crit?2:1.3,0,0);}
 function applyEffect(e,eff,base,dir,o){
   if(eff==='fuoco'){e.burn={t:3,acc:0,dmg:Math.max(1,Math.round(base*0.15))};}
   else if(eff==='gelo'){e.slowT=2.5;burst(e.x,e.y+e.h/2,0x8fdcff,6,3,1,0.3);}
@@ -615,13 +613,14 @@ function syncRig(e,p,dt,t,fl,k,w,st){
   default:applyPose(R,tg,kk,ka);
   }
 }
+const FOE_Z=-0.55;
 function syncEnemy(e,dt){
-  const p=e.parts,r=p.root;r.position.set(e.x,e.y,0);
+  const p=e.parts,r=p.root;r.position.set(e.x,e.y,e.type==='boss'?0:e.pvp!=null?0:FOE_Z);   // mezzo passo dietro l'eroe, che così resta sempre visibile nella mischia
   r.scale.setScalar(e.sc*(e.spawnT>0?Math.max(0.01,easeOutBack(1-e.spawnT/e.spawnMax)):1));
   if(e.flinch>0){const q=e.flinch/0.2;r.scale.x*=1+0.2*q;r.scale.y*=1-0.15*q;}
   if(e.type!=='boss'&&!e.fly){const tilt=e.hitstun>0&&!e.onGround?-e.lastDir*0.22:0;r.rotation.z+=(tilt-r.rotation.z)*damp(dt,10);}
-  for(const m of p.mats){if(e.flash>0){m.emissive.setHex(0xffffff);m.emissiveIntensity=0.85;}
-    else if(e.warn>0){m.emissive.setHex(0xff3b1f);m.emissiveIntensity=Math.min(1,e.warn)*0.8*(0.6+0.4*Math.sin(G.time*40));}
+  for(const m of p.mats){if(e.flash>0){m.emissive.setHex(0xffffff);m.emissiveIntensity=SETTINGS.calm?0.35:0.85;}
+    else if(e.warn>0){m.emissive.setHex(0xff3b1f);m.emissiveIntensity=Math.min(1,e.warn)*0.8*(SETTINGS.calm?0.85:0.6+0.4*Math.sin(G.time*40));}
     else if(e.slowT>0){m.emissive.setHex(0x3a8ccf);m.emissiveIntensity=0.5;}
     else if(e.stunT>0){m.emissive.setHex(0xffe27a);m.emissiveIntensity=0.25+0.15*Math.sin(G.time*12);}
     else{m.emissive.copy(m.userData.baseE);m.emissiveIntensity=m.userData.baseI;}}

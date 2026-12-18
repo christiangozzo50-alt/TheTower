@@ -518,7 +518,8 @@ startCine=function(replay,o){o=o||{};
     hover:1,chosen:null,ct:0,choice:false,done:false,si:0,stop:0,flash:0,dim:1,dimT:1,cardT:0,script:[]};
   C.heroes=STARTERS.map((id,i)=>fmHero(id,i));
   D.setup(C);C.script.sort((a,b)=>a[0]-b[0]);
-  $('cine').hidden=false;$('cine').classList.add('on','v2');$('cineSkip').hidden=false;$('cineChoice').hidden=true;cineSub('');cineCard(null);MUS.mood='boss';G.fade=1;G.fadeTarget=0;G.fadeSpd=1.2;G.snapCam=true;
+  $('cine').hidden=false;$('cine').classList.add('on','v2');$('cineSkip').hidden=!replay;   // la prima volta il filmato si guarda tutto; solo quando lo rivedi dal banco si può chiudere
+  $('cineChoice').hidden=true;cineSub('');cineCard(null);MUS.mood='boss';G.fade=1;G.fadeTarget=0;G.fadeSpd=1.2;G.snapCam=true;
 };
 const _updCineOld=updCine;
 updCine=function(rdt){const C=G.cine;if(!C)return;if(!C.v2)return _updCineOld(rdt);const D=C.D;
@@ -560,7 +561,7 @@ function fmBreakout(C,rdt){const ct0=C.ct;C.ct+=rdt;const ct=C.ct,h=C.heroes[C.c
 cineChoose=function(i,auto){const C=G.cine;if(!C||C.chosen!=null)return;C.chosen=i;C.ct=0;$('cineChoice').hidden=true;sfx('pick');
   if(!auto&&!C.demo){const id=STARTERS[i];UNL.starter=id;UNL.u[id]=true;saveUnl();store.set('intro-seen',true);store.set('class',CLASSES.findIndex(c=>c.id===id));}};
 // "Salta": la prima volta porta alla scelta dell'eroe, nel replay chiude il filmato
-function fmSkip(){const C=G.cine;if(!C||C.done)return;
+function fmSkip(){const C=G.cine;if(!C||C.done||!C.replay)return;
   if(C.replay&&!C.demo){C.done=true;cineCard(null);fadeThen(cineEnd);return;}
   if(C.chosen!=null||C.choice)return;
   fadeThen(()=>{C.tm=[];C.si=C.script.length;C.stop=0;G.abilSlow=0;C.mem=null;C.heroes.forEach(h=>{h.on=true;});fmTitle(null);$('cineBlack').classList.remove('on');cineCard(null);cineSay('');

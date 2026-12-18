@@ -12,7 +12,7 @@ function buildQueue(f){
   while(q.length<n){let r=Math.random()*tot;for(const [t,w] of pool){if((r-=w)<0){q.push(t);break;}}}
   return q;
 }
-function clearActors(){if(G.killcam)G.killcam=null;G.camFocus=null;G.camFocusPending=false;G.cage=null;for(const d of G.drops)scene.remove(d.m);G.drops=[];
+function clearActors(){if(G.killcam)G.killcam=null;G.camFocus=null;G.camFocusPending=false;G.cage=null;G.drops=[];dropI.count=0;decClear();
   for(const e of G.enemies){if(!e.dead){scene.remove(e.parts.root);disposeObj(e.parts.root);}}
   for(const c of G.corpses){scene.remove(c.e.parts.root);disposeObj(c.e.parts.root);}
   for(const p of G.projs)scene.remove(p.mesh);
@@ -123,9 +123,9 @@ function updItems(dt){
   if(G.items.some(i=>i.done))G.items=G.items.filter(i=>!i.done);}
 function wCard(w,label,cmp){const R=RARITY[w.rarity],T=WTYPES[w.type];
   const d=cmp?`<b class="${w.dmg>=cmp.dmg?'up':'down'}">${w.dmg}</b>`:`<b>${w.dmg}</b>`;
-  return `<div class="card wpn" style="--rc:${R.css};--rcg:${R.glow}"><span class="rar">${R.name}</span><span class="card-icon thumb" style="margin:0 auto">${itemPic(w,T.icon)}</span><span class="card-name">${w.name}</span><span class="card-desc">Danno ${d}${w.effect?'<br>'+cap(EFFECTS[w.effect].desc):''}${w.bonusReach?'<br>Portata +15%':''}${w.perk?'<br><b style="color:var(--teal)">'+PERKS[w.perk].name+'</b>: '+PERKS[w.perk].desc:''}</span><span class="card-lv">${label}</span></div>`;}
+  return `<div class="card wpn" style="--rc:${R.css};--rcg:${R.glow}"><span class="rar">${R.name}</span><span class="card-icon thumb" style="margin:0 auto">${itemPic(w,T.icon)}</span><span class="card-name">${w.name}${w.up?' +'+w.up:''}</span><span class="card-desc">Danno ${d}${w.effect?'<br>'+cap(EFFECTS[w.effect].desc):''}${w.bonusReach?'<br>Portata +15%':''}${w.perk?'<br><b style="color:var(--teal)">'+PERKS[w.perk].name+'</b>: '+PERKS[w.perk].desc:''}</span><span class="card-lv">${label}</span></div>`;}
 function gCard(g,label){const R=RARITY[g.rarity];
-  return `<div class="card wpn" style="--rc:${R.css};--rcg:${R.glow}"><span class="rar">${R.name}</span><span class="card-icon thumb" style="margin:0 auto">${itemPic(g,GEAR[g.slot].icon)}</span><span class="card-name">${g.name}</span><span class="card-desc">${gearDesc(g)}</span><span class="card-lv">${label}</span></div>`;}
+  return `<div class="card wpn" style="--rc:${R.css};--rcg:${R.glow}"><span class="rar">${R.name}</span><span class="card-icon thumb" style="margin:0 auto">${itemPic(g,GEAR[g.slot].icon)}</span><span class="card-name">${g.name}${g.up?' +'+g.up:''}</span><span class="card-desc">${gearDesc(g)}</span><span class="card-lv">${label}</span></div>`;}
 function openLoot(item){
   G.loot=item;G.state='loot';clearInput();$('touch').hidden=true;showMeds(false);
   let html;
@@ -148,16 +148,17 @@ function closeLoot(take){
 $('lootTake').onclick=()=>closeLoot(true);
 $('lootLeave').onclick=()=>closeLoot(false);
 /* ---------- Inventario: quello che trovi resta tuo, lo indossi dall'armadio ---------- */
+const UP_MAX=10,UP_K=.05;   // potenziamento degli oggetti: fino a +10, ogni livello +5% (file 31)
 const INV=Object.assign({items:[],eq:{}},store.get('inv',{}));
 const saveInv=()=>store.set('inv',INV);
 // le armi già trovate col potere Vampiro che non sono mitiche ricevono un altro potere (ora cura solo la Mitica)
 function fixVamp(w){if(w&&!w.slot&&w.effect==='vampiro'&&w.rarity!==5){w.effect=pick(['fuoco','gelo','fulmine']);return true;}return false;}
 if(INV.items.map(i=>fixVamp(i.w)).some(Boolean))saveInv();
 // equipaggiamento con statistiche impossibili (es. +40.000 vita su un leggendario, da salvataggi vecchi): si riportano ai valori giusti per la sua rarità
-function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,max=GEAR[g.slot].make(mul,1+0.04*99),
+function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,up=1+UP_K*clamp(g.up|0,0,UP_MAX),max=GEAR[g.slot].make(mul,1+0.04*99),
     ok=GEAR[g.slot].make(mul,1+0.04*(clamp(UNL.best||1,1,100)-1));let ch=false;
   for(const k of ['hp','armor','atkSpd','crit']){if(!(k in max)){if(k in g){delete g[k];ch=true;}continue;}
-    if(typeof g[k]!=='number'||!isFinite(g[k])||g[k]<0||g[k]>max[k]*1.1){g[k]=ok[k];ch=true;}}
+    if(typeof g[k]!=='number'||!isFinite(g[k])||g[k]<0||g[k]>max[k]*1.1*up){g[k]=ok[k];delete g.up;delete g.b0;ch=true;}}
   return ch;}
 if(INV.items.map(i=>fixGearStats(i.g)).some(Boolean))saveInv();
 // armi migliorate al fabbro prima della correzione: ricevono il potere e la portata che spettano alla loro rarità
@@ -171,9 +172,10 @@ const eqClsName=cid=>(CLASSES.find(c=>c.id===cid)||{name:cid}).name;
 // vecchi salvataggi: se un oggetto era su più classi resta su quella in uso (o sulla prima che lo aveva)
 (function(){const seen=new Set();let ch=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e){if(seen.has(e[q])){delete e[q];ch=true;}else seen.add(e[q]);}}if(ch)store.set('inv',INV);})();
 function invAdd(o){const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};if(o.slot)it.g=o;else it.w=o;INV.items.push(it);
-  if(INV.items.length>80){const used=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const i=INV.items.findIndex(x=>!used.has(x.id)&&(x.w||x.g).rarity===0);if(i>=0)INV.items.splice(i,1);}
+  if(0){const used=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const i=INV.items.findIndex(x=>!used.has(x.id)&&(x.w||x.g).rarity===0);if(i>=0)INV.items.splice(i,1);}
   saveInv();return it;}
-function loadoutWeapon(c){const it=itemById(eqOf(c.id).weapon);return it&&it.w&&it.w.type===c.weapon?it.w:makeWeapon(c.weapon,0,1);}
+const ARMA_BASE={};   // l'arma di partenza è sempre la stessa, non una a caso ogni volta
+function loadoutWeapon(c){const it=itemById(eqOf(c.id).weapon);return it&&it.w&&it.w.type===c.weapon?it.w:(ARMA_BASE[c.weapon]||(ARMA_BASE[c.weapon]=makeWeapon(c.weapon,0,1,0)));}
 function loadoutGear(c){const e=eqOf(c.id),g={elmo:null,guanti:null,corazza:null};for(const k in g){const it=itemById(e[k]);if(it&&it.g)g[k]=it.g;}return g;}
 function applyLoadout(){G.weapon=loadoutWeapon(G.cls);G.gear=loadoutGear(G.cls);resetStats();if(hero){attachWeapon();refreshGearVisual();}P.hp=S.maxHp;P.stam=S.stamMax;}
 let wrSlot='weapon',wrSel=null;
@@ -200,48 +202,62 @@ function thumb(o){
 const itemPic=(o,ic)=>{const s=thumb(o);return s?`<img src="${s}" alt="">`:svg(ic);};
 const SLOT_ICON=k=>k==='weapon'?WTYPES[G.cls.weapon].icon:GEAR[k].icon;
 function openWardrobe(){G.state='wardrobe';clearInput();['cellarHud','touch','prompt','bUse'].forEach(id=>$(id).hidden=true);
-  Object.assign(P,{x:WD_X,z:-0.95,vx:0,face:1,atk:null});wrSel=null;renderWardrobe();$('wardrobe').hidden=false;setTimeout(()=>$('wrClose').focus(),60);}
-function closeWardrobe(){$('wardrobe').hidden=true;P.z=0;P.x=WD_X-1.2;
-  if(G.scene==='tower'){G.state='play';safeApplyLoadout();$('touch').hidden=!isTouch;canvas.focus();return;}
-  G.state='cellar';$('cellarHud').hidden=false;$('touch').hidden=!isTouch;renderClassChip();canvas.focus();}
-function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?G.weapon:null),R=o?RARITY[o.rarity]:null;
-  return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}</b></span></button>`;}
+  Object.assign(P,{x:WD_X,z:-0.95,vx:0,face:1,atk:null});wrSel=wrTry=null;wrPrima={};for(const k in G.gear)wrPrima[k]=G.gear[k]?Object.assign({},G.gear[k]):null;if(wrSlot==='skin')wrSlot='weapon';wrMostra();renderWardrobe();$('wardrobe').hidden=false;salaApri('armeria',WD_X,-0.95,RARITY[G.weapon.rarity||0].hex);coinHud();setTimeout(()=>$('wrClose').focus(),60);}
+function closeWardrobe(){wrTogli();$('wardrobe').hidden=true;P.z=0;P.x=WD_X-1.2;salaChiudi();
+  if(G.scene==='tower'){G.state='play';G.gear=wrPrima;safeApplyLoadout();$('touch').hidden=!isTouch;canvas.focus();return;}
+  applyLoadout();G.state='cellar';$('cellarHud').hidden=false;$('touch').hidden=!isTouch;renderClassChip();canvas.focus();}
+/* prova: quello che tocchi si vede subito addosso, ma finché non premi Indossa non cambia niente */
+let wrTry=null,wrPrima={};      // wrPrima: copia di quello che avevi addosso entrando, per ricalcolare giuste le statistiche in torre
+function wrMostra(){const it=wrTry&&itemById(wrTry),w=loadoutWeapon(G.cls),g=loadoutGear(G.cls);if(it&&it.w)G.weapon=it.w;else G.weapon=w;if(it&&it.g)g[it.g.slot]=it.g;G.gear=g;attachWeapon();refreshGearVisual();}
+function wrProva(id){const it=itemById(id);if(!it)return;wrTry=eqOf(G.cls.id)[wrSlot]===id?null:id;wrMostra();const o=it.w||it.g;SALA.parte=wrSlot==='weapon'?null:wrSlot;SALA.gesto={k:wrSlot,t:0,d:1.25};salaLampo(RARITY[o.rarity].hex);sfx('equip');}
+function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;if(sk)setHero(G.cls);wrMostra();}
+function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
+  return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
 function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(o.rarity>=MAX_R)return;const grp=fuseGroup(sel);if(grp.length<5)return;
   const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,5);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
-  INV.items=INV.items.filter(i=>!ids.has(i.id));const it=invAdd(nw);
+  INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
   wrSel=it.id;saveInv();sfx('legend');burst(P.x,1.4,RARITY[nw.rarity].hex,40,6,3,0.3);toast('Fusione riuscita!',`${nw.name} · ${RARITY[nw.rarity].name}`);}
+// confronto con quello che hai addosso adesso
+function wrStat(l,n,o){const d=Math.round(n)-Math.round(o||0);return `<span class="st"><i>${l}</i><b>${Math.round(n)}</b>${d?`<em class="${d>0?'su':'giu'}">${d>0?'▲ +':'▼ '}${d}</em>`:'<em>=</em>'}</span>`;}
+function wrStats(o,c){if(!o.slot)return wrStat('Danno',o.dmg,c&&c.dmg);const r=[];if(o.hp||c&&c.hp)r.push(wrStat('Vita',o.hp||0,c&&c.hp));for(const [k,l] of [['armor','Armatura'],['atkSpd','Velocità d\'attacco'],['crit','Critico']])if(o[k]||c&&c[k])r.push(wrStat(l,statPt(o[k]),c?statPt(c[k]):0));return r.join('');}
 function renderWardrobe(){
   const c=G.cls,eq=eqOf(c.id);
-  $('wrL').innerHTML=slotHTML('weapon','Arma')+slotHTML('elmo','Elmo');$('wrR').innerHTML=slotHTML('guanti','Guanti')+slotHTML('corazza','Corazza');
-  $('wrL').insertAdjacentHTML('beforeend',skinSlotHTML());if(wrSlot==='skin'){renderWrSkins();return;}
-  const list=INV.items.filter(it=>wrSlot==='weapon'?(it.w&&it.w.type===c.weapon):(it.g&&it.g.slot===wrSlot)).sort((a,b)=>(eqOwner(a.id,c.id)?1:0)-(eqOwner(b.id,c.id)?1:0)||(b.w||b.g).rarity-(a.w||a.g).rarity);
-  if(!wrSel||!list.some(i=>i.id===wrSel))wrSel=(list.find(i=>i.id===eq[wrSlot])||list[0]||{}).id||null;
+  $('wrL').innerHTML=slotHTML('weapon','Arma')+slotHTML('elmo','Elmo')+slotHTML('corazza','Corazza')+slotHTML('guanti','Guanti')+skinSlotHTML();$('wrAct').innerHTML='';
+  if(wrSlot==='skin'){renderWrSkins();return;}
+  const list=INV.items.filter(it=>wrSlot==='weapon'?(it.w&&it.w.type===c.weapon):(it.g&&it.g.slot===wrSlot)).sort((a,b)=>(eqOwner(a.id,c.id)?1:0)-(eqOwner(b.id,c.id)?1:0)||(b.w||b.g).rarity-(a.w||a.g).rarity||((b.w||b.g).up||0)-((a.w||a.g).up||0));
+  if(!wrSel||!list.some(i=>i.id===wrSel))wrSel=(list.find(i=>i.id===eq[wrSlot])||{}).id||null;
   $('wrTitle').textContent={weapon:'Armi · '+WTYPES[c.weapon].label,elmo:'Elmi',guanti:'Guanti',corazza:'Corazze'}[wrSlot]+` (${list.length})`;
-  $('wrList').innerHTML=list.map(it=>{const o=it.w||it.g,R=RARITY[o.rarity];const own=eqOwner(it.id,c.id);return `<button class="wtile${eq[wrSlot]===it.id?' on':''}${own?' taken':''}" data-id="${it.id}" aria-pressed="${it.id===wrSel}" title="${o.name}${own?' · in uso su '+eqClsName(own):''}" style="--rc:${R.css};--rcg:${R.glow}">${itemPic(o,SLOT_ICON(wrSlot))}</button>`;}).join('')
+  const sc=$('wrList').scrollTop,sx=$('wrList').scrollLeft;
+  $('wrList').innerHTML=list.map(it=>{const o=it.w||it.g,R=RARITY[o.rarity];const own=eqOwner(it.id,c.id);return `<button class="wtile${eq[wrSlot]===it.id?' on':''}${own?' taken':''}" data-id="${it.id}" aria-pressed="${it.id===wrSel}" title="${o.name}${own?' · in uso su '+eqClsName(own):''}" style="--rc:${R.css};--rcg:${R.glow}">${picPigra(o,SLOT_ICON(wrSlot),it.id)}${o.up?`<i class="up">+${o.up}</i>`:''}</button>`;}).join('')
     ||`<p class="note">Ancora niente: lo trovi nei forzieri della torre.</p>`;
-  const sel=itemById(wrSel);
-  if(sel){const o=sel.w||sel.g,R=RARITY[o.rarity],on=eq[wrSlot]===sel.id,own=eqOwner(sel.id,c.id);
-    $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}</b><span>${R.name}</span>
-      <span>${sel.w?`Danno <b>${o.dmg}</b>${o.effect?'<br>'+cap(EFFECTS[o.effect].desc):''}${o.perk?'<br><b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}`:gearDesc(o)}</span>
-      <div class="row">${on?'<button class="mini" data-un="1">Togli</button>':own?`<button class="mini" disabled>In uso</button>`:`<button class="mini" data-eq="${sel.id}">Indossa</button>`}<button class="mini del" data-del="${sel.id}">Scarta</button></div>${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}
-      ${(()=>{const same=fuseGroup(sel);return o.rarity<MAX_R?`<div class="fuse"><span>Fusione: ${Math.min(5,same.length)}/5 «${o.name}» · servono 5 oggetti con lo stesso nome</span>${same.length>=5?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi 5 → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;}
-  else $('wrDetail').innerHTML=`<span>Tocca uno spazio ai lati per vedere gli oggetti di quel tipo.</span>`;
+  $('wrList').scrollTop=sc;$('wrList').scrollLeft=sx;
+  const sel=itemById(wrSel),tag=$('wrTag');
+  if(sel){const o=sel.w||sel.g,R=RARITY[o.rarity],on=eq[wrSlot]===sel.id,own=eqOwner(sel.id,c.id),cur=itemById(eq[wrSlot]),co=cur?(cur.w||cur.g):(sel.w?loadoutWeapon(c):null);
+    tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.className='wr-tag'+(on?' on':'');tag.innerHTML=`<small>${on?'Indossato':'In prova'}</small><b>${o.name}${o.up?' +'+o.up:''}</b>`;
+    $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
+      <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
+      ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
+      ${(()=>{const same=fuseGroup(sel);return o.rarity<MAX_R?`<div class="fuse"><span>Fusione: ${Math.min(5,same.length)}/5 oggetti uguali</span>${same.length>=5?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi 5 → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+    $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
+  else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
-  $('wrNote').textContent=other?`Hai anche ${other} armi per altre classi: cambia classe al piedistallo per usarle.`:'';
+  $('wrNote').textContent=wrSlot==='weapon'&&other?`Altre ${other} armi sono di altre classi.`:'';
 }
 $('wardrobe').addEventListener('click',e=>{const eq=eqOf(G.cls.id);
-  const s=e.target.closest('.wslot');if(s){wrSlot=s.dataset.slot;wrSel=null;sfx('ui');renderWardrobe();return;}
-  const tl=e.target.closest('.wtile');if(tl){wrSel=tl.dataset.id;sfx('ui');renderWardrobe();return;}
-  const b=e.target.closest('#wrDetail button');if(!b)return;
-  if(b.dataset.eq){if(eqOwner(b.dataset.eq,G.cls.id))return;eq[wrSlot]=b.dataset.eq;sfx('equip');burst(P.x,1.2,0xffd27a,16,3,2,0.3);}
-  else if(b.dataset.un){delete eq[wrSlot];sfx('ui');}
-  else if(b.dataset.fuse){fuseItems(b.dataset.fuse);}
+  const s=e.target.closest('.wslot');if(s){wrTogli();wrSlot=s.dataset.slot;wrSel=null;SALA.parte=wrSlot==='weapon'||wrSlot==='skin'?null:wrSlot;sfx('ui');renderWardrobe();const it=itemById(eq[wrSlot]);if(it)salaTinta(RARITY[(it.w||it.g).rarity].hex);return;}
+  const tl=e.target.closest('.wtile');if(tl){wrSel=tl.dataset.id;if(wrSlot==='skin')wrProvaSkin(wrSel);else wrProva(wrSel);renderWardrobe();return;}
+  const b=e.target.closest('#wrDetail button,#wrAct button');if(!b||b.dataset.skinwear)return;
+  if(b.dataset.eq){if(eqOwner(b.dataset.eq,G.cls.id))return;eq[wrSlot]=b.dataset.eq;wrTry=null;const o=itemById(b.dataset.eq),q=o.w||o.g;sfx(q.rarity>=4?'legend':'equip');SALA.gesto={k:wrSlot,t:0,d:1.25};SALA.parte=null;salaLampo(RARITY[q.rarity].hex,true);}
+  else if(b.dataset.un){delete eq[wrSlot];wrTry=null;sfx('ui');}
+  else if(b.dataset.up){if(!upPaga(b.dataset.up))return;}
+  else if(b.dataset.fuse){wrTry=null;fuseItems(b.dataset.fuse);const it=itemById(wrSel);if(it){salaLampo(RARITY[(it.w||it.g).rarity].hex,true);if(eq[wrSlot]!==wrSel)wrTry=wrSel;}}
   else if(b.dataset.del){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicuro?';return;}
-    const id=b.dataset.del;INV.items=INV.items.filter(i=>i.id!==id);for(const k in INV.eq)for(const q in INV.eq[k])if(INV.eq[k][q]===id)delete INV.eq[k][q];wrSel=null;sfx('ui');}
-  saveInv();if(G.scene==='tower')safeApplyLoadout();else applyLoadout();renderWardrobe();});
+    const id=b.dataset.del;INV.items=INV.items.filter(i=>i.id!==id);for(const k in INV.eq)for(const q in INV.eq[k])if(INV.eq[k][q]===id)delete INV.eq[k][q];wrSel=wrTry=null;sfx('ui');}
+  else return;
+  saveInv();wrMostra();renderWardrobe();});
 $('wrClose').onclick=()=>{sfx('ui');closeWardrobe();};
 function gearMod(g,s){if(!g)return;S.maxHp+=s*(g.hp||0);S.armor+=s*(g.armor||0);S.atkSpd+=s*(g.atkSpd||0);S.crit+=s*(g.crit||0);}
 function equipGear(g){const old=G.gear[g.slot];gearMod(old,-1);G.gear[g.slot]=g;gearMod(g,1);
@@ -261,7 +277,7 @@ function refreshGearVisual(){
 }
 
 /* ---------- Avvio di un piano ---------- */
-const SAFE_PED_X=-8;
+const SAFE_PED_X=-11.5;
 function buildSafeRoom(){safeG=new THREE.Group();scene.add(safeG);
   const st=toon(0x5a5260),gold=toon(0xd9b45a,{emissive:0x5a3a00,emissiveIntensity:0.3}),rune=new THREE.MeshBasicMaterial({color:0x7ff0e4,transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
   geoO(new THREE.CylinderGeometry(1.1,1.3,0.4,24),st,SAFE_PED_X,0.2,-1.2,safeG,1.3);geoO(new THREE.CylinderGeometry(0.7,0.9,0.5,24),st,SAFE_PED_X,0.6,-1.2,safeG,0.9);
@@ -270,8 +286,8 @@ function buildSafeRoom(){safeG=new THREE.Group();scene.add(safeG);
   const beam=mesh(new THREE.CylinderGeometry(0.7,0.7,6,20,1,true),new THREE.MeshBasicMaterial({color:0x7ff0e4,transparent:true,opacity:0.08,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),SAFE_PED_X,3.5,-1.2,safeG,true);
   const l=new THREE.PointLight(0x7ff0e4,1.2,9,2);l.position.set(SAFE_PED_X,2.5,0);safeG.add(l);
   if(cellarWD){const w=cellarWD.clone();w.position.set(WD_X,0,-2.3);safeG.add(w);const wl=new THREE.PointLight(0xffc56b,0.9,7,2);wl.position.set(WD_X,2.4,-0.6);safeG.add(wl);}
-  G.safeInter=[{x:SAFE_PED_X,y:3.2,name:'Piedistallo del santuario',sub:()=>{const pr=prog(G.cls.id);return pr.pts?`${pr.pts} punti da spendere`:'Nessun punto da spendere';},act:openSafePed},
-    {x:WD_X,y:3.3,name:'Armadio',sub:()=>'Cambia equipaggiamento',act:openWardrobe}];}
+  G.safeInter=[{x:SAFE_PED_X,y:3.2,name:'Piedistallo del santuario',sub:()=>{const pr=prog(G.cls.id);return pr.pts?`${pr.pts} punti da spendere`:'Nessun punto da spendere';},act:()=>openSafePed()},
+    {x:WD_X,y:3.3,name:'Armadio',sub:()=>'Cambia equipaggiamento',act:()=>openWardrobe()}];}
 let nearSafe=null;
 function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.length)return;const act=A.t>=A.wind&&A.t<=A.wind+A.act+0.05;if(!act)return;
   for(const b of G.barrels){if(b.dead||b.lastA===A)continue;const bx=b.g.position.x,dx=(bx-P.x)*P.face;if(dx<-0.4||dx>2.8||P.y>2.2)continue;
@@ -299,7 +315,8 @@ function bossLocked(){if(!isBossFloor(G.floor)||G.tutorial)return false;const c=
 function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.floor=f;clearActors();buildLevel(f);towerMood(f);
   // entri da una porta nel muro di fondo, in un punto diverso a ogni piano (lontano dal guardiano)
-  const ex=isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);buildEntryDoor(ex);keepDoorClear();
+  const ex=isSafeFloor(f)?pick([-17,-7,1.6]):isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
+  buildEntryDoor(ex);keepDoorClear();
   Object.assign(P,{x:ex,y:0,z:-3.6,vx:0,vy:0,atk:null,dashT:0,invul:1.6,kbT:0,face:ex<-4?1:(Math.random()<0.5?1:-1),dragon:null,flipT:0,chargeT:0,spinT:0,throwT:0,plunge:false,punchT:0,onGround:true});
   G.gateMsg=false;
   G.queue=buildQueue(f);G.spawnT=0.9;G.cleared=false;G.gateY=0;G.gateOpen=false;G.climbFaded=false;bars.position.y=0;
@@ -466,7 +483,7 @@ function openUpgrade(){
 }
 function cardHTML(o,i){
   if(o.weapon){const w=o.weapon,R=RARITY[w.rarity],T=WTYPES[w.type],cur=G.weapon.dmg;
-    return `<button class="card wpn r${w.rarity}" style="--rc:${R.css};--rcg:${R.glow}" data-i="${i}" id="card${i}"><span class="card-key">${i+1}</span><span class="rar">${R.name}</span><span class="card-icon">${svg(T.icon)}</span><span class="card-name">${w.name}</span><span class="card-desc">Danno ${cur} → <b class="${w.dmg>=cur?'up':'down'}">${w.dmg}</b>${w.effect?'<br>'+cap(EFFECTS[w.effect].desc):''}${w.bonusReach?'<br>Portata +15%':''}</span><span class="card-lv">Sostituisce ${G.weapon.name}</span></button>`;}
+    return `<button class="card wpn r${w.rarity}" style="--rc:${R.css};--rcg:${R.glow}" data-i="${i}" id="card${i}"><span class="card-key">${i+1}</span><span class="rar">${R.name}</span><span class="card-icon">${svg(T.icon)}</span><span class="card-name">${w.name}${w.up?' +'+w.up:''}</span><span class="card-desc">Danno ${cur} → <b class="${w.dmg>=cur?'up':'down'}">${w.dmg}</b>${w.effect?'<br>'+cap(EFFECTS[w.effect].desc):''}${w.bonusReach?'<br>Portata +15%':''}</span><span class="card-lv">Sostituisce ${G.weapon.name}</span></button>`;}
   const lv=G.lv[o.id]||0;
   return `<button class="card" data-i="${i}" id="card${i}"><span class="card-key">${i+1}</span><span class="card-icon">${svg(o.icon)}</span><span class="card-name">${o.name}</span><span class="card-desc">${o.desc()}</span><span class="card-lv">${o.id==='heal'?'Subito':(lv?`Livello ${lv} → ${lv+1}`:'Nuovo')+(o.max<99?` · max ${o.max}`:'')}</span></button>`;
 }

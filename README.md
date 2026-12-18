@@ -11,6 +11,12 @@ src/pagina.html          la pagina (HTML)
 src/stile.css            lo stile
 src/js/00-flames-games.js   la sigla "Flames Games" (uguale per tutti i giochi)
 src/js/01-base-salvataggi.js ... 22-carte.js   il codice del gioco, un file per argomento
+src/js/43-... 49-...     fluidità, comandi, interfaccia, atmosfera, impatti, suoni, peso dei movimenti
+src/js/50-audio-vero.js  suoni registrati e musica a strati (file in audio/)
+src/js/51-... 57-...     corpi, armi e creature scolpiti (forme in eroi/), andature
+src/js/58-... 61-...     armeria, altare, seminterrato, bottega
+src/js/62-tutorial.js    il tutorial
+src/js/70-oggetti-nuovi.js  elmi, corazze, guanti e armi nuove, Zannadrago ed Eclissi
 src/js/99-avvio.js       fa partire il gioco
 build.py                 unisce tutto in index.html
 ```
@@ -37,3 +43,8 @@ Il filmato è in `src/js/26-filmato.js` (stile in fondo a `src/stile.css`). Ha t
 All'apertura, prima della schermata del titolo, parte la sigla dello studio: `src/js/00-flames-games.js`.
 È un file autonomo (non usa niente del gioco): per un altro gioco basta copiarlo e chiamare
 `FlamesGames.play().then(() => { /* fai partire il gioco */ })`. Si salta con un tocco o un tasto.
+
+## Modelli
+
+I modelli 3D sono in `eroi/` e si scaricano solo quando servono. Il numero finale del nome (`-3`) è la versione: deve essere uguale a `EV.ver` in `54-eroi-veri.js`.
+Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).
