@@ -1255,3 +1255,5 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
   .bo-tab{padding:4px 7px!important;font-size:11px!important}.bo-chi img,#shop #shPortrait{width:32px;height:32px}.bo-chi h2{font-size:17px}.bo-zoom{padding:4px 10px;min-height:28px;font-size:11.5px}#shop .wr-go{min-height:28px}#shop .bo-altra{min-height:28px;padding:3px 8px;font-size:10.5px}.bo-prep{min-height:26px}
   #shop .wr-tag small{font-size:9px;padding:2px 8px}#shop .wr-tag b{font-size:16px}
 }
+/* presentazione dei guardiani: il guardiano sta a sinistra, la frase a destra sopra il suo nome */
+@media (min-width:601px){#cine.boss #cineSub{left:auto;right:clamp(16px,3vw,34px);top:calc(11vh + 64px + env(safe-area-inset-top,0px));width:min(560px,47vw);text-align:right;font-size:clamp(16px,2.5vw,27px);line-height:1.15;animation-name:none;opacity:0;transform:none;transition:opacity .35s}#cine.boss #cineSub.on{animation:none;opacity:1}}
