@@ -63,7 +63,7 @@ for(const tipo in OG_TIP){const W=WEAPONS[tipo],N=WNEW[tipo];for(const v of [4,5
     const ec=K.gem?K.gem.color.getHex():null;avMesh(D,ogPal(v,r,ec),v+'|'+r+'|'+ec,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;g.userData.tipZ=OG_TIP[tipo][1];return OG_TIP[tipo][0];}});}}
 // le forme nuove arrivano insieme a quelle del tipo d'arma
 const _avcOg=avCarica,OGC=new Map();avCarica=function(tipo){const p=_avcOg(tipo);if(!EV.on||!OGW[tipo])return p;let q=OGC.get(tipo);
-  if(!q){q=scarica('eroi/arminuove_'+tipo+'-'+EV.ver+'.json').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);return true;}).catch(e=>{setTimeout(()=>OGC.delete(tipo),8000);console.warn('armi nuove non scaricate',tipo,e&&e.message);});OGC.set(tipo,q);}return Promise.all([p,q]);};
+  if(!q){q=scarica('eroi/arminuove_'+tipo+'-'+EV.ver+'.bin').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);return true;}).catch(e=>{setTimeout(()=>OGC.delete(tipo),8000);console.warn('armi nuove non scaricate',tipo,e&&e.message);});OGC.set(tipo,q);}return Promise.all([p,q]);};
 for(const t of [...AV.corso.keys()])if(OGW[t])avCarica(t);
 const _mwOg=makeWeapon;makeWeapon=function(type,rarity,floor,v){if(!OGW[type])return _mwOg(type,rarity,floor,v);
   if(v==null){v=Math.floor(Math.random()*5);for(const x in OGX)if(OGX[x].r===rarity&&Math.random()<OGX[x].q)v=+x;}else if(OGX[v]&&OGX[v].r!==rarity)v=Math.floor(Math.random()*5);
@@ -85,7 +85,7 @@ function ogEclissi(b){const x=b.x,y=Math.max(1.2,Math.min(b.y+b.h*.6,4)),g=new T
   later(.5,()=>{shake(.22);sfx('boom');fxRing(x,y,0,0xffdca0,3,.4,true);burst(x,y,0xc9a0ff,34,9,3);burst(x,y,0xfff0d0,16,7,2);for(const e of foes())if(Math.abs(e.x-x)<2.4+e.w/2)ogColpo(e,1.05,{kb:4,ky:8,hs:.5,effect:'gelo'});});}
 /* ---------- modelli dei pezzi indossati ---------- */
 const OGF=new Map();
-function ogFregio(o){const t=ogT(o);if(!t)return avCarica('fregi');const n='fregio'+t.r+'_'+t.i;if(AV.dati.has(n))return Promise.resolve(true);let p=OGF.get(n);if(!p){p=scarica('eroi/'+n+'-'+EV.ver+'.json').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);return true;}).catch(e=>{setTimeout(()=>OGF.delete(n),8000);console.warn('fregio non scaricato',n,e&&e.message);});OGF.set(n,p);}return p;}
+function ogFregio(o){const t=ogT(o);if(!t)return avCarica('fregi');const n='fregio'+t.r+'_'+t.i;if(AV.dati.has(n))return Promise.resolve(true);let p=OGF.get(n);if(!p){p=scarica('eroi/'+n+'-'+EV.ver+'.bin').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);return true;}).catch(e=>{setTimeout(()=>OGF.delete(n),8000);console.warn('fregio non scaricato',n,e&&e.message);});OGF.set(n,p);}return p;}
 function ogCarica(o){if(!EV.on||!o||!o.slot)return Promise.resolve();const a=[evCarica(ogFile(o))];if(o.slot==='elmo')a.push(ogFregio(o));return Promise.all(a);}
 const ogPalG=(o,cls)=>{const P_=evPalG(Math.min(6,o.rarity|0),cls),t=ogT(o);if(t){Object.assign(P_,t.c);P_.k+='|'+t.k;}return P_;};
 const OG_CORTI=new Set(['sole']);      // elmi bassi: i capelli si schiacciano lo stesso sotto la calotta

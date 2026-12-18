@@ -2,7 +2,7 @@
    ARMI VERE
    Ogni tipo d'arma ha 4 modelli e ogni modello 4 fatture scolpite: consumata (Comune), rifinita (Non comune),
    runica (Rara ed Epica), leggendaria (da Leggendaria in su). I colori vengono dalla rarità, le gemme dall'effetto.
-   Le forme stanno in eroi/armi_<tipo>-N.json (un file per tipo, si scarica quello dell'eroe scelto, poi gli altri).
+   Le forme stanno in eroi/armi_<tipo>-N.bin (un file per tipo, si scarica quello dell'eroe scelto, poi gli altri).
    ========================================================= */
 const AV={dati:new Map(),corso:new Map(),T:[0,1,2,2,3,3,3]};
 // [metallo, ferro, guarnizioni, cuoio, filo, legno, legno scuro, stoffa, stoffa 2, osso, scuro, gemma, chiaro]
@@ -19,18 +19,12 @@ WPAL.push({m:0xc22a40,mI:.4,s:0x3a1a24,g:0xf2b45a,gI:.8,w:0x3c2028,wd:0x2a141a,l
  {m:0xf6fcff,mI:.4,s:0x8ab8d0,g:0xbff4ff,gI:.9,w:0xe8f2f8,wd:0xb8ccd8,l:0x2c5a8a,wr:0x1a3a60,c:0x7ef9ff,b:0xffffff,k:0x1c3448});   // Mitica e Divina non avevano colori: il modello falliva e restava un bastone
 const avPal=(r,ec)=>{const P_={mt:{acciaio:.62,acciaio2:.5,oro:.6}};AVK.forEach((k,i)=>P_[k]=AVP[r][i]);if(ec!=null)P_.gemma=ec;return P_;};
 // pezzo rigido: posizioni, normali, materiale e ombra; geometrie condivise
-function avLeggi(j){const s=atob(j.m),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);const b=u.buffer,h=new Uint32Array(b,0,4),n=h[0],ni=h[1];let o=16;const q=new Int16Array(b,o,n*3);o+=n*6;const nr=new Int8Array(b,o,n*3);o+=n*3;
-  const slot=new Uint8Array(b,o,n);o+=n;const sh=new Uint8Array(b,o,n);o+=n;o+=(4-o%4)%4;const idx=h[3]?new Uint32Array(b,o,ni):new Uint16Array(b,o,ni),pos=new Float32Array(n*3),nor=new Float32Array(n*3),hp=new Float32Array(n*3);
-  for(let i=0;i<n*3;i++){pos[i]=q[i]/12000*(j.s||1);nor[i]=nr[i]/127;hp[i]=pos[i]+nor[i]*.0085;}
-  const A={pos:new THREE.BufferAttribute(pos,3),nor:new THREE.BufferAttribute(nor,3),idx:new THREE.BufferAttribute(idx,1)},hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(hp,3));hg.setAttribute('normal',A.nor);hg.setIndex(new THREE.BufferAttribute(idx.slice(0,h[2]),1));hg.userData.keep=true;
-  const L=[];for(let i=0;i<ni;i+=3)if(slot[idx[i]]===7)L.push(idx[i],idx[i+1],idx[i+2]);   // solo la lama: è lei che brilla
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',A.pos);lg.setAttribute('normal',A.nor);lg.setIndex(L.length?L:Array.from(idx));lg.userData.keep=true;
-  return {n,slot,sh,A,hg,lg,pal:j.c||{},col:new Map()};}
-function avGeo(D,pal,k){let g=D.col.get(k);if(g)return g;const c=new Float32Array(D.n*4),C=EVS.map(s=>new THREE.Color(pal[s]==null?0xff00ff:pal[s])),M_=EVS.map(s=>pal.mt&&pal.mt[s]!=null?pal.mt[s]:EVM[s]||0);
-  for(let i=0;i<D.n;i++){const s=D.slot[i],m=M_[s],q=m===1?1:D.sh[i]/200;c[i*4]=C[s].r*q;c[i*4+1]=C[s].g*q;c[i*4+2]=C[s].b*q;c[i*4+3]=m;}
-  g=new THREE.BufferGeometry();g.setAttribute('position',D.A.pos);g.setAttribute('normal',D.A.nor);g.setAttribute('color',new THREE.BufferAttribute(c,4));g.setIndex(D.A.idx);g.userData.keep=true;if(D.col.size>30)D.col.clear();D.col.set(k,g);return g;}
+function avLeggi(j){const D=mdForma(j,()=>.0085),n=D.ni+D.l1,I=D.A.idx.array,S=D.slot,L=[];let a=0;for(let i=0;i<n;i+=3){if(i===D.ni)a=L.length;if(S[I[i]]===7)L.push(I[i],I[i+1],I[i+2]);}   // solo la lama: è lei che brilla
+  if(a){const lg=D.lg=new THREE.BufferGeometry();lg.setAttribute('position',D.A.pos);lg.setAttribute('normal',D.A.nor);lg.setIndex(new THREE.BufferAttribute(new D.A.idx.array.constructor(L),1));lg.userData.keep=true;lg.userData.n=a;const l=L.length>a?[a,L.length-a]:[0,a];lg.drawRange=lodLega([[0,a],l,l,l]);}
+  else D.lg=avTutto(D);return D;}
+function avGeo(D,pal,k){let g=D.col.get(k);if(g)return g;g=mdGeo(D,pal);if(D.col.size>30)D.col.clear();D.col.set(k,g);return g;}
 function avCarica(tipo){if(!EV.on)return Promise.resolve();let p=AV.corso.get(tipo);if(p)return p;
-  p=scarica('eroi/armi_'+tipo+'-'+EV.ver+'.json').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);return true;}).catch(e=>{AV.corso.delete(tipo);console.warn('armi non scaricate',tipo,e&&e.message);});AV.corso.set(tipo,p);return p;}
+  p=scarica('eroi/armi_'+tipo+'-'+EV.ver+'.bin').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);return true;}).catch(e=>{AV.corso.delete(tipo);console.warn('armi non scaricate',tipo,e&&e.message);});AV.corso.set(tipo,p);return p;}
 const avPezzo=n=>{const D=AV.dati.get(n);if(!D)return null;if(D.m){const d=avLeggi(D);AV.dati.set(n,d);return d;}return D;};
 const avMat=(()=>{let m;return()=>{if(!m){m=bmMat();m.emissive.setHex(0xaebfe0);m.emissiveIntensity=.07;m.userData.keep=true;m.userData.baseE=m.emissive.clone();m.userData.baseI=.07;}return m;};})();
 function avMesh(D,pal,k,par,mat){const m=new THREE.Mesh(avGeo(D,pal,k),mat||avMat()),h=new THREE.Mesh(D.hg,OUT);m.castShadow=true;m.receiveShadow=true;h.userData.skipOl=m.userData.skipOl=true;par.add(m);par.add(h);m.userData.hull=h;m.userData.vera=1;return m;}
@@ -55,17 +49,20 @@ void main(){float fr=pow(1.-clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.),2
  else{float sw=pow(max(0.,sin(vP.y*1.6+vP.z*1.2+uT*1.5)),60.);a=sw*(.35+.06*uLv)+fr*(.05+.07*uLv);col=mix(uC,vec3(1.),sw*.6);
   if(uLv>2.5){float n=ns(vec2((vP.z+vP.x)*10.,vP.y*7.+uT*.6))+.5*ns(vec2(vP.z*22.-uT*.3,vP.y*16.));a+=(1.-smoothstep(0.,.07,abs(n-.75)))*(.22+.08*sin(uT*3.));}}
  a*=1.+uB*1.2;gl_FragColor=vec4(col,clamp(a,0.,1.));}`});m.userData.keep=true;return AVSH[k]=m;}
-const avCentro=lg=>{if(lg.userData.ce)return lg.userData.ce;const b=new THREE.Box3(),v=new THREE.Vector3(),I=lg.index,P=lg.attributes.position;for(let i=0;i<I.count;i++)b.expandByPoint(v.fromBufferAttribute(P,I.getX(i)));const s=b.getSize(new THREE.Vector3());return lg.userData.ce={c:b.getCenter(new THREE.Vector3()),d:Math.max(s.y,s.z)};};
+const avCentro=lg=>{if(lg.userData.ce)return lg.userData.ce;const b=new THREE.Box3(),v=new THREE.Vector3(),I=lg.index,P=lg.attributes.position;for(let i=0;i<lg.userData.n;i++)b.expandByPoint(v.fromBufferAttribute(P,I.getX(i)));const s=b.getSize(new THREE.Vector3());return lg.userData.ce={c:b.getCenter(new THREE.Vector3()),d:Math.max(s.y,s.z)};};
+// guscio luminoso della lama: solo i suoi vertici, con gli stessi due livelli di dettaglio
+function avLama(lg){const h=hullGeo(lg,.0035),I=lg.index.array,M=new Map(),J=new Uint16Array(I.length);I.forEach((v,i)=>{let k=M.get(v);if(k==null)M.set(v,k=M.size);J[i]=k;});const g=new THREE.BufferGeometry(),p=new Float32Array(M.size*3),n=new Int8Array(M.size*4),P=h.attributes.position.array,N=h.attributes.normal.array;
+  for(const [v,k] of M){for(let c=0;c<3;c++){p[k*3+c]=P[v*3+c];n[k*4+c]=N[v*4+c];}}g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,4,true));g.setIndex(new THREE.BufferAttribute(J,1));g.drawRange=lg.drawRange;g.boundingSphere=h.boundingSphere;return g;}
 function avFx(g,lg,par,w,y0,y1,raggio){const lv=w.rarity||0;let q=2;try{q=QL.lv;}catch(e){}const R=RARITY[lv],ec=w.effect?EFFECTS[w.effect].color:R.hex,add=(geo,mat,o)=>{const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=o;m.userData.skipOl=true;par.add(m);return m;};
-  if(lv>=1){if(!lg.userData.hull){lg.userData.hull=hullGeo(lg,.0035);lg.userData.hull.userData.keep=true;}add(lg.userData.hull,avShell(lv,ec,R.hex,0),4);if(lv>=4&&q>0)add(lg.userData.hull,avShell(lv,R.hex,ec,.034),5);}
+  if(lv>=1){if(!lg.userData.hull){lg.userData.hull=avLama(lg);lg.userData.hull.userData.keep=true;}add(lg.userData.hull,avShell(lv,ec,R.hex,0),4);if(lv>=4&&q>0)add(lg.userData.hull,avShell(lv,R.hex,ec,.034),5);}
   const n=q>0?[0,0,6,9,13,15,18][lv]:[0,0,3,4,6,7,8][lv],gl=lv>=3||raggio?1:0,tot=n+gl;if(!tot)return;const pic=raggio?.6:Math.min(1,.3+avCentro(lg).d*.8),P=lg.attributes.position,I=lg.index,pos=new Float32Array(tot*3),aS=new Float32Array(tot*3),aK=new Float32Array(tot);
-  for(let i=0;i<n;i++){const k=I.getX(Math.floor(Math.random()*I.count));pos.set([P.getX(k),P.getY(k),P.getZ(k)],i*3);aS.set([.25+Math.random()*.5,Math.random(),(.06+Math.random()*.05+lv*.006)*pic],i*3);}
+  for(let i=0;i<n;i++){const k=I.getX(Math.floor(Math.random()*lg.userData.n));pos.set([P.getX(k),P.getY(k),P.getZ(k)],i*3);aS.set([.25+Math.random()*.5,Math.random(),(.06+Math.random()*.05+lv*.006)*pic],i*3);}
   if(gl){const c=avCentro(lg).c;pos.set([c.x,c.y,c.z],n*3);aS.set([0,0,pic*(raggio?.34+.05*lv:[0,0,0,.55,.8,.95,1.1][lv])],n*3);aK[n]=2;}
   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('aS',new THREE.BufferAttribute(aS,3));pg.setAttribute('aK',new THREE.BufferAttribute(aK,1));const pt=new THREE.Points(pg,wfxPtsMat(ec,raggio?ec:R.hex));pt.frustumCulled=false;pt.renderOrder=6;par.add(pt);}
 const _waAv=wfxAdd;wfxAdd=function(g,w,list){if(g.userData.vera){const v=g.userData.lama;if(!v||list)return;const m=g.children.find(c=>c.userData.vera),par=new THREE.Group();par.position.copy(m.position);g.add(par);return avFx(g,v,par,w);}
   if((w.rarity||0)>4){const R4=RARITY[4];RARITY[4]=RARITY[w.rarity];try{return _waAv(g,Object.assign({},w,{rarity:4}),list);}finally{RARITY[4]=R4;}}return _waAv(g,w,list);};   // Mitica e Divina: gli effetti erano scritti solo fino alla Leggendaria
 // catalizzatori: bracciale al polso e nucleo che gira nel palmo
-const avTutto=D=>{const g=new THREE.BufferGeometry();g.setAttribute('position',D.A.pos);g.setAttribute('normal',D.A.nor);g.setIndex(D.A.idx);g.userData.keep=true;return g;};
+const avTutto=D=>mdGeo(D);
 const _wcAv=wfxCatalyst;wfxCatalyst=function(a,w){const v=w.v||0,r=w.rarity||0,T=AV.T[r],B=EV.on&&avPezzo('bastone'+v+'_'+T),N=EV.on&&avPezzo('nucleo'+v+'_'+T);if(!B||!N){avCarica('bastone');return _wcAv(a,w);}
   const g=a.g,rings=g.userData.rings||(g.userData.rings=[]),via=[];g.traverse(o=>{if(o.isMesh&&!rings.includes(o))via.push(o);});for(const m of via)if(m.parent)m.parent.remove(m);
   const oc=w.effect?EFFECTS[w.effect].color:((G.cls&&G.cls.fx)||0xb48cff),pal=avPal(r,oc),k=r+'|'+oc;avMesh(B,pal,k,g);g.userData.vera=1;g.userData.vero={};

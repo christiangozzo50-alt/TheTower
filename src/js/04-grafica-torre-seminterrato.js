@@ -40,10 +40,14 @@ function rbox(w,h,d,r,k){
     n.subVectors(v,c);if(n.lengthSq()<1e-12)n.set(nor.getX(i),nor.getY(i),nor.getZ(i));n.normalize();
     v.copy(c).addScaledVector(n,r);pos.setXYZ(i,v.x,v.y,v.z);nor.setXYZ(i,n.x,n.y,n.z);
   }
-  pos.needsUpdate=nor.needsUpdate=true;g.computeBoundingSphere();return g;
+  pos.needsUpdate=nor.needsUpdate=true;g.computeBoundingSphere();g.userData.rb=k>1&&r<.07?[w,h,d,r]:null;return g;
 }
+// scatole smussate fuse negli arredi: uno smusso largo meno di due punti a schermo non ha bisogno di 588 triangoli, ne bastano 108.
+// Vale solo se nessuno ha ritoccato la forma dopo averla creata (version 1).
+const RBL={on:false,m:new Map()};
+function rbLite(g){const b=RBL.on&&g.userData.rb;if(!b||g.attributes.position.version!==1)return g;const k=b.join();let q=RBL.m.get(k);if(!q){if(RBL.m.size>400)RBL.m.clear();const G_=G3Q;G3Q=1;try{q=rbox(b[0],b[1],b[2],b[3],1);}finally{G3Q=G_;}RBL.m.set(k,q);}return q;}
 // pietra squadrata e scheggiata: rbox con vertici smossi in modo stabile (taper restringe la cima)
-function rockG(w,h,d,o){o=o||{};const g=rbox(w,h,d,o.r==null?Math.min(w,h,d)*0.22:o.r),p=g.attributes.position,sd=o.seed||0,am=o.amp==null?0.05:o.amp,tp=o.taper||1;
+function rockG(w,h,d,o){o=o||{};const g=rbox(w,h,d,o.r==null?Math.min(w,h,d)*0.22:o.r);g.userData.rb=null;const p=g.attributes.position,sd=o.seed||0,am=o.amp==null?0.05:o.amp,tp=o.taper||1;
   const hs=(x,y,z)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7+sd*19.3)*43758.5453;return v-Math.floor(v)-0.5;};
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),kx=Math.round(x*40)/40,ky=Math.round(y*40)/40,kz=Math.round(z*40)/40,t=lerp(1,tp,(y/h)+0.5);
     p.setXYZ(i,x*t+hs(kx,ky,kz)*am*w,y+hs(kz,kx,ky)*am*h*0.8,z*t+hs(ky,kz,kx)*am*d);}
@@ -389,7 +393,7 @@ CFX.lava=()=>{const [c,g]=cv(256,64);g.fillStyle='#8a1a04';g.fillRect(0,0,256,64
   for(let i=0;i<90;i++){const r=rand(4,14);const rg=g.createRadialGradient(0,0,0,0,0,r);rg.addColorStop(0,'rgba(255,230,120,0.95)');rg.addColorStop(1,'rgba(255,120,20,0)');g.save();g.translate(Math.random()*256,Math.random()*64);g.fillStyle=rg;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();g.restore();}
   for(let i=0;i<40;i++){g.fillStyle='rgba(40,8,4,0.6)';g.beginPath();g.ellipse(Math.random()*256,Math.random()*64,rand(6,18),rand(3,7),0,0,TAU);g.fill();}
   return tex(c,8*(CH*2+4)/30,1);};
-CFX.gear=(P,x,y,z,r,m,n)=>{const g=new THREE.Group();g.position.set(x,y,z);P.add(g);
+CFX.ingr=[];CFX.gear=(P,x,y,z,r,m,n)=>{const g=new THREE.Group();CFX.ingr.push(g);g.position.set(x,y,z);P.add(g);
   mesh(new THREE.CylinderGeometry(r*0.82,r*0.82,0.14,32),m,0,0,0,g).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(r*0.25,r*0.25,0.2,16),toon(0x2a2a30),0,0,0.02,g).rotation.x=Math.PI/2;
   n=n||12;for(let i=0;i<n;i++){const a=i/n*TAU,t=mesh(rbox(r*0.22,r*0.26,0.12,0.02),m,Math.cos(a)*r*0.92,Math.sin(a)*r*0.92,0,g);t.rotation.z=a+Math.PI/2;}
   for(let i=0;i<5;i++){const a=i/5*TAU;mesh(new THREE.CylinderGeometry(r*0.12,r*0.12,0.16,10),toon(0x1a1a20),Math.cos(a)*r*0.52,Math.sin(a)*r*0.52,0.01,g,true).rotation.x=Math.PI/2;}

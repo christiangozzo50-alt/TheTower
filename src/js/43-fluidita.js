@@ -44,7 +44,7 @@ function paintBatch(root,keep,M,only){   // unisce i pezzi opachi figli diretti 
   const outs=[],gone=[];
   for(const k in by){const L=by[k];if(L.length<2)continue;for(const o of L)o.updateMatrix();
     const g=optBake(L.map(o=>({g:o.geometry,m:o.matrix})),null),n=g.attributes.position.count,c=new Float32Array(n*4);let i=0;
-    for(const o of L){const C=o.material.color,mt=o.material.userData.mt||0;for(let v=o.geometry.attributes.position.count;v>0;v--){c[i++]=C.r;c[i++]=C.g;c[i++]=C.b;c[i++]=mt;}
+    for(const o of L){const C=o.material.color,mt=o.material.userData.mt||0;for(let v=rbLite(o.geometry).attributes.position.count;v>0;v--){c[i++]=C.r;c[i++]=C.g;c[i++]=C.b;c[i++]=mt;}
       for(const u of o.children){u.updateMatrix();outs.push({g:u.geometry,m:new THREE.Matrix4().multiplyMatrices(o.matrix,u.matrix)});}gone.push(o);}
     g.setAttribute('color',new THREE.BufferAttribute(c,4));const m=new THREE.Mesh(g,M||decorM);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;root.add(m);}
   if(outs.length)root.add(new THREE.Mesh(optBake(outs,OUT),OUT));
@@ -61,7 +61,7 @@ function floorBatch(){if(!FLU.on||!levelGroup.children.length)return;
   const parts={a:[...whole],p:(G.props||[]).map(p=>p.o),b:(G.barrels||[]).map(b=>b.g)};
   optMerge(levelGroup,parts);paintBatch(levelGroup,new Set([...whole,...parts.p]));
   for(const b of G.barrels||[])paintBatch(b.g,new Set());}
-const _sfFlu=startFloor;startFloor=function(f){const r=_sfFlu.apply(this,arguments);try{if(G.scene==='tower'&&!G.pvp&&!G.tutorial)floorBatch();}catch(e){console.warn('arredi non fusi',e);}return r;};
+const _sfFlu=startFloor;startFloor=function(f){const r=_sfFlu.apply(this,arguments);try{RBL.on=true;if(G.scene==='tower'&&!G.pvp&&!G.tutorial)floorBatch();}catch(e){console.warn('arredi non fusi',e);}finally{RBL.on=false;}return r;};
 
 /* ---------- la torre vera e propria (muri, scale, cancello): si fonde una volta sola ---------- */
 if(FLU.on)try{optMerge(towerG,{a:[bars,lock],t:towerTorches.map(t=>t.flame),w:torches.map(t=>t.flame)});}catch(e){console.warn('torre non fusa',e);}

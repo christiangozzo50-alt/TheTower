@@ -139,8 +139,9 @@ const _ecA=enterCellar;enterCellar=function(){const r=_ecA();setTimeout(()=>clou
 /* ---------- aggiornamenti: nuova versione pubblicata ---------- */
 let updReady=null;
 async function checkUpdate(){if(updReady||location.protocol!=='https:')return;
-  try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD_ID='(\d+)'/);
-    if(m&&m[1]!==BUILD_ID){updReady=m[1];onUpdate();}}catch(e){}}
+  // versione.txt contiene solo il numero: prima si riscaricava tutta la pagina (1,5 MB) ogni minuto
+  try{const r=await fetch('versione.txt?vc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
+    if(/^\d+$/.test(v)&&v!==BUILD_ID){updReady=v;onUpdate();}}catch(e){}}
 setInterval(checkUpdate,60000);setTimeout(checkUpdate,20000);
 const safeNow=()=>G.scene==='cellar'||['intro','waking'].includes(G.state);
 const inGroup=()=>!!(MP.on||MP.peer||MP.reco);

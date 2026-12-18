@@ -13,7 +13,7 @@ src/js/00-flames-games.js   la sigla "Flames Games" (uguale per tutti i giochi)
 src/js/01-base-salvataggi.js ... 22-carte.js   il codice del gioco, un file per argomento
 src/js/43-... 49-...     fluidità, comandi, interfaccia, atmosfera, impatti, suoni, peso dei movimenti
 src/js/50-audio-vero.js  suoni registrati e musica a strati (file in audio/)
-src/js/51-... 57-...     corpi, armi e creature scolpiti (forme in eroi/), andature
+src/js/51-... 57-...     modelli compatti e livelli di dettaglio, corpi, armi e creature scolpiti (forme in eroi/), andature
 src/js/58-... 61-...     armeria, altare, seminterrato, bottega
 src/js/62-tutorial.js    il tutorial
 src/js/70-oggetti-nuovi.js  elmi, corazze, guanti e armi nuove, Zannadrago ed Eclissi
@@ -46,5 +46,9 @@ All'apertura, prima della schermata del titolo, parte la sigla dello studio: `sr
 
 ## Modelli
 
-I modelli 3D sono in `eroi/` e si scaricano solo quando servono. Il numero finale del nome (`-3`) è la versione: deve essere uguale a `EV.ver` in `54-eroi-veri.js`.
+I modelli 3D sono in `eroi/` (`<nome>-4.bin`) e si scaricano solo quando servono. Il numero finale è la versione: deve essere uguale a `EV.ver` in `54-eroi-veri.js` (e se cambia, va alzato anche `torre-fissi-…` in `sw.js`).
+Gli script di Blender esportano `<nome>-3.json`; `strumenti/comprimi-modelli.mjs` li trasforma nei `.bin` (stesse forme, un quarto del peso, più i livelli ridotti per quando sono piccoli a schermo):
+`npm i meshoptimizer@1.3.0 && node strumenti/comprimi-modelli.mjs <cartella json> eroi [filtro]`
+
+`versione.txt` lo scrive `build.py`: il gioco aperto lo controlla ogni minuto per sapere se c'è un aggiornamento. Va sempre pubblicato insieme a `index.html`.
 Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).

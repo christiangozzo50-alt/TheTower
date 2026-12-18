@@ -35,6 +35,8 @@ def costruisci(rilascio=False):
     assert pagina.count('/*@STILE@*/') == 1 and pagina.count('/*@CODICE@*/') == 1
     out = pagina.replace('/*@STILE@*/', stile).replace('/*@CODICE@*/', codice)
     with open(os.path.join(R, 'index.html'), 'w', encoding='utf-8') as f: f.write(out)
+    # il gioco aperto controlla questo numerino per sapere se c'è una versione nuova
+    with open(os.path.join(R, 'versione.txt'), 'w') as f: f.write(re.search(r"const BUILD_ID='(\d+)'", out).group(1) + '\n')
     print('index.html pronto: %d file js, %d righe' % (len(files), out.count('\n') + 1))
 
 if __name__ == '__main__':

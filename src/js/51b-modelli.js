@@ -8,9 +8,9 @@ const BMS=['acciaio','oro','stoffa','maglia','cuoio','scuro','stoffa2','lama','f
 // riflesso del metallo per ogni materiale (1 = si accende da solo)
 const BMM={acciaio:.8,oro:.7,lama:.85,filo:.9,acciaio2:.65,gemma:1,occhi:1,maglia:.25};
 const bmC=new Map();
-function bmRaw(D,bone){const k=D.n+'|'+bone;let r=bmC.get(k);if(r)return r;const [n,ni,no,b64]=D[bone],s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);
-  const q=new Int16Array(u.buffer,0,n*3),idx=new Uint16Array(u.buffer,n*6,ni),o=n*6+ni*2,nr=new Int8Array(u.buffer,o,n*3),pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let i=0;i<n*3;i++){pos[i]=q[i]/16000;nor[i]=nr[i]/127;}
-  r={n,no,pos,nor,idx,slot:new Uint8Array(u.buffer,o+n*3,n),sh:new Uint8Array(u.buffer,o+n*4,n)};bmC.set(k,r);return r;}
+function bmRaw(D,bone){const k=D.n+'|'+bone;let r=bmC.get(k);if(r)return r;const s=atob(D[bone]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);
+  const d=mdLeggi(gonfia(u)),n=d.n,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++){pos[i*3+c]=d.q[i*3+c]/16000;nor[i*3+c]=d.nr[i*4+c]/127;}
+  r={n,no:d.no,pos,nor,idx:d.idx,slot:d.slot,sh:d.sh};bmC.set(k,r);return r;}
 // geometria colorata (una per osso, tavolozza e lato), condivisa da tutte le copie del personaggio
 function bmGeo(D,bone,pal,flip){const k=D.n+'|'+bone+'|'+pal.k+'|'+(flip?1:0);let g=bmC.get(k);if(g)return g;const r=bmRaw(D,bone),n=r.n,c=new Float32Array(n*4),C=BMS.map(s=>new THREE.Color(pal[s]==null?0xff00ff:pal[s])),pos=r.pos.slice(),nor=r.nor.slice();let idx=r.idx;
   for(let i=0;i<n;i++){const s=r.slot[i],a=r.sh[i]/200,m=pal.mt&&pal.mt[BMS[s]]!=null?pal.mt[BMS[s]]:BMM[BMS[s]]||0,q=m===1?1:1+(a-1)*(pal.ao||.8);c[i*4]=C[s].r*q;c[i*4+1]=C[s].g*q;c[i*4+2]=C[s].b*q;c[i*4+3]=m;if(flip){pos[i*3]*=-1;nor[i*3]*=-1;}}

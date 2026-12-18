@@ -10,7 +10,7 @@ function optRefs(root,obj){const out=new Set(),seen=new Set();(function w(v,d){i
 function optMoving(root,parts,keep){const ticks=(parts.tick||[]).concat((parts.rig&&parts.rig.tick)||[]);if(!ticks.length)return;const nodes=[],sig=o=>o.position.toArray().concat(o.quaternion.toArray(),o.scale.toArray(),[o.visible?1:0]).join();root.traverse(o=>nodes.push([o,sig(o)]));
   for(let i=0;i<4;i++)for(const f of ticks){try{f(parts.rig&&(parts.rig.tick||[]).includes(f)?parts.rig:parts,1.3+i*0.7,0.1);}catch(e){}}
   for(const [o,a] of nodes)if(sig(o)!==a)keep.add(o);}
-function optBake(list,mat){let v=0,idx=0;for(const it of list){const g=it.g;v+=g.attributes.position.count;idx+=g.index?g.index.count:g.attributes.position.count;}
+function optBake(list,mat){if(RBL.on)list=list.map(it=>({g:rbLite(it.g),m:it.m}));let v=0,idx=0;for(const it of list){const g=it.g;v+=g.attributes.position.count;idx+=g.index?g.index.count:g.attributes.position.count;}
   const pos=new Float32Array(v*3),nor=new Float32Array(v*3),ind=v>65535?new Uint32Array(idx):new Uint16Array(idx),V=new THREE.Vector3(),nm=new THREE.Matrix3();let o=0,io=0;
   for(const it of list){const g=it.g,P_=g.attributes.position,N=g.attributes.normal,flip=it.m.determinant()<0;nm.getNormalMatrix(it.m);const base=o,I=g.index,n=I?I.count:P_.count;
     for(let i=0;i<P_.count;i++,o++){V.fromBufferAttribute(P_,i).applyMatrix4(it.m);pos[o*3]=V.x;pos[o*3+1]=V.y;pos[o*3+2]=V.z;if(N){V.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[o*3]=V.x;nor[o*3+1]=V.y;nor[o*3+2]=V.z;}}
