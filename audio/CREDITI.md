@@ -1,0 +1,6 @@
+# Suoni e musica
+
+Tutto il materiale di partenza è CC0 (pubblico dominio): si può usare in qualunque gioco, anche a pagamento, senza obbligo di citazione.
+
+- Musica: scritta per The Tower e suonata con i campioni di VSCO 2 Community Edition e VCSL, di Versilian Studios (https://github.com/sgossner/VSCO-2-CE, https://github.com/sgossner/VCSL).
+- Rumori: registrazioni da OpenGameArt (https://opengameart.org).
