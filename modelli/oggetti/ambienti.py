@@ -652,3 +652,4 @@ PAL_EVENTI=dict(stoffa2=0x6fa04a,stoffa=0x6a3a7c,bocca=0xc85a6a,osso=0xd8c49a,ir
 PAL=dict(cuoio=0x5a3a22,cuoio2=0x8f6036,pelo=0x716c7a,capelli=0x4e4a58,lana=0xefe2c4,osso=0xe9d9b2,stoffa=0xa8323a,stoffa2=0x3f7a4a,stoffa3=0xd9a441,iride=0x3a6ea8,bocca=0xd07a86,pelle=0xd9915a,acciaio=0x9aa4b4,acciaio2=0x4c5262,oro=0xd9a441,scuro=0x17131a,bianco=0xf4f0e4,gemma=0xffa03a)
 
 from famigli import FAMIGLI,PAL_FAMIGLI   # le creaturine che seguono gli eroi
+from ferro import FERRO,PAL_FERRO,AUTOMI,PAL_AUTOMI   # la Torre di Ferro
