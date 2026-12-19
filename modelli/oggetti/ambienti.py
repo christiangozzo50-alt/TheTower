@@ -521,4 +521,44 @@ def stendardo():
     return P,1800
 CAMPO=dict(tenda=tenda,falo=falo,tronco=tronco,zaino=zaino,giaciglio=giaciglio,rovina=rovina,stendardo=stendardo)
 PAL_RIFUGIO=dict(stoffa2=0x4a7a4e); PAL_GIARDINO=dict(stoffa2=0x58a052,capelli=0x3a7a48,bocca=0xff9ab8,gemma=0xa8e8ff,iride=0x4aa8d8,pelo=0x8a8794); PAL_TAVERNA=dict(bocca=0xc86a5a); PAL_CAMPO=dict(stoffa3=0xc98a3a,stoffa2=0x5a7a42)
+# ================================================================ BARILE ESPLOSIVO E SCOPPIO
+def barile():
+    """barile rosso panciuto: doghe, cerchi di ferro, teschio d'avviso, miccia arrotolata sul coperchio"""
+    P=Pezzo('barile'); n=14; pro=[(.36,.02),(.43,.22),(.47,.48),(.43,.76),(.36,.98)]
+    for i in range(n):
+        a=TAU*i/n; w=TAU/n*.5*.94; G=[]
+        for k in range(9):
+            t=k/8*(len(pro)-1); j=min(len(pro)-2,int(t)); f=t-j; f=f*f*(3-2*f); r=lerp(pro[j][0],pro[j+1][0],f); y=lerp(pro[j][1],pro[j+1][1],t-j); riga=[]
+            for da,dr in ((-w,-.05),(-w,.0),(-w*.55,.016),(w*.55,.016),(w,.0),(w,-.05)): riga.append((math.sin(a+da)*(r+dr),y+.012*math.sin(i*2.7),math.cos(a+da)*(r+dr)))
+            G.append(riga)
+        W,F=griglia(np.array(G)); F=list(F); F.append(tuple(range(6))); F.append(tuple(8*6+q for q in range(6))[::-1]); P.add(rumore((W,F),.008,6,i),'stoffa' if i%3 else 'bocca')
+    P.add(tornio([(.335,.93),(.01,.94)],20),'cuoio',ol=False); P.add(tornio([(.335,.07),(.01,.06)],20),'cuoio',ol=False)
+    for y,r in ((.16,.425),(.34,.468),(.64,.468),(.83,.425)): P.add(tornio([(r,y-.038),(r+.022,y-.038),(r+.022,y+.038),(r,y+.038)],28),'acciaio2'); borchie(P,[(math.sin(b)*(r+.022),y,math.cos(b)*(r+.022)) for b in np.linspace(-1.2,1.2,4)],.017,'acciaio')
+    # teschio dipinto in rilievo
+    T=scolpisci([sfera((0,.53,.475),(.115,.10,.05),14,9),sfera((0,.445,.482),(.068,.045,.04),12,8)],.012,520,3); P.add(T,'osso')
+    for s_ in (-1,1): P.add(sfera((s_*.045,.525,.518),(.028,.032,.014),9,6),'scuro',ol=False); P.add(muovi(scatola((0,0,0),(.30,.036,.03),.012,2),euler(0,0,s_*.62),(0,.44,.462)),'osso')
+    P.add(piastra([(-.014,.478),(.014,.478),(0,.502)],.02,.002,'xy'),'scuro',ol=False); P.p[-1]=(P.p[-1][0]+np.array((0,0,.515)),)+P.p[-1][1:]
+    # tappo e miccia
+    P.add(tornio([(.10,.94),(.11,.97),(.085,1.02),(.05,1.03)],14),'oro'); P.add(tubo([(0,1.0,0),(.03,1.10,.01),(.11,1.16,.03),(.17,1.12,.06),(.15,1.05,.10),(.20,1.16,.10),(.24,1.27,.08)],[.022]*7,7,30),'lana')
+    return P,4200
+def doga():
+    P=Pezzo('doga'); G=[]
+    for k in range(7):
+        t=k/6-.5; z=-.10*(t*2)**2; G.append([(-.07,t*.86,z-.02),(-.07,t*.86,z+.02),(.07,t*.86,z+.02),(.07,t*.86,z-.02)])
+    W,F=griglia(np.array(G),True); F=list(F)+[(0,1,2,3),(27,26,25,24)]; P.add(rumore((W,F),.02,6,3),'stoffa'); P.add(scatola((0,.18,-.005),(.155,.05,.055),.008,1),'scuro'); return P,180
+def doga2():
+    """doga spezzata, con la punta scheggiata"""
+    P=Pezzo('doga2'); P.add(piastra([(-.08,-.26),(.08,-.26),(.08,.10),(.035,.02),(.02,.28),(-.03,.08),(-.08,.18)],.045,.006,'xy'),'stoffa'); P.add(piastra([(-.078,.02),(.078,.02),(.08,.08),(.035,.0),(.02,.26),(-.03,.07),(-.078,.16)],.052,.002,'xy'),'cuoio2',ol=False); return P,160
+def cerchio():
+    P=Pezzo('cerchio'); P.add(toro((0,0,0),.40,.032,'z',24,5,arco=TAU*.86,flat=1),'acciaio2'); return P,260
+def nuvola(nome='nuvola',seme=1,n=11):
+    """sbuffo di fuoco: un ciuffo di bolle fuse tra loro"""
+    P=Pezzo(nome); r=random.Random(seme); L=[sfera((0,0,0),.62,16,10)]
+    for i in range(n): y=1-2*(i+.5)/n; a=i*2.39996+seme; q=math.sqrt(1-y*y); d=r.uniform(.46,.62); L.append(sfera((math.cos(a)*q*d,y*d*.95,math.sin(a)*q*d),r.uniform(.30,.46),12,8))
+    P.add(scolpisci(L,.05,620,3),'bianco'); return P,620
+def nuvola2(): return nuvola('nuvola2',7,8)
+def lingua():
+    """lingua di fuoco ricurva, punta in alto"""
+    P=Pezzo('lingua'); P.add(rumore(tubo([(0,0,0),(.05,.35,0),(-.04,.75,.03),(.08,1.15,.0),(.02,1.5,.02)],[.20,.27,.20,.10,.004],9,12),.05,4,2),'bianco'); return P,260
+SCOPPIO=dict(barile=barile,doga=doga,doga2=doga2,cerchio=cerchio,nuvola=nuvola,nuvola2=nuvola2,lingua=lingua); PAL_SCOPPIO=dict(stoffa=0xc2342a,bocca=0xa8281f,oro=0xe8b23a)
 PAL=dict(cuoio=0x5a3a22,cuoio2=0x8f6036,pelo=0x716c7a,capelli=0x4e4a58,lana=0xefe2c4,osso=0xe9d9b2,stoffa=0xa8323a,stoffa2=0x3f7a4a,stoffa3=0xd9a441,iride=0x3a6ea8,bocca=0xd07a86,pelle=0xd9915a,acciaio=0x9aa4b4,acciaio2=0x4c5262,oro=0xd9a441,scuro=0x17131a,bianco=0xf4f0e4,gemma=0xffa03a)
