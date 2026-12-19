@@ -112,7 +112,7 @@ function opPixel(){
   let pending=0,W=0,H=0,s=1,ox=0,oy=0,img=null,lut=null,bad=false;
   for(const it of items)if(it.parts){it.img=it.parts.map(h=>{const im=new Image();pending++;im.onload=im.onerror=()=>{pending--;if(!pending)size();};
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`${head}<g transform="translate(${it.T[0]},${it.T[1]})">${h}</g></svg>`);return im;});}
-  function size(){if(pending)return;const px=clamp(innerHeight/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(innerHeight/px);cv.width=W;cv.height=H;
+  function size(){if(pending)return;const px=clamp(schermoH()/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(schermoH()/px);cv.width=W;cv.height=H;
     s=Math.max(W/1600,H/940);ox=(W-1600*s)/2;oy=(H-940*s)/2;
     for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}return c;});}
   addEventListener('resize',()=>{if(!$('opener').hidden)size();});

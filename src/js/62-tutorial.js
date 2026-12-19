@@ -32,7 +32,7 @@ tutShow=function(i,n,title,text){const b=$('tutBox'),s=G.ctut?CTUT[i-1]:TUT[i-1]
 function tutFine(){document.body.classList.remove('tut-on');tutBody('');$('tutGo').hidden=true;}
 // freccia verso il punto: sopra al bersaglio se si vede, al bordo dello schermo se è fuori
 function tutFreccia(x,y,nome){const g=$('tutGo');if(x==null){g.hidden=true;return;}const [sx,sy]=toScreen(x,y,-.4),m=54,W=innerWidth,l=sx<m,r=sx>W-m;g.hidden=false;g.className=l?'l':r?'r':'d';const t=nome||'';if(g.lastElementChild.textContent!==t)g.lastElementChild.textContent=t;
-  g.style.transform=`translate(${clamp(sx,m,W-m)}px,${l||r?innerHeight*.46:clamp(sy,$('tutBox').getBoundingClientRect().bottom+62,innerHeight-60)}px) translate(-50%,-100%)`;}
+  g.style.transform=`translate(${clamp(sx,m,W-m)}px,${l||r?schermoH()*.46:clamp(sy,$('tutBox').getBoundingClientRect().bottom+62,schermoH()-60)}px) translate(-50%,-100%)`;}
 const _utTut=updTut;updTut=function(dt){_utTut(dt);const T=G.tut;if(!T)return tutFine();const s=TUT[T.step],vivo=s&&G.state==='play'&&!(T.wait>0);tutBody(vivo?s.k:'');tutFreccia(vivo&&s.at?s.at():null,s&&s.conta||s&&s.k==='atk'?2.7:4.2);
   if(s&&s.conta&&vivo){const b=$('tutBox'),n=+b.dataset.tot||5,v=Math.min(n,tutAlive()),t=`Sconfitti ${n-v} di ${n}`;if($('tutText').textContent!==t)$('tutText').textContent=t;}};
 const _ucTut=updCTut;updCTut=function(dt){_ucTut(dt);if(tutArrow)tutArrow.visible=false;const T=G.ctut;if(!T)return tutFine();const s=CTUT[T.step],on=s&&G.scene==='cellar'&&G.state==='cellar';document.body.classList.toggle('tut-on',!!on);tutFreccia(on&&!(T.wait>0)&&Math.abs(P.x-s.at())>1.5?s.at():null,3.9,s&&s.nome);
