@@ -76,11 +76,12 @@ for(const k in STEPS){const old=STEPS[k];STEPS[k]=v=>{v*=.1;   // appena percepi
   for(const k in A){const old=amb1[k];amb1[k]=()=>{if(sbOk())A[k]();else old();};}}
 
 /* ---------- musica ---------- */
-const MK=['calma','lotta','ottoni','gloria'],MLEN={t1:58.77551,t2:62.60870,t3:66.20690,boss:41.73913},MPRE=.15;
+const MK=['calma','lotta','ottoni','gloria'],MLEN={t1:58.77551,t2:62.60870,t3:66.20690,boss:41.73913,santF:64,santN:64},MPRE=.15;
+const MVF={santF:['sant-calma','sant-fuoco'],santN:['sant-calma','sant-notte']};   // santuario: melodia sua, con sotto il fuoco o la notte
 const MV={bank:{},busy:{},key:'',cur:null,old:[],bad:0,lv:[0,0,0,0]};
 function mvLoad(k){if(MV.bank[k]||MV.busy[k]||MV.bad>3)return;MV.busy[k]=true;
   // su telefono si decodifica uno strato alla volta, per non bloccare il gioco
-  (async()=>{const out=[];for(const n of MK)out.push(await audD(await audF(k+'-'+n),isTouch?24000:44100));MV.bank[k]=out;for(const q in MV.bank)if(q!==k&&q!==MV.want&&q!==(MV.cur&&MV.cur.k)&&q!==MV.next)delete MV.bank[q];})().catch(e=>{MV.bad++;setTimeout(()=>{MV.bad=0;},20000);console.warn('musica non caricata',k,e);}).finally(()=>{MV.busy[k]=false;});}
+  (async()=>{const out=[];for(const n of MVF[k]||MK.map(n=>k+'-'+n))out.push(await audD(await audF(n),isTouch?24000:44100));MV.bank[k]=out;for(const q in MV.bank)if(q!==k&&q!==MV.want&&q!==(MV.cur&&MV.cur.k)&&q!==MV.next)delete MV.bank[q];})().catch(e=>{MV.bad++;setTimeout(()=>{MV.bad=0;},20000);console.warn('musica non caricata',k,e);}).finally(()=>{MV.busy[k]=false;});}
 const themeOf=f=>f>60?'t3':f>30?'t2':'t1';
 function mvStop(p,t){for(const s of p.s){s.g.gain.cancelScheduledValues(t);s.g.gain.setTargetAtTime(0,t,.5);try{s.n.stop(t+3);}catch(e){}}}
 function mvStart(k,rate){const c=AU.ctx,t=c.currentTime+.06,p={k,rate,s:[]};for(const b of MV.bank[k]){const n=c.createBufferSource(),g=c.createGain();n.buffer=b;n.loop=true;n.loopStart=MPRE*.5;n.loopEnd=MPRE*.5+MLEN[k];n.playbackRate.value=rate;g.gain.value=0;n.connect(g);g.connect(AU.music);n.start(t,MPRE);p.s.push({n,g});}
@@ -88,19 +89,19 @@ function mvStart(k,rate){const c=AU.ctx,t=c.currentTime+.06,p={k,rate,s:[]};for(
 function mvMix(){const f=G.floor||1,m=MUS.mood,I=BAT.I;   // quanto suona ogni strato adesso
   if(G.pvp)return [.7,1,.8,.35];
   if(m==='boss')return [.75,1,G.boss&&G.boss.hp<G.boss.maxHp*.5?1:.62,G.boss&&G.boss.hp<G.boss.maxHp*.5?.75:(f>=50?.35:0)];
-  if(m==='final')return [.8,1,1,1];if(m==='bossintro')return [.9,.0,.0,.5];
+  if(m==='safe')return [.62,G.sit?.95:.70,0,0];if(m==='final')return [.8,1,1,1];if(m==='bossintro')return [.9,.0,.0,.5];
   if(G.scene!=='tower'||m==='cellar')return [.8,0,0,0];
   const p=f>60?(f-61)/39:((f-1)%30)/29,H=f/100;   // p: cresce dentro ogni terzo della torre, H: cresce per tutta la torre
   if(I<.12)return [1,.10+.26*p,H*.16,p*H*.3];       // tra un'ondata e l'altra: calma, ma salendo sotto si muove già qualcosa
   return [.72,.72+.28*p,clamp((I-.42)*1.5,0,.55)+.28*p+.22*H,clamp(p*.65+H*.35-.22,0,1)*clamp(I*1.3,0,1)];}
-function mvTick(){if(!audioOk())return false;sbLoad();const t=AU.ctx.currentTime,tower=G.scene==='tower'&&MUS.mood!=='cellar',bossy=MUS.mood==='boss'||MUS.mood==='final'||MUS.mood==='bossintro';
-  const k=G.pvp?'t2':bossy?'boss':tower?themeOf(G.floor):'t1',rate=bossy?(MUS.mood==='final'?1.04:1):tower&&!G.pvp?[.975,1,1.03][Math.floor((G.floor-1)/10)%3]:1;MV.want=k;
+function mvTick(){if(!audioOk())return false;sbLoad();const t=AU.ctx.currentTime,safe=MUS.mood==='safe',tower=G.scene==='tower'&&MUS.mood!=='cellar'&&!safe,bossy=MUS.mood==='boss'||MUS.mood==='final'||MUS.mood==='bossintro';
+  const k=safe?(typeof santAmb==='function'&&santAmb()==='notte'?'santN':'santF'):G.pvp?'t2':bossy?'boss':tower?themeOf(G.floor):'t1',rate=bossy?(MUS.mood==='final'?1.04:1):tower&&!G.pvp?[.975,1,1.03][Math.floor((G.floor-1)/10)%3]:1;MV.want=k;
   const nextBoss=tower&&!bossy&&G.floor%5===4;MV.next=nextBoss?'boss':'';
   if(!MV.bank[k])mvLoad(k);else if(nextBoss)mvLoad('boss');
   if(MV.bank[k]&&(!MV.cur||MV.cur.k!==k||Math.abs(MV.cur.rate-rate)>.001))mvStart(k,rate);
   if(!MV.cur)return false;   // finché arriva il tema nuovo continua quello di prima
   if(REV.m)REV.m.gain.value=.12;   // la sala è già nella registrazione
-  const L=mvMix(),quiet=G.state==='pause'?.45:1;for(let i=0;i<4;i++){const v=L[i]*quiet*1.55,g=MV.cur.s[i].g.gain;if(Math.abs(v-MV.lv[i])>.004){g.cancelScheduledValues(t);g.setTargetAtTime(v,t,v>MV.lv[i]?(i?.35:.6):1.5);MV.lv[i]=v;}}
+  const L=mvMix(),quiet=G.state==='pause'?.45:1;for(let i=0;i<MV.cur.s.length;i++){const v=L[i]*quiet*1.55,g=MV.cur.s[i].g.gain;if(Math.abs(v-MV.lv[i])>.004){g.cancelScheduledValues(t);g.setTargetAtTime(v,t,v>MV.lv[i]?(i?.35:.6):1.5);MV.lv[i]=v;}}
   return true;}
 MUS.hook=mvTick;      // chiamata ogni decimo di secondo dal file 02
 // forme scolpite (generate da modelli/): osso -> [vertici, indici, indici con contorno, dati]

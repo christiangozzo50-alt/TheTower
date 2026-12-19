@@ -29,5 +29,5 @@ thumb=function(o){if(o&&o.slot){const u=gearThumbReal(o);if(u)return u;}return _
 // nell'armadio le icone nuove si disegnano una alla volta, così aprire una lista non blocca il gioco
 const pigreQ=[];let pigreT=0;
 function picPigra(o,ic,id){if(!o.slot||GTH[gearKey(o)]!=null)return itemPic(o,ic);if(!pigreQ.some(q=>q.id===id))pigreQ.push({id,o,ic});if(!pigreT)pigreT=setTimeout(pigreGo,40);return svg(ic);}
-function pigreGo(){pigreT=0;const q=pigreQ.shift();if(!q)return;if(G.state==='wardrobe'){const h=itemPic(q.o,q.ic),b=document.querySelector(`#wrList .wtile[data-id="${q.id}"]`),s=b&&b.querySelector('svg');if(s)s.outerHTML=h;}if(pigreQ.length)pigreT=setTimeout(pigreGo,40);}
+function pigreGo(){pigreT=0;const q=pigreQ.shift();if(!q)return;if(G.state==='wardrobe'||G.state==='forge'){const h=itemPic(q.o,q.ic),b=document.querySelector(`${G.state==='forge'?'#fgList .bo-c':'#wrList .wtile'}[data-id="${q.id}"]`),s=b&&b.querySelector('svg');if(s)s.outerHTML=h;}if(pigreQ.length)pigreT=setTimeout(pigreGo,40);}
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{openWardrobe,gearThumbReal});

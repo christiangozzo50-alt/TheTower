@@ -444,14 +444,14 @@ CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){po
   CFX.crate(C,MERCH_X+1.3,0,-2.4,0.8,wood,ironD);CFX.crate(C,MERCH_X+1.45,0.8,-2.45,0.5,wood,ironD);
   // banco da lavoro = impostazioni: ferro, morsa, progetti, attrezzi appesi
   const bx=-16.8;   // banco da lavoro (dove prima c'era il mercante)
-  mesh(rbox(2.6,0.12,1.0,0.03),iron,bx,1.0,-1.7,C);for(const dx of [-1.15,1.15])mesh(rbox(0.12,1.0,0.9,0.02),ironD,bx+dx,0.5,-1.7,C);mesh(rbox(2.3,0.06,0.8,0.02),ironD,bx,0.3,-1.7,C);
+  const nb=C.children.length;mesh(rbox(2.6,0.12,1.0,0.03),iron,bx,1.0,-1.7,C);for(const dx of [-1.15,1.15])mesh(rbox(0.12,1.0,0.9,0.02),ironD,bx+dx,0.5,-1.7,C);mesh(rbox(2.3,0.06,0.8,0.02),ironD,bx,0.3,-1.7,C);
   mesh(rbox(0.36,0.2,0.2,0.03),toon(0x5a6a8a),bx-0.85,1.16,-1.45,C);mesh(new THREE.CylinderGeometry(0.02,0.02,0.4,6),brass,bx-0.85,1.2,-1.3,C).rotation.z=Math.PI/2;
   const [cB,gB]=cv(64,48);gB.fillStyle='#2a4a8a';gB.fillRect(0,0,64,48);gB.strokeStyle='#cfe0ff';gB.lineWidth=1;gB.strokeRect(6,6,52,36);gB.beginPath();gB.arc(32,24,12,0,TAU);gB.stroke();gB.beginPath();gB.moveTo(6,24);gB.lineTo(58,24);gB.stroke();
   const bp=mesh(new THREE.PlaneGeometry(0.8,0.55),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cB)}),bx+0.1,1.07,-1.7,C,true);bp.rotation.x=-Math.PI/2;bp.rotation.z=0.15;
   CFX.gear(C,bx+0.85,1.12,-1.75,0.16,brass,8).rotation.x=-Math.PI/2;
   mesh(rbox(2.4,1.2,0.06,0.02),ironD,bx,2.8,-3.08,C);for(let i=0;i<7;i++)mesh(rbox(0.05,rand(0.4,0.8),0.04,0.01),toon(0xb8c0cc),bx-1.05+i*0.35,2.85,-3.02,C);
   mesh(new THREE.CylinderGeometry(0.12,0.12,0.2,12),mat(0xffd27a,{emissive:0xffa030,emissiveIntensity:1.4}),bx+0.9,2.2,-2.6,C,true);
-  CFX.light(C,0xffb050,0.8,7,bx+0.6,2.0,-1.0);
+  ARRV.banco=C.children.slice(nb);CFX.light(C,0xffb050,0.8,7,bx+0.6,2.0,-1.0);
   let n0=C.children.length;
   // piedistallo delle classi: piattaforma meccanica con ingranaggio che gira, rastrelliera alle spalle
   mesh(new THREE.CylinderGeometry(1.05,1.1,0.2,24),ironD,PED_X,0.1,PED_Z,C);mesh(new THREE.CylinderGeometry(0.9,0.95,0.32,24),iron,PED_X,0.36,PED_Z,C);

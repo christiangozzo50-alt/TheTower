@@ -315,7 +315,7 @@ function bossLocked(){if(!isBossFloor(G.floor)||G.tutorial)return false;const c=
 function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.floor=f;clearActors();buildLevel(f);towerMood(f);
   // entri da una porta nel muro di fondo, in un punto diverso a ogni piano (lontano dal guardiano)
-  const ex=isSafeFloor(f)?pick([-17,-7,1.6]):isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
+  const ex=isSafeFloor(f)?-17:isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
   buildEntryDoor(ex);keepDoorClear();
   Object.assign(P,{x:ex,y:0,z:-3.6,vx:0,vy:0,atk:null,dashT:0,invul:1.6,kbT:0,face:ex<-4?1:(Math.random()<0.5?1:-1),dragon:null,flipT:0,chargeT:0,spinT:0,throwT:0,plunge:false,punchT:0,onGround:true});
   G.gateMsg=false;
@@ -327,7 +327,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
-  if(G.safe){$('b1').textContent='Santuario';$('b2').textContent='Piano sicuro: potenzia la classe e cambia equipaggiamento';MUS.mood='cellar';}
+  if(G.safe){$('b1').textContent='Santuario';$('b2').textContent='Piano sicuro: potenzia la classe e cambia equipaggiamento';MUS.mood='safe';}
   else if(boss){MUS.mood='bossintro';}
   else{const nt=newTypeAt(f);$('b1').textContent=(f-1)%10===0?'Piano '+f+' · nuova zona':'Piano '+f;$('b2').textContent=(f-1)%10===0?z.name:nt?'Nuovo nemico: '+TYPE_NAMES[nt]:(G.queue.length+' nemici');MUS.mood='tower';}
   if(!boss||G.safe)ban.classList.add('show');

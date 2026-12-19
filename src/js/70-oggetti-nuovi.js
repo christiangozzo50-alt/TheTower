@@ -118,8 +118,6 @@ const _csOg=crateShow;crateShow=function(cr,o){const a=arguments,m=this;if(o&&o.
 const _fgOg=fuseGroup;fuseGroup=function(sel){const o=sel.w||sel.g;if(ogEx(o))return [];if(sel.w)return _fgOg(sel);return INV.items.filter(it=>it.g&&it.g.slot===o.slot&&it.g.rarity===o.rarity&&(it.g.set||'')===(o.set||''));};
 // salendo di rarità il pezzo prende il tema corrispondente della rarità nuova
 const _uiOg=upgradeItem;upgradeItem=function(o){if(ogEx(o))return;const t=ogT(o);_uiOg(o);if(o.slot){delete o.mod;const L=OGT[o.rarity];if(t&&L&&L[t.i-1]){const q=OG.T[L[t.i-1][0]];o.mod=q.k;o.name=q.n[OGS.indexOf(o.slot)]+(o.set?' '+SETS[o.set].n:'');}}};
-const _rfOg=renderForge;renderForge=function(){_rfOg.apply(this,arguments);const it=fgSel&&itemById(fgSel);if(it&&ogEx(it.w)){const u=$('fgUp');if(u)u.outerHTML='<span class="note">Arma esclusiva: è già alla sua forma migliore.</span>';}
-  const s=document.querySelector('#fgFuse .fg-fh small');if(s)s.textContent='5 armi uguali, o 5 pezzi dello stesso tipo e rarità, diventano 1 della rarità sopra';};
 const OGN_={elmo:'elmi',corazza:'corazze',guanti:'paia di guanti'};
 const _rwOg=renderWardrobe;renderWardrobe=function(){_rwOg.apply(this,arguments);const it=itemById(wrSel),o=it&&(it.w||it.g);if(!o)return;const f=document.querySelector('#wrDetail .fuse');
   if(ogEx(o)){if(f)f.remove();const r=document.querySelector('#wrDetail .rr');if(r)r.insertAdjacentHTML('beforeend',' · <b class="og-ex">Esclusiva</b>');}

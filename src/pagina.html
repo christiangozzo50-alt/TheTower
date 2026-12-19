@@ -79,6 +79,7 @@
 
 <section class="screen" id="settings" hidden>
   <div class="panel wide">
+   <div class="set-l">
     <div class="eyebrow">Banco da lavoro</div>
     <h2>Impostazioni</h2>
     <div class="tabs" role="tablist">
@@ -87,6 +88,8 @@
       <button class="tab" role="tab" data-tab="keys" aria-selected="false">Comandi</button>
       <button class="tab" role="tab" data-tab="stats" aria-selected="false">Statistiche</button>
     </div>
+   </div>
+   <div class="set-r">
     <div class="pane" id="pane-audio">
       <label class="slider"><span>Volume generale</span><input type="range" id="volMaster" min="0" max="100"><output id="volMasterV"></output></label>
       <label class="slider"><span>Musica</span><input type="range" id="volMusic" min="0" max="100"><output id="volMusicV"></output></label>
@@ -120,7 +123,8 @@
       <div class="classrec" id="classrec"></div>
       <div class="row" style="margin-top:12px"><button class="ghost" id="replayCine">Rivedi il filmato</button></div>
     </div>
-    <div class="row"><button class="big" id="settingsClose">Chiudi</button></div>
+    <div class="row set-x"><button class="big" id="settingsClose">Chiudi</button></div>
+   </div>
   </div>
 </section>
 
@@ -273,23 +277,30 @@
     <p class="ig-note" id="igNote"></p>
   </div>
 </div>
-<section class="screen" id="forge" hidden>
-  <div class="panel wide">
-    <div class="eyebrow">Fabbro</div>
-    <h2>Smonta e migliora</h2>
-    <p class="lead">Frammenti: <b id="fgFrag" class="fg-n">0</b></p>
-    <div class="fg-wrap"><div id="fgList" class="fg-list"></div><div id="fgDetail" class="fg-detail"></div></div>
-    <div id="fgBulk" class="fg-bulk"></div>
-    <div class="row"><button class="ghost" id="fgClose">Chiudi</button></div>
-  </div>
+<section class="screen stanza" id="forge" hidden>
+  <aside class="bo-side">
+    <header class="st-chi"><h2>Fucina</h2><p id="fgQuote"></p></header>
+    <div class="bo-tabs" role="tablist" id="fgTabs"></div>
+  </aside>
+  <div class="wr-tag" id="fgTag" hidden></div>
+  <aside class="bo-main">
+    <div class="wr-top"><div class="fg-chip" title="Frammenti"><i class="fr-i" aria-hidden="true"></i> <b id="fgFrag">0</b></div><button class="ghost wr-close" id="fgClose">Chiudi</button></div>
+    <div class="bo-list" id="fgList"></div>
+    <div class="wr-detail" id="fgDetail"></div>
+    <div class="wr-act" id="fgAct"></div>
+  </aside>
 </section>
-<section class="screen" id="board" hidden>
-  <div class="panel wide">
-    <div class="eyebrow">Bacheca</div>
-    <div class="tabs" role="tablist"><button class="tab" data-tab="tro" role="tab">Trofei e skin</button><button class="tab" data-tab="best" role="tab">Bestiario</button><button class="tab" data-tab="lb" role="tab">Classifica</button></div>
+<section class="screen stanza" id="board" hidden>
+  <aside class="bo-side">
+    <header class="st-chi"><h2>Sala dei trofei</h2><p id="bdQuote"></p></header>
+    <div class="bo-tabs" role="tablist" id="bdTabs"><button class="tab bo-tab" data-tab="tro" role="tab">Missioni</button><button class="tab bo-tab" data-tab="best" role="tab">Bestiario</button><button class="tab bo-tab" data-tab="lb" role="tab">Classifica</button></div>
+  </aside>
+  <div class="wr-tag" id="bdTag" hidden></div>
+  <div id="bdPodio" aria-hidden="true"></div>
+  <aside class="bo-main">
+    <div class="wr-top"><button class="ghost wr-close" id="bdClose">Chiudi</button></div>
     <div id="bdBody" class="bd-body"></div>
-    <div class="row"><button class="ghost" id="bdClose">Chiudi</button></div>
-  </div>
+  </aside>
 </section>
 
 <div id="reviveBar" hidden><span id="reviveName"></span><div class="rv-track"><i id="reviveFill"></i></div></div>

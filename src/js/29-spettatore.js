@@ -281,7 +281,7 @@ function specFloor(f){
   try{towerMood(f);}catch(e){}
   if(safeG){scene.remove(safeG);safeG=null;}G.safe=isSafeFloor(f);if(G.safe){try{buildSafeRoom();}catch(e){}}
   G.queue=[];G.spawnT=1e9;G.cleared=G.safe;G.gateY=0;G.gateOpen=false;G.gateMsg=true;bars.position.y=0;lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;
-  MUS.mood=G.safe?'cellar':'tower';SPEC.built=true;G.snapCam=true;if(SPEC.R)SPEC.R.seen=false;
+  MUS.mood=G.safe?'safe':'tower';SPEC.built=true;G.snapCam=true;if(SPEC.R)SPEC.R.seen=false;
   if(hero)hero.root.visible=false;$('bossVig').classList.remove('on');
   SPEC.flInfo=G.safe?`Santuario · piano ${f}`:`${isBossFloor(f)?'Guardiano':'Piano'} ${f} · ${ZONES[zoneIndex(f)].name}`;SPEC.upShown=false;specSetInfo(SPEC.flInfo);}
 // vita e stamina dell'amico, con i numeri
