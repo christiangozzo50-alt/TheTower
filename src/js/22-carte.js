@@ -62,12 +62,7 @@ hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!lvC('spine')||!cardOn()||P.dead)r
     if(near){cardHit(near,lvC('spine')>1?1.3:0.7,near.x>=P.x?1:-1,{kb:6});fxSpikes(P.x,P.y,0,0xc9e08a,7,1.2,0.9,0.35);}}
   return r;};
 
-/* ---------- ogni fotogramma nella torre: scia di fuoco, turbine, famiglio ---------- */
-const PET={g:null,x:0,y:0,cd:1};
-function petBuild(){const g=new THREE.Group(),c=new THREE.MeshBasicMaterial({color:0xdffaff}),h=new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending});
-  g.add(new THREE.Mesh(sph(0.16,14,10),c));const halo=new THREE.Mesh(sph(0.34,14,10),h);g.add(halo);
-  for(const s of [-1,1]){const w=new THREE.Mesh(sph(0.12,10,8),h);w.scale.set(1.6,0.5,0.6);w.position.set(s*0.2,0.06,-0.05);g.add(w);g.userData['w'+s]=w;}
-  g.userData.halo=halo;scene.add(g);return g;}
+/* ---------- ogni fotogramma nella torre: scia di fuoco, turbine ---------- */
 function cardTick(dt){if(!cardOn()||G.state!=='play'){return;}
   // scia di fuoco
   const ls=lvC('scia');if(ls&&P.dashT>0&&!P.dead){G.trailD=(G.trailD||0)+Math.abs(P.vx)*dt;if(G.trailD>1.1&&P.y<2.5){G.trailD=0;
@@ -76,16 +71,5 @@ function cardTick(dt){if(!cardOn()||G.state!=='play'){return;}
   const lt=lvC('turbine');if(lt&&!P.onGround&&G.prevAJ!=null&&P.airJumps<G.prevAJ&&!P.dead){const r=lt>1?2.9:2.2,x=P.x,y=P.y+1;
     fxRing(x,y,0,0x7ff0e4,r,0.35,true);fxSlash(x,y,0,0x7ff0e4,r*0.7,0,0,0.25);burst(x,y,0x7ff0e4,16,6,1,0.1);sfx('swing');
     for(const t of foesNear(x,y,r,null))cardHit(t,lt>1?1.0:0.7,t.x>=x?1:-1,{kb:lt>1?11:7,ky:lt>1?9:6});}
-  G.prevAJ=P.airJumps;
-  // famiglio
-  const lf=lvC('famiglio');
-  if(lf&&!P.dead){if(!PET.g){PET.g=petBuild();PET.x=P.x;PET.y=P.y+2.4;}PET.g.visible=true;
-    const tx=P.x-P.face*0.9,ty=P.y+2.3+Math.sin(G.time*3)*0.18,k=Math.min(1,dt*6);PET.x+=(tx-PET.x)*k;PET.y+=(ty-PET.y)*k;PET.g.position.set(PET.x,PET.y,0.5);
-    PET.g.userData.halo.scale.setScalar(1+Math.sin(G.time*8)*0.12);for(const s of [-1,1])PET.g.userData['w'+s].rotation.z=s*Math.sin(G.time*18)*0.6;
-    PET.cd-=dt;if(PET.cd<=0){const t=foes().filter(e=>Math.abs(e.x-PET.x)<12).sort((a,b)=>Math.abs(a.x-PET.x)-Math.abs(b.x-PET.x))[0];
-      if(t){const eg=lvC('evo_gelo');PET.cd=eg?0.6:lf>1?0.9:1.4;const ax=t.x-PET.x,ay=(t.y+t.h/2)-PET.y,l=Math.hypot(ax,ay)||1;
-        pProj({x:PET.x,y:PET.y,vx:ax/l*15,vy:ay/l*15,kind:'bolt',col:eg?0xbfeaff:0x9ef0ff,sz:eg?0.65:0.5,dmg:weaponDamage()*(lf>1?0.5:0.35),homing:8,life:1.6,kb:2,effect:eg?'gelo':G.weapon.effect,pierce:!!eg});burst(PET.x,PET.y,0x9ef0ff,5,2,0,0);}
-      else PET.cd=0.3;}}
-  else if(PET.g)PET.g.visible=false;}
+  G.prevAJ=P.airJumps;}   // il famiglio è in 84-famiglio.js
 const _ufCard=updFloor;updFloor=function(dt){_ufCard(dt);try{cardTick(dt);}catch(err){console.warn('carte',err);}};
-setInterval(()=>{if(PET.g&&(G.scene!=='tower'||!lvC('famiglio')||P.dead))PET.g.visible=false;},300);

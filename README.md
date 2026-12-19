@@ -63,3 +63,7 @@ Circa un piano ogni quattro succede qualcosa (`src/js/82-avvenimenti.js`): corsa
 La scaletta (`avvPiano`) dipende solo da un numero, quindi in co-op è uguale per tutti. Testi e premi: `EVENTS` in `15-nuove-funzioni.js`.
 Il prigioniero liberato combatte con te fino al guardiano (`src/js/83-compagno.js`): frasi, scuse e modi di andarsene sono in cima al file. In co-op non capita.
 Forme: `modelli/oggetti/ambienti.py eventi` → `eroi/c_eventi-4.bin`.
+
+## Famigli
+La carta "Famiglio" porta una creatura diversa per ogni eroe: elenco, colori e nomi in `FAMI`, dentro `src/js/84-famiglio.js` (volo, mira, festa, sonno).
+Forme: `modelli/oggetti/famigli.py` → `eroi/c_famigli-4.bin`. Danno e ritmo dei colpi stanno in `famSpara`.
