@@ -23,7 +23,7 @@ function pixResize(w,h){try{if(PIX.rt){PIX.rt.depthTexture&&PIX.rt.depthTexture.
 function pixRender(){if(!PIX.ok||!PIX.rt){renderer.render(scene,camera);return;}
   try{renderer.setRenderTarget(PIX.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);PIX.mat.uniforms.cn.value=camera.near;PIX.mat.uniforms.cf.value=camera.far;renderer.render(PIX.scene,PIX.cam);}
   catch(e){PIX.ok=false;renderer.setRenderTarget(null);renderer.render(scene,camera);}}
-function resize(){const w=innerWidth,h=innerHeight,k=clamp(h/300,1.5,4)*(window.__qRes||1),lw=Math.round(w/k),lh=Math.round(h/k);
+function resize(){const w=innerWidth,h=schermoH(),k=clamp(h/300,1.5,4)*(window.__qRes||1),lw=Math.round(w/k),lh=Math.round(h/k);
   renderer.setPixelRatio(1);renderer.setSize(lw,lh,false);canvas.classList.add('pix');pixResize(lw,lh);
   camera.aspect=w/h;camera.updateProjectionMatrix();checkRotate();}
 addEventListener('resize',resize);resize();

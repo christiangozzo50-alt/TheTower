@@ -6,11 +6,11 @@
    ========================================================= */
 /* ---------- in comune ---------- */
 const SN={};      // nome della sala -> {sez: finestra, vista(): cosa inquadrare}
-const _scSN=salaCam;salaCam=function(){const N=SN[SALA.on];if(!N)return _scSN();const S=SALA.set[SALA.on].g.position,t=G.time,fov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),asp=camera.aspect,W=innerWidth,H=innerHeight,v=N.vista(),[l,r,su,giu]=snLibero(N);
+const _scSN=salaCam;salaCam=function(){const N=SN[SALA.on];if(!N)return _scSN();const S=SALA.set[SALA.on].g.position,t=G.time,fov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),asp=camera.aspect,W=innerWidth,H=schermoH(),v=N.vista(),[l,r,su,giu]=snLibero(N);
   let d=Math.max(v.d||0,v.hw/(fov*asp*Math.max(.15,(r-l)/W)),v.hh/(fov*Math.max(.15,(giu-su)/H)));const C=N.c||(N.c={});for(const [k,x] of [['d',d],['x',v.x],['ly',v.ly],['z',v.z||0],['al',v.al||.35],['ox',v.ox||0]])C[k]=C[k]==null||N.salta?x:C[k]+(x-C[k])*.09;N.salta=false;d=C.d;
   const dx=-((l+r)/W-1)*fov*asp*d,dy=((su+giu)/H-1)*fov*d,X=S.x+C.x+dx,Z=S.z+C.z;slP.set(X+C.ox+Math.sin(t*.22)*.08,C.ly+C.al+dy+Math.sin(t*.31)*.02,Z+d);slL.set(X,C.ly+dy,Z);return {p:slP,l:slL};};
 // lo spazio libero tra i pannelli della stanza
-function snLibero(N){const W=innerWidth,H=innerHeight,q=$(N.sez),A=q.querySelector('.bo-side,.set-l'),B=q.querySelector('.bo-main,.set-r');if(!A||!B||q.hidden)return [0,W,0,H];const a=A.getBoundingClientRect(),b=B.getBoundingClientRect();
+function snLibero(N){const W=innerWidth,H=schermoH(),q=$(N.sez),A=q.querySelector('.bo-side,.set-l'),B=q.querySelector('.bo-main,.set-r');if(!A||!B||q.hidden)return [0,W,0,H];const a=A.getBoundingClientRect(),b=B.getBoundingClientRect();
   if(b.top>a.bottom-2){const T=q.querySelector('.wr-tag:not([hidden])'),g=T&&T.getBoundingClientRect();return [0,W,Math.max(a.bottom,g?g.bottom:0)+4,b.top-6];}return b.left>a.right?[a.right,b.left,0,H]:[0,W,0,H];}
 function snApri(q,fa,x,z,col){cvCarica('sale');cvCarica('arredo');SALA.set[q]||(SALA.set[q]=fa());SN[q].c=null;SN[q].salta=true;salaApri(q,x,z,col);SALA.senzaEroe=true;hero.root.visible=false;}
 function snChiudi(q){if(SALA.on===q)salaChiudi();SALA.senzaEroe=false;hero.root.visible=true;}
