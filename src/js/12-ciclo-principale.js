@@ -38,7 +38,7 @@ function updCamera(dt){
     const half=tower?HALF+0.8:CH+0.6,maxX=Math.max(0,half-halfW),focusX=G.state==='intro'||G.state==='waking'?-9:P.x;
     const cx=clamp(focusX+(G.lookX||0),-maxX,maxX),cy=intimo?4.0+Math.max(0,P.y-1)*.5:touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(intimo?.75:touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
     dPos.set(cx,cy,dist);dLook.set(cx,cy-look,0);
-    if(G.camFocus&&G.camFocus.t>0&&G.state==='play'){G.camFocus.t-=dt;dPos.set(G.camFocus.x+1.2,2.7,dist*0.4);dLook.set(G.camFocus.x,1.3,-0.6);}
+    if(G.camFocus&&G.camFocus.t>0&&G.state==='play'){G.camFocus.t-=dt;dPos.set(G.camFocus.x+1.2,G.camFocus.h||2.7,dist*(G.camFocus.d||0.4));dLook.set(G.camFocus.x,(G.camFocus.h||2.7)-1.4,-0.6);}
     if(G.killcam){const k=G.killcam,z=k.xray?0.32:0.55;dPos.set(lerp(cx,k.x,k.xray?0.95:0.7),k.y+(k.xray?0.5:0.9),dist*z);dLook.set(lerp(cx,k.x,k.xray?1:0.85),k.y,0);}
     else if(G.finT>0&&G.finCam&&tower&&G.state==='play'){const k=G.finCam,z=k.boss?0.5:0.6;dPos.set(lerp(cx,k.x,0.75),k.y+1.1,dist*z);dLook.set(lerp(cx,k.x,0.85),k.y,0);}   // ultimo colpo al rallentatore
     else if(P.dead&&tower&&G.state==='play'){dPos.set(lerp(cx,P.x,0.8),P.y+1.8,dist*0.6);dLook.set(lerp(cx,P.x,0.9),P.y+1,0);}

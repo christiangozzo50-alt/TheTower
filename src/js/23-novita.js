@@ -159,8 +159,6 @@ startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=nul
     if(G.safe)ntip('santuari13','Santuari','I santuari ora arrivano ogni 13 piani (13, 26, 39…): riposati, incontra gli altri giocatori e salva la scalata nel letto.');
     if(isBossFloor(f))ntip('bende','Bende contro i guardiani','Durante i guardiani cadono bende quando il boss scende al 75%, 50% e 25% di vita, e ogni tanto se a terra non ce ne sono.');
     if(MP.live())ntip('coopxp','Esperienza in co-op','In co-op l\'esperienza va a chi dà il colpo finale: ognuno guadagna con i nemici che sconfigge lui.');
-    if(G.event&&EVENTS[G.event]&&['tempo','ladro','meteore','giganti','furia','campione'].includes(G.event)){const D={tempo:'Un timer in alto: se ripulisci il piano prima che finisca, cade un forziere bonus.',ladro:'Un folletto dorato scappa da te: prendilo prima che sparisca e lascia oggetti e rubini.',meteore:'Le zone segnate a terra stanno per essere colpite da massi infuocati: colpiscono anche i nemici, usale a tuo vantaggio.',giganti:'Meno nemici ma enormi e resistenti: danno il doppio dell\'esperienza.',furia:'Fai il 50% di danno in più, ma arrivano molti più nemici.',campione:'Un élite dorato con un nome ti aspetta: sconfiggilo per un oggetto almeno Raro.'};
-      ntip('ev_'+G.event,EVENTS[G.event].n,D[G.event]);}
   }catch(err){console.warn('novità',err);}};
 // messaggi co-op: chi fa scattare un oggetto lo dice a tutti
 function hzSend(i,a){if(MP.live())MP.bcast({t:'hz',f:G.floor,i,a,p:MP.myPid});}
@@ -234,6 +232,8 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-19';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
+<li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>

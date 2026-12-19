@@ -57,3 +57,9 @@ Gli script di Blender esportano `<nome>-3.json`; `strumenti/comprimi-modelli.mjs
 Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).
 
 Stanze e santuario: gli arredi si modellano in `modelli/oggetti/ambienti.py` e si cuociono con `cuoci_ambienti.py` (file `eroi/c_sale`, `c_rifugio`, `c_giardino`, `c_taverna`, `c_campo`). Il codice sta in `76-fucina.js`, `77-officina.js`, `78-trofei.js`, `79-santuario.js`. Per aggiungere un'ambientazione basta una voce in `SANT`, la sua funzione in `SA_FA` e il plastico in `SA_PLA`. La musica del santuario nasce da `modelli/musica/santuario.py`.
+
+## Avvenimenti dei piani
+Circa un piano ogni quattro succede qualcosa (`src/js/82-avvenimenti.js`): corsa contro il tempo, ladro di tesori, prigioniero, piano buio, piano maledetto, mercante, meteore, giganti, furia, campione.
+La scaletta (`avvPiano`) dipende solo da un numero, quindi in co-op è uguale per tutti. Testi e premi: `EVENTS` in `15-nuove-funzioni.js`.
+Il prigioniero liberato combatte con te fino al guardiano (`src/js/83-compagno.js`): frasi, scuse e modi di andarsene sono in cima al file. In co-op non capita.
+Forme: `modelli/oggetti/ambienti.py eventi` → `eroi/c_eventi-4.bin`.

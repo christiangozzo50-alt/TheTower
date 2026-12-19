@@ -198,7 +198,8 @@ function mpDrawRemote(dt){
     hero=R.hero;G.weapon=R.wobj;G.cls=R.cls;G.state=(R.st==='climb'||R.st==='enter')?R.st:'play';G.enterT=R.et||0;updTrail=()=>{};updBear=()=>{};
     try{eroeVivo(dt);}catch(e){MP.lastErr=String(e&&e.stack||e).slice(0,400);}finally{for(const k2 of RKEYS){R[k2]=P[k2];P[k2]=bk[k2];}hero=gH;G.weapon=gW;G.cls=gC;G.state=gS;G.enterT=gE;updTrail=uT;updBear=uB;}
     if(!R.tag){R.tag=document.createElement('div');R.tag.className='mp-tag';document.body.appendChild(R.tag);R.tagT=R.tagC=R.tagX=R.tagY=null;}
-    {const ro=!G.pvp&&!R.hub&&R.cls&&typeof ROLES!=='undefined'&&ROLES[roleOf(R.cls)],tx=(R.name||'Compagno')+(ro?' · '+ro.name:'');   // nome e ruolo insieme, in un colpo soloif(R.tagT!==tx){R.tagT=tx;R.tag.textContent=tx;R.tagW=0;}R.tagVis=(R.tagVis||0)+dt;if(R.tag.hidden&&R.tagVis>0.35)R.tag.hidden=false;if(R.tagC!==col){R.tagC=col;R.tag.style.setProperty('--mc',col);}
+    {const ro=!G.pvp&&!R.hub&&R.cls&&typeof ROLES!=='undefined'&&ROLES[roleOf(R.cls)],tx=(R.name||'Compagno')+(ro?' · '+ro.name:'');   // nome e ruolo insieme, in un colpo solo
+      if(R.tagT!==tx){R.tagT=tx;R.tag.textContent=tx;R.tagW=0;}R.tagVis=(R.tagVis||0)+dt;if(R.tag.hidden&&R.tagVis>0.35)R.tag.hidden=false;if(R.tagC!==col){R.tagC=col;R.tag.style.setProperty('--mc',col);}
       if(R.tagD!==!!R.dead){R.tagD=!!R.dead;R.tag.classList.toggle('down',R.tagD);R.tagW=0;}}
   }
   if(box)box.hidden=!anyMate;

@@ -228,12 +228,12 @@ const DK={c:null,g:null,s:0.25};
 const MAGIC_LIGHT={bolt:p=>p.col||0xb48cff,orb:()=>0xd7a8ff,fire:()=>0xff7a2e,meteor:()=>0xff7a2e,wave:p=>p.col||0x7ff0e4};
 function drawDark(){if(!DK.c){DK.c=document.createElement('canvas');DK.g=DK.c.getContext('2d');$('darkFx').appendChild(DK.c);}
   const S_=DK.s,w=Math.ceil(innerWidth*S_),h=Math.ceil(innerHeight*S_),g=DK.g;if(DK.c.width!==w||DK.c.height!==h){DK.c.width=w;DK.c.height=h;}
-  g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.fillStyle='rgba(4,3,8,.97)';g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.fillStyle=`rgba(4,3,8,${.97*(1-AVV.luce)})`;g.fillRect(0,0,w,h);
   const hole=(x,y,r0,r1,a)=>{const gr=g.createRadialGradient(x,y,r0,x,y,r1);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r1,y-r1,r1*2,r1*2);};
   g.globalCompositeOperation='destination-out';const [hx,hy]=toScreen(P.x,P.y+1,0);hole(hx*S_,hy*S_,110*S_,250*S_,1);
   const k=clamp(innerHeight/720,0.6,1.6),lights=[];
   for(const p of G.projs){if(p.dead||!MAGIC_LIGHT[p.kind])continue;const [x,y]=toScreen(p.x,p.y,0),big=p.kind==='meteor'?1.8:p.kind==='fire'?1.2:1;lights.push([x*S_,y*S_,big]);hole(x*S_,y*S_,26*k*big*S_,150*k*big*S_,0.96);lights[lights.length-1].push(MAGIC_LIGHT[p.kind](p));}
-  g.globalCompositeOperation='source-over';
+  avvBuchi(hole,S_,k);g.globalCompositeOperation='source-over';avvOcchi(g,S_,k,w);
   for(const [x,y,big,col] of lights){const r=120*k*big*S_,gr=g.createRadialGradient(x,y,0,x,y,r),c='#'+new THREE.Color(col).getHexString();gr.addColorStop(0,c+'55');gr.addColorStop(1,c+'00');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}}
 
 /* ---------- schermo acceso finché giochi o sei in gruppo: se il telefono si spegne la connessione cade ---------- */

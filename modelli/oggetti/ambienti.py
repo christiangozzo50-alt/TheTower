@@ -561,4 +561,92 @@ def lingua():
     """lingua di fuoco ricurva, punta in alto"""
     P=Pezzo('lingua'); P.add(rumore(tubo([(0,0,0),(.05,.35,0),(-.04,.75,.03),(.08,1.15,.0),(.02,1.5,.02)],[.20,.27,.20,.10,.004],9,12),.05,4,2),'bianco'); return P,260
 SCOPPIO=dict(barile=barile,doga=doga,doga2=doga2,cerchio=cerchio,nuvola=nuvola,nuvola2=nuvola2,lingua=lingua); PAL_SCOPPIO=dict(stoffa=0xc2342a,bocca=0xa8281f,oro=0xe8b23a)
+# ================================================================ AVVENIMENTI DEI PIANI
+def clessidra():
+    """telaio della clessidra gigante (i vetri e la sabbia li fa il gioco): base e tetto di pietra, quattro colonne tornite, teste di leone d'oro"""
+    P=Pezzo('clessidra')
+    for y,v in ((0,1),(4.2,-1)):
+        P.add(rumore(tornio([(1.42,y),(1.42,y+v*.16),(1.30,y+v*.20),(1.30,y+v*.34),(1.36,y+v*.38),(1.36,y+v*.46),(.02,y+v*.46)] if v>0 else [(.02,y+v*.46),(1.36,y+v*.46),(1.36,y+v*.38),(1.30,y+v*.34),(1.30,y+v*.20),(1.42,y+v*.16),(1.42,y)],30),.012,4),'cuoio')
+        P.add(tornio([(1.37,y+v*.23-.035),(1.40,y+v*.23),(1.37,y+v*.23+.035)],30),'oro')
+        for k in range(8): a=TAU*k/8; P.add(muovi(sfera((0,0,0),(.07,.07,.04),8,5),base((math.sin(a),0,math.cos(a))),(math.sin(a)*1.40,y+v*.08,math.cos(a)*1.40)),'gemma' if k%2==0 else 'oro',ol=False)
+    for k in range(4):
+        a=TAU*k/4+PI/4; c=(math.sin(a)*1.14,0,math.cos(a)*1.14); pr=[(.13,.44),(.13,.56),(.08,.62),(.10,.9),(.075,1.3),(.11,1.75),(.06,1.95),(.14,2.1),(.06,2.25),(.11,2.45),(.075,2.9),(.10,3.3),(.08,3.58),(.13,3.64),(.13,3.76)]
+        P.add(tornio(pr,12,c),'cuoio2'); P.add(toro((c[0],2.1,c[2]),.13,.028,'y',14,5),'oro',ol=False)
+    P.add(tornio([(.20,2.02),(.24,2.06),(.24,2.14),(.20,2.18)],18),'oro'); return P,5200
+def l_corpo():
+    """ladro folletto: corpo tozzo, gilet, cintura con borchia"""
+    P=Pezzo('l_corpo'); P.add(scolpisci([sfera((0,.62,0),(.25,.23,.21)),sfera((0,.88,-.01),(.24,.22,.19)),sfera((0,1.04,0),(.15,.10,.13)),sfera((-.20,1.0,0),.085),sfera((.20,1.0,0),.085)],.02,700,3),'stoffa2')
+    P.add(scolpisci([sfera((-.13,.86,.05),(.15,.25,.18)),sfera((.13,.86,.05),(.15,.25,.18)),sfera((0,.86,-.06),(.25,.25,.17))],.02,700,2),'stoffa'); P.add(sfera((0,.86,.165),(.075,.17,.05),10,7),'lana',ol=False)
+    P.add(tornio([(.235,.60),(.262,.62),(.262,.70),(.24,.72)],20,sz=.86),'cuoio'); P.add(scatola((0,.66,.222),(.11,.10,.03),.012,1),'oro'); P.add(tubo([(-.20,1.05,.10),(0,.98,.19),(.20,1.05,.10),(.16,1.08,-.10),(-.16,1.08,-.10)],[.045]*5,8,20,chiuso=True),'bocca')
+    P.add(scatola((-.22,.60,.10),(.10,.14,.10),.03,2),'cuoio2'); return P,2300
+def l_testa():
+    """testa: muso a punta, orecchione, mascherina nera, ghigno, cappuccio"""
+    P=Pezzo('l_testa'); P.add(scolpisci([sfera((0,.16,0),(.21,.19,.19),16,10),sfera((0,.08,.10),(.13,.09,.12)),sfera((0,.13,.24),(.05,.045,.10)),sfera((-.10,.10,.11),(.06,.05,.05)),sfera((.10,.10,.11),(.06,.05,.05))],.015,800,3),'stoffa2')
+    for s_ in (-1,1):
+        P.add(rumore(tubo([(s_*.16,.17,-.02),(s_*.34,.24,-.05),(s_*.54,.35,-.10)],[.085,.065,.006],8,10,flat=.42,su=(0,.4,1)),.006,9),'stoffa2'); P.add(tubo([(s_*.20,.185,.015),(s_*.34,.245,-.005),(s_*.46,.31,-.05)],[.035,.030,.004],6,8,flat=.3,su=(0,.4,1)),'bocca',ol=False)
+        P.add(sfera((s_*.082,.185,.172),(.050,.044,.026),10,7),'bianco',ol=False); P.add(sfera((s_*.074,.180,.196),(.018,.022,.010),8,5),'scuro',ol=False); P.add(toro((s_*.43,.265,-.05),.035,.010,'x',12,4),'oro',ol=False)
+    P.add(scolpisci([sfera((-.085,.19,.10),(.105,.066,.085)),sfera((.085,.19,.10),(.105,.066,.085)),sfera((0,.195,.0),(.222,.045,.20))],.014,460,2),'scuro')
+    P.add(tubo([(-.10,.055,.195),(-.04,.030,.225),(.05,.032,.225),(.115,.075,.185)],[.010,.016,.016,.006],6,10),'scuro',ol=False)
+    for x in (-.055,-.015,.028,.066): P.add(piastra([(x-.014,.050),(x+.014,.050),(x,.018)],.012,.002,'xy'),'bianco',ol=False); P.p[-1]=(P.p[-1][0]+np.array((0,0,.226)),)+P.p[-1][1:]
+    P.add(scolpisci([sfera((0,.24,-.05),(.215,.17,.19)),sfera((0,.36,-.14),(.11,.10,.12)),sfera((0,.42,-.26),(.055,.055,.09))],.016,560,3),'stoffa'); P.add(tubo([(-.20,.22,.06),(0,.30,.145),(.20,.22,.06)],[.026]*3,7,12),'stoffa3'); P.add(sfera((0,.44,-.36),.05,9,6),'oro'); return P,3000
+def l_braccio():
+    """braccio dalla spalla in giù, mano a tre dita"""
+    P=Pezzo('l_braccio'); P.add(tubo([(0,.02,0),(0,-.14,0),(0,-.26,.015)],[.070,.058,.048],9),'lana'); P.add(tubo([(0,-.24,.01),(0,-.38,.03)],[.044,.040],8),'stoffa2'); P.add(toro((0,-.245,.012),.052,.016,'y',12,5),'cuoio',ol=False)
+    P.add(sfera((0,-.43,.035),(.060,.062,.052),9,7),'stoffa2')
+    for x in (-.035,0,.035): P.add(tubo([(x,-.46,.04),(x*1.3,-.52,.06),(x*1.1,-.545,.09)],[.021,.019,.010],6),'stoffa2')
+    return P,700
+def l_gamba():
+    P=Pezzo('l_gamba'); P.add(tubo([(0,.03,0),(0,-.16,.015),(0,-.30,0)],[.092,.070,.054],9),'cuoio2'); P.add(tubo([(0,-.28,0),(0,-.40,0)],[.062,.066],9),'cuoio'); P.add(toro((0,-.29,0),.066,.018,'y',12,5),'lana',ol=False)
+    P.add(scolpisci([sfera((0,-.43,.02),(.075,.060,.09)),sfera((0,-.45,.13),(.066,.045,.10)),sfera((0,-.41,.23),(.034,.034,.045))],.014,280,2),'cuoio'); P.add(sfera((0,-.375,.262),.024,7,5),'oro',ol=False); return P,800
+def sacco():
+    """il sacco del bottino: origine alla bocca legata, pende in giù e dietro"""
+    P=Pezzo('sacco'); P.add(rumore(scolpisci([sfera((0,-.46,0),(.44,.42,.40),16,10),sfera((.10,-.62,.06),(.34,.26,.32)),sfera((-.12,-.58,-.06),(.33,.26,.32)),sfera((0,-.10,0),(.17,.16,.16))],.03,900,3),.03,4),'osso')
+    P.add(tornio([(.11,-.01),(.10,.03),(.17,.12),(.21,.16),(.15,.15),(.06,.05)],14),'osso'); P.add(toro((0,.0,0),.115,.028,'y',16,6),'cuoio'); P.add(tubo([(.10,0,.05),(.16,-.10,.10),(.13,-.20,.15)],[.018,.016,.010],6),'cuoio')
+    P.add(muovi(rumore(scatola((0,0,0),(.20,.18,.03),.012,2),.01,5),euler(.15,.35,.1),(.20,-.50,.385)),'cuoio2',ol=False)
+    for x,y,z in ((.0,.14,.02),(.07,.15,-.03),(-.07,.13,-.02),(.02,.17,-.07),(-.03,.16,.07)): P.add(muovi(tornio([(.055,-.011),(.06,0),(.055,.011)],14),euler(x*9,0,z*9),(x,y,z)),'oro')
+    P.add(gemma_((.05,.20,.05),(.040,.045,.040),6),'gemma',ol=False); return P,2000
+def moneta():
+    P=Pezzo('moneta'); P.add(tornio([(.10,-.018),(.112,-.010),(.112,.010),(.10,.018)],18,asse='z'),'oro'); P.add(toro((0,0,.018),.074,.008,'z',16,4),'stoffa3',ol=False); P.add(piastra([(0,.045),(.035,0),(0,-.045),(-.035,0)],.046,.002,'xy'),'stoffa3',ol=False); return P,260
+def totem():
+    """totem maledetto: teschi impilati su pietra nera, corna, catene e occhi accesi"""
+    P=Pezzo('totem'); pietra(P,(0,.14,0),(1.35,.28,1.15),'capelli',.03); pietra(P,(0,.38,0),(1.02,.24,.88),'pelo',.03)
+    for k,(y,r) in enumerate(((.92,.46),(1.72,.40),(2.46,.36))):
+        P.add(rumore(scolpisci([sfera((0,y+.06,0),(r,r*.86,r*.86),16,10),sfera((0,y-r*.62,r*.22),(r*.60,r*.36,r*.56)),sfera((-r*.62,y-r*.18,r*.42),(r*.26,r*.22,r*.22)),sfera((r*.62,y-r*.18,r*.42),(r*.26,r*.22,r*.22))],.03,760,2),.02,5,k),'osso' if k!=1 else 'lana')
+        for s_ in (-1,1): P.add(muovi(sfera((0,0,0),(r*.25,r*.27,r*.16),10,7),euler(0,s_*.4,s_*.18),(s_*r*.40,y+.04,r*.74)),'scuro',ol=False); P.add(sfera((s_*r*.40,y+.03,r*.83),(r*.11,r*.12,r*.07),8,5),'gemma',ol=False)
+        P.add(piastra([(-r*.10,y-r*.34),(r*.10,y-r*.34),(0,y-r*.12)],.06,.004,'xy'),'scuro',ol=False); P.p[-1]=(P.p[-1][0]+np.array((0,0,r*.88)),)+P.p[-1][1:]
+        for i in range(5): x=(i-2)*r*.20; P.add(scatola((x,y-r*.72,r*.72),(r*.15,r*.24,.05),.012,1),'bianco',ol=False)
+    for s_ in (-1,1): P.add(rumore(tubo([(s_*.26,2.62,0),(s_*.62,2.78,-.02),(s_*.84,3.14,.04),(s_*.72,3.46,.10)],[.13,.11,.07,.008],9,16),.012,7),'cuoio'); P.add(toro((s_*.48,2.72,-.01),.12,.03,'x',14,6),'oro')
+    P.add(muovi(gemma_((0,0,0),(.15,.19,.10),6),None,(0,2.86,.24)),'gemma'); P.add(tornio([(.19,2.72),(.21,2.76),(.19,2.80)],16),'oro',ol=False)
+    for a0 in (0,2.4): 
+        for i in range(17): a=a0+i*.42; y=.62+i*.10; r=.50-.005*i; P.add(muovi(toro((0,0,0),.066,.018,'z' if i%2 else 'x',9,4,sx=1.25),euler(0,a,.3),(math.sin(a)*r,y,math.cos(a)*r*.92)),'acciaio2',ol=False)
+    return P,7200
+def meteorite():
+    """cuore di meteora: roccia nera spaccata, lava nelle crepe, cristalli"""
+    P=Pezzo('meteorite'); P.add(sfera((0,.62,0),(.80,.70,.72),18,12),'gemma',ol=False)
+    for i in range(34): y=1-2*(i+.5)/34; a=i*2.39996; q=math.sqrt(1-y*y); n=np.array((math.cos(a)*q,y,math.sin(a)*q)); c=n*np.array((.80,.70,.72))+np.array((0,.62,0)); P.add(muovi(rumore(scatola((0,0,0),(.36,.36,.26),.07,2),.06,4,i),base(tuple(n))@euler(0,0,a),tuple(c)),'capelli' if i%4 else 'pelo')
+    for x,y,z,h in ((.3,1.22,.2,.5),(-.25,1.30,.05,.62),(.02,1.32,-.2,.42),(-.5,1.05,.3,.36)): d=np.array((x,y-.62,z)); d/=np.linalg.norm(d); P.add(muovi(tornio([(.02,0),(.085,.05),(.075,h*.7),(.004,h)],6),base(tuple(d))@euler(PI/2),(x*.9,y-.06,z*.9)),'iride')
+    return P,5200
+def bracierone():
+    """braciere alto di ferro e pietra, da accendere"""
+    P=Pezzo('bracierone'); pietra(P,(0,.08,0),(.74,.16,.74),'capelli',.02); P.add(tornio([(.12,.16),(.15,.22),(.08,.32),(.07,.72),(.13,.80),(.10,.86)],14),'acciaio2'); P.add(rumore(tornio([(.10,.84),(.34,.94),(.48,1.14),(.52,1.24),(.48,1.27),(.43,1.16),(.05,1.04)],20),.008,5),'acciaio2'); P.add(tornio([(.50,1.10),(.535,1.13),(.50,1.16)],20),'oro',ol=False)
+    for k in range(6): a=TAU*k/6; P.add(tubo([(math.sin(a)*.49,1.20,math.cos(a)*.49),(math.sin(a)*.58,1.34,math.cos(a)*.58),(math.sin(a)*.54,1.50,math.cos(a)*.54)],[.034,.028,.004],7),'acciaio')
+    for i in range(9): a=i*2.4; r=.30*(i%3)/2; P.add(rumore(sfera((math.sin(a)*r,1.17,math.cos(a)*r),.10,7,5),.03,7,i),'scuro',ol=False)
+    for k in range(3): a=TAU*k/3; P.add(tubo([(math.sin(a)*.09,.40,math.cos(a)*.09),(math.sin(a)*.24,.22,math.cos(a)*.24),(math.sin(a)*.30,.16,math.cos(a)*.30)],[.035,.03,.04],7),'acciaio')
+    return P,2600
+def gabbiabase():
+    P=Pezzo('gabbiabase'); P.add(rumore(tornio([(1.14,0),(1.16,.10),(1.08,.14),(1.08,.22),(.02,.22)],26),.01,5),'cuoio'); P.add(tornio([(1.10,.14),(1.13,.18),(1.10,.22)],26),'acciaio2',ol=False); borchie(P,[(math.sin(a)*1.16,.06,math.cos(a)*1.16) for a in np.linspace(0,TAU,13)[:-1]],.045,'acciaio')
+    for i in range(14): a=i*2.4; P.add(tubo([(math.sin(a)*.2,.23,math.cos(a)*.2),(math.sin(a)*.8,.25,math.cos(a+.3)*.8)],[.018,.010],5),'stoffa3',ol=False)
+    return P,1500
+def gabbiatetto():
+    P=Pezzo('gabbiatetto'); P.add(tornio([(.02,.02),(1.06,.0),(1.12,.05),(1.12,.14),(1.04,.18),(.60,.46),(.22,.62),(.16,.66),(.02,.68)],26),'acciaio2'); P.add(tornio([(1.09,.07),(1.14,.10),(1.09,.13)],26),'oro',ol=False); P.add(toro((0,.84,0),.17,.045,'z',18,7),'acciaio')
+    for k in range(8): a=TAU*k/8; P.add(tubo([(math.sin(a)*1.10,.10,math.cos(a)*1.10),(math.sin(a)*1.22,.22,math.cos(a)*1.22),(math.sin(a)*1.16,.36,math.cos(a)*1.16)],[.05,.035,.004],7),'acciaio')
+    return P,1700
+def sbarra():
+    P=Pezzo('sbarra'); P.add(rumore(tubo([(0,0,0),(0,1.2,0),(0,2.4,0)],[.052,.046,.052],8,6),.006,4),'acciaio2'); P.add(tornio([(.05,1.14),(.085,1.2),(.05,1.26)],10),'acciaio',ol=False); return P,170
+def corona():
+    P=Pezzo('corona'); P.add(tornio([(.25,0),(.27,.03),(.27,.10),(.25,.13),(.23,.10),(.23,.03)],22),'oro')
+    for k in range(6): a=TAU*k/6; P.add(muovi(piastra([(-.075,0),(.075,0),(0,.20)],.03,.004,'xy'),base((math.sin(a),0,math.cos(a))),(math.sin(a)*.25,.10,math.cos(a)*.25)),'oro'); P.add(sfera((math.sin(a)*.25,.315,math.cos(a)*.25),.028,7,5),'gemma',ol=False); P.add(muovi(gemma_((0,0,0),(.028,.03,.016),6),base((math.sin(a+.5),0,math.cos(a+.5))),(math.sin(a+.5)*.272,.065,math.cos(a+.5)*.272)),'gemma',ol=False)
+    return P,1100
+EVENTI=dict(clessidra=clessidra,l_corpo=l_corpo,l_testa=l_testa,l_braccio=l_braccio,l_gamba=l_gamba,sacco=sacco,moneta=moneta,totem=totem,meteorite=meteorite,bracierone=bracierone,gabbiabase=gabbiabase,gabbiatetto=gabbiatetto,sbarra=sbarra,corona=corona)
+PAL_EVENTI=dict(stoffa2=0x6fa04a,stoffa=0x6a3a7c,bocca=0xc85a6a,osso=0xd8c49a,iride=0xffb04a)
 PAL=dict(cuoio=0x5a3a22,cuoio2=0x8f6036,pelo=0x716c7a,capelli=0x4e4a58,lana=0xefe2c4,osso=0xe9d9b2,stoffa=0xa8323a,stoffa2=0x3f7a4a,stoffa3=0xd9a441,iride=0x3a6ea8,bocca=0xd07a86,pelle=0xd9915a,acciaio=0x9aa4b4,acciaio2=0x4c5262,oro=0xd9a441,scuro=0x17131a,bianco=0xf4f0e4,gemma=0xffa03a)
