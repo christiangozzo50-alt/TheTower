@@ -156,7 +156,12 @@ const LFX=[0,1].map(()=>{const l=new THREE.PointLight(0xffffff,0,11,1.6);l.posit
 function flashLight(x,y,col,k,d){if(!ATM.on())return;const L=LFX[0];if(L.t>0&&k<L.k*(L.t/L.d))return;L.l.color.set(col);L.l.position.set(x,y+0.6,1.8);L.k=k*(SETTINGS.calm?0.4:1);L.t=L.d=d||0.28;}
 function lfxTick(dt){const A=LFX[0];if(A.t>0){A.t-=dt;const q=Math.max(0,A.t/A.d);A.l.intensity=A.k*q*q;}else A.l.intensity=0;
   const B=LFX[1];let best=null,bd=1e9;if(G.scene==='tower')for(const p of G.projs){if(p.dead||!MAGIC_LIGHT[p.kind])continue;const d=Math.abs(p.x-camPos.x);if(d<bd){bd=d;best=p;}}
-  if(best&&bd<16){B.l.color.set(MAGIC_LIGHT[best.kind](best));B.l.position.set(best.x,best.y,1.2);B.k+=(1.25-B.k)*Math.min(1,dt*14);}else B.k*=Math.exp(-dt*9);B.l.intensity=ATM.on()?B.k:0;}
+  if(best&&bd<16){B.l.color.set(MAGIC_LIGHT[best.kind](best));B.l.position.set(best.x,best.y,1.2);B.k+=(1.25-B.k)*Math.min(1,dt*14);}else B.k*=Math.exp(-dt*9);B.l.intensity=ATM.on()?B.k:0;
+  // il numero di luci resta lo stesso: se cambiasse, la scheda video rifarebbe tutti i materiali e il gioco si fermerebbe un attimo.
+  // quando si accende la lanterna del mercante o il fascio della rinascita, questa si fa da parte
+lfxConta();}
+function lfxConta(){const [A,B]=LFX,altra=!!rebFx||!!(merchant&&merchant.g.visible&&G.scene==='tower'&&levelGroup.children.includes(merchant.g));B.l.visible=!altra;
+  if(altra&&A.t<=0&&B.l.intensity>0){A.l.color.copy(B.l.color);A.l.position.copy(B.l.position);A.l.intensity=B.l.intensity;}}   // nel frattempo il bagliore dei proiettili lo fa l'altra
 const _lumC=new THREE.Color();
 const _buAtm=burst;burst=function(x,y,color,n,spd,up,g,z0){const r=_buAtm.apply(this,arguments);
   if(n>=14&&G.scene==='tower'&&(spd||6)>=3.5){_lumC.set(color);const l=_lumC.r*.4+_lumC.g*.5+_lumC.b*.3;if(l>0.42&&!(_lumC.r>.6&&_lumC.g>.58&&_lumC.b>.5&&_lumC.r-_lumC.b<.2&&l<.8))flashLight(x,y,color,Math.min(2.6,0.5+n*0.04),0.2+n*0.005);}return r;};

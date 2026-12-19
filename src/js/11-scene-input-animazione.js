@@ -206,7 +206,7 @@ $('selBack').onclick=()=>{sfx('ui');closeSelect(false);};
 /* ---------- Filmato introduttivo: tre eroi catturati, uno si libera ---------- */
 const CINE_INFO={cavaliere:'Spada e scudo: resistente, para i colpi e carica i nemici.',berserker:'Ascia a due mani: colpi lenti ma devastanti, si infuria.',lanciere:'Lancia: lunga portata, salti acrobatici e affondi.'};
 function cineSub(txt){const el=$('cineSub');el.classList.remove('on');if(!txt)return;void el.offsetWidth;el.textContent=txt;el.classList.add('on');}
-function makeCineCage(x){const g=new THREE.Group();g.position.set(x,14,0);levelGroup.add(g);const iron=toon(0x3a3a44,{metalness:0.6});
+function makeCineCage(x){const g=new THREE.Group();g.position.set(x,14,0);levelGroup.add(g);const iron=toon(0x3a3a44);
   geoO(new THREE.CylinderGeometry(1.05,1.15,0.2,20),iron,0,0.1,0,g,1.05);geoO(new THREE.CylinderGeometry(1.05,0.95,0.2,20),iron,0,2.75,0,g,1.05);
   const bars=[];for(let i=0;i<12;i++){const a=i/12*TAU;bars.push(mesh(new THREE.CylinderGeometry(0.045,0.045,2.6,6),iron,Math.cos(a)*0.98,1.42,Math.sin(a)*0.98,g));}
   mesh(new THREE.CylinderGeometry(0.03,0.03,12,6),iron,0,8.8,0,g);return {g,bars,landed:false};}
@@ -241,7 +241,7 @@ function buildCineHall(){const g=new THREE.Group();g.visible=false;scene.add(g);
 function buildCinePrison(){const g=new THREE.Group();g.visible=false;scene.add(g);const L=[];
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,20),mat(0xffffff,{map:(()=>{const t=texTiles('#2a2a2e','#323236',3);t.repeat.set(10,5);return t;})()}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;g.add(fl);
   const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,14),mat(0xffffff,{map:(()=>{const t=texBricks('#3a3a40','#1c1c22');t.repeat.set(9,3);return t;})()}));wall.position.set(0,7,-4);g.add(wall);
-  const iron=toon(0x3a3a44,{metalness:0.6}),straw=toon(0x8a7440);
+  const iron=toon(0x3a3a44),straw=toon(0x8a7440);
   for(const x of [-12,-8,8,12]){for(let k=0;k<5;k++)mesh(new THREE.CylinderGeometry(0.05,0.05,4,6),iron,x+k*0.4-0.8,2,-3.2,g);geoO(new THREE.BoxGeometry(2.2,0.25,0.25),iron,x,4,-3.2,g,0.25);}
   for(const x of [-6,-2,2,6]){const c=new THREE.Group();c.position.set(x,6.5,-3.8);g.add(c);for(let k=0;k<6;k++){const l=mesh(new THREE.TorusGeometry(0.1,0.03,6,10),iron,0,-k*0.2,0,c);l.rotation.y=k%2?Math.PI/2:0;}}
   for(const x of [-4,0,4]){const s=mesh(new THREE.CircleGeometry(1.2,10),straw,x,0.02,0.3,g);s.rotation.x=-Math.PI/2;}
@@ -249,7 +249,7 @@ function buildCinePrison(){const g=new THREE.Group();g.visible=false;scene.add(g
   for(const x of [-6,6])L.push({l:cineLight(g,x,3,0,0xff8a3a,1.2,12),seed:Math.random()*9});
   g.add(new THREE.HemisphereLight(0x6a6a88,0x1a1410,0.35));
   return {g,L};}
-function makeCineCage(x,par){const g=new THREE.Group();g.position.set(x,14,0);par.add(g);const iron=toon(0x3a3a44,{metalness:0.6});
+function makeCineCage(x,par){const g=new THREE.Group();g.position.set(x,14,0);par.add(g);const iron=toon(0x3a3a44);
   geoO(new THREE.CylinderGeometry(1.05,1.15,0.2,20),iron,0,0.1,0,g,1.05);const top=geoO(new THREE.CylinderGeometry(1.05,0.95,0.2,20),iron,0,2.75,0,g,1.05);
   const bars=[];for(let i=0;i<12;i++){const a=i/12*TAU;bars.push(mesh(new THREE.CylinderGeometry(0.045,0.045,2.6,6),iron,Math.cos(a)*0.98,1.42,Math.sin(a)*0.98,g));}
   const chain=mesh(new THREE.CylinderGeometry(0.03,0.03,12,6),iron,0,8.8,0,g);return {g,bars,top,chain,landed:false};}

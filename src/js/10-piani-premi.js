@@ -321,7 +321,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.gateMsg=false;
   G.queue=buildQueue(f);G.spawnT=0.9;G.cleared=false;G.gateY=0;G.gateOpen=false;G.climbFaded=false;bars.position.y=0;
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
-  if(safeG){scene.remove(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
+  if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
   else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(f===3||f===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}

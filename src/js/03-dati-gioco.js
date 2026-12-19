@@ -346,7 +346,7 @@ function unlockReq(c){const u=UNLOCK[c.id];if(!u)return {txt:'',p:1};
   return {txt:'',p:1};}
 function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const c=CLASSES.find(c=>c.id===id);if(!c)return;
   const RC=clsRar(c),el=$('unlockFx');el.style.setProperty('--rc',RC.css);$('unlockName').textContent=c.name;$('unlockRar').textContent=RC.name;$('unlockWhy').textContent=why||'';
-  $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('level');
+  $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('lvl');
   clearTimeout(unlockClass.tm);unlockClass.tm=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.hidden=true,400);},3000);}
 function checkUnlocks(){for(const c of CLASSES){const u=UNLOCK[c.id];if(!u||UNL.u[c.id])continue;
   if(u.t==='floor'&&UNL.best>=u.n)unlockClass(c.id,`Hai raggiunto il piano ${u.n}`);

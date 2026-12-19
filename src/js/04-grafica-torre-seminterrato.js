@@ -52,7 +52,18 @@ function rockG(w,h,d,o){o=o||{};const g=rbox(w,h,d,o.r==null?Math.min(w,h,d)*0.2
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),kx=Math.round(x*40)/40,ky=Math.round(y*40)/40,kz=Math.round(z*40)/40,t=lerp(1,tp,(y/h)+0.5);
     p.setXYZ(i,x*t+hs(kx,ky,kz)*am*w,y+hs(kz,kx,ky)*am*h*0.8,z*t+hs(ky,kz,kx)*am*d);}
   g.computeVertexNormals();g.computeBoundingSphere();return g;}
-function disposeObj(o){o.traverse(c=>{if(c.userData.keep)return;if(c.geometry&&!c.geometry.userData.keep)c.geometry.dispose();if(c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(!m.userData.keep)m.dispose();});});}
+// le forme caricate sulla scheda video: quelle che nessuno usa più da due piani si liberano (se tornano a servire si ricaricano da sole)
+const FORME=new Set();{const E=THREE.EventDispatcher.prototype,ae=E.addEventListener,re=E.removeEventListener;
+  E.addEventListener=function(t){if(t==='dispose'&&this.isBufferGeometry)FORME.add(this);return ae.apply(this,arguments);};
+  E.removeEventListener=function(t){if(t==='dispose'&&this.isBufferGeometry)FORME.delete(this);return re.apply(this,arguments);};}
+function formePulisci(){const vive=new Set(),via=[],dati=new Set();scene.traverse(o=>{if(o.geometry)vive.add(o.geometry);});
+  for(const g of FORME){if(!vive.has(g)&&!g.userData.keep){if((g.userData.assente=(g.userData.assente||0)+1)>1){via.push(g);continue;}}else if(g.userData.assente)g.userData.assente=0;for(const a in g.attributes)dati.add(g.attributes[a]);if(g.index)dati.add(g.index);}
+  for(const g of via){let c=g.index&&dati.has(g.index);for(const a in g.attributes)if(dati.has(g.attributes[a]))c=true;if(!c){g.userData.assente=0;g.dispose();}}}
+// un guscio usa i dati di una forma condivisa: si stacca da quelli e poi si libera, così gli altri non se ne accorgono
+function gusciVia(g){if(!g||!g.userData.guscio||g.userData.libero)return;g.userData.libero=true;g.attributes={};g.index=null;g.dispose();}
+// solo le forme fatte apposta per quell'oggetto: materiali e forme condivise restano
+function formeVia(o){if(!o)return;const L=new Set(),no=new Set();if(cellarWD)cellarWD.traverse(c=>{if(c.geometry)no.add(c.geometry);});o.traverse(c=>{const g=c.geometry;if(!g||c.userData.keep||c.userData.vera||c.userData.hull||g.userData.keep||no.has(g))return;if(/Geometry$/.test(g.type)&&g.type!=='BufferGeometry')L.add(g);});for(const g of L)g.dispose();}
+function disposeObj(o){o.traverse(c=>{if(c.geometry&&c.geometry.userData.guscio)gusciVia(c.geometry);if(c.userData.keep)return;if(c.geometry&&!c.geometry.userData.keep)c.geometry.dispose();if(c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(!m.userData.keep)m.dispose();});});}
 function bladeGeo(len,wid,tip){const s=new THREE.Shape();s.moveTo(-wid/2,0);s.lineTo(-wid/2,-len+tip);s.quadraticCurveTo(-wid*0.3,-len+tip*0.3,0,-len);s.quadraticCurveTo(wid*0.3,-len+tip*0.3,wid/2,-len+tip);s.lineTo(wid/2,0);s.lineTo(-wid/2,0);
   const g=new THREE.ExtrudeGeometry(s,{depth:0.03,bevelEnabled:true,bevelThickness:0.014,bevelSize:0.016,bevelSegments:3,curveSegments:10});g.translate(0,0,-0.015);g.rotateY(Math.PI/2);return g;}
 

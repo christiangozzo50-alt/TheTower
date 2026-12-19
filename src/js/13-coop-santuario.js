@@ -323,6 +323,9 @@ setInterval(()=>{if(!MP.live()||G.scene!=='tower')return;
   if(MP.host){if(MP.ready||[...MP.players.values()].some(R=>R.ready))mpTryAdvance();return;}
   const H=MP.players.get(0);
   if(H&&H.sc==='tower'&&H.fl>G.floor&&(MP.ready||P.dead||G.cleared)){mpGoNext(H.fl);return;}
+  // chi è rientrato dopo una caduta può trovarsi a un piano diverso: se la differenza dura, raggiunge chi ospita (prima restavano bloccati tutti e due)
+  const ora=performance.now();if(!H||H.sc!=='tower'||!H.fl||H.fl===G.floor||G.pvp||ora-(MP.rx||0)>900)MP.divT=0;
+  else{MP.divT=MP.divT||ora;if(ora-MP.divT>(H.fl>G.floor?2500:6000)){MP.divT=0;MP.goF=0;toast('Raggiungi il gruppo','Piano '+H.fl);mpGoNext(H.fl);return;}}
   if(MP.ready&&performance.now()-(MP.readyT||0)>3000){MP.readyT=performance.now();MP.send({t:'ready',pid:MP.myPid,f:G.floor});}},500);
 function mpRevive(){P.dead=false;P.hp=Math.max(1,Math.round(S.maxHp*0.5));P.dot=null;$('deathFx').classList.remove('on');G.deathSlow=0;G.overT=1.5;if(hero)hero.root.rotation.z=0;}
 function mpGoNext(f){if(MP.goF===f&&performance.now()-(MP.goT||0)<6000)return;MP.goF=f;MP.goT=performance.now();   // mai due volte per lo stesso piano

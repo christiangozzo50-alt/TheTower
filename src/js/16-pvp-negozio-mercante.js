@@ -372,7 +372,7 @@ const SHOP_X=-6.0;
 // il mercante del seminterrato è lo stesso che compare sui piani (con la sua bancarella)
 function merchantModel(){return travelMerchantModel();}
 function crateModel(id){const g=new THREE.Group(),T={viandante:[0x7a5434,0x3a3a44,0x8a8a96],eroe:[0x2e3f5c,0xa9b3c4,0x5fb0ff],leggenda:[0x2a1830,0xd9b45a,0xc27bff],mitica:[0x3a0c14,0xffd27a,0xff5470]}[id];
-  const body=toon(T[0]),band=toon(T[1],{metalness:0.4}),gem=toon(T[2],{emissive:T[2],emissiveIntensity:0.5});
+  const body=toon(T[0]),band=toon(T[1]),gem=toon(T[2],{emissive:T[2],emissiveIntensity:0.5});
   mesh(rbox(1.3,0.72,0.86,0.06),body,0,0.36,0,g);
   const lid=new THREE.Group();lid.position.set(0,0.72,-0.43);g.add(lid);   // perno sul retro: il coperchio si apre davvero
   const top=mesh(new THREE.CylinderGeometry(0.43,0.43,1.3,16,1,false,0,Math.PI),body,0,0,0.43,lid);top.rotation.z=Math.PI/2;

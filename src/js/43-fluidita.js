@@ -61,7 +61,9 @@ function floorBatch(){if(!FLU.on||!levelGroup.children.length)return;
   const parts={a:[...whole],p:(G.props||[]).map(p=>p.o),b:(G.barrels||[]).map(b=>b.g)};
   optMerge(levelGroup,parts);paintBatch(levelGroup,new Set([...whole,...parts.p]));
   for(const b of G.barrels||[])paintBatch(b.g,new Set());}
-const _sfFlu=startFloor;startFloor=function(f){const r=_sfFlu.apply(this,arguments);try{RBL.on=true;if(G.scene==='tower'&&!G.pvp&&!G.tutorial)floorBatch();}catch(e){console.warn('arredi non fusi',e);}finally{RBL.on=false;}return r;};
+const _sfFlu=startFloor;startFloor=function(f){const r=_sfFlu.apply(this,arguments);try{RBL.on=true;if(G.scene==='tower'&&!G.pvp&&!G.tutorial)floorBatch();}catch(e){console.warn('arredi non fusi',e);}finally{RBL.on=false;}try{formePulisci();}catch(e){console.warn('pulizia forme',e);}return r;};
+// nell'orda il piano non cambia mai: si pulisce a ogni ondata
+const _hwFlu=hordeNextWave;hordeNextWave=function(){const r=_hwFlu.apply(this,arguments);try{formePulisci();}catch(e){}return r;};
 
 /* ---------- la torre vera e propria (muri, scale, cancello): si fonde una volta sola ---------- */
 // finestre, fiaccole, travi e soffitto stanno in un gruppo a parte: nel santuario si tolgono tutti insieme

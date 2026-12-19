@@ -279,7 +279,7 @@ function specFloor(f){
   G.floor=f;G.pvp=false;G.tutorial=false;specFxClear();clearActors();SPEC.doorFl=0;SPEC.endT=0;SPEC.emap=new Map();SPEC.dead=new Set();SPEC.dfl=f;G.boss=null;G.bi=null;
   try{buildLevel(f);}catch(e){console.warn('spettatore piano',e);}
   try{towerMood(f);}catch(e){}
-  if(safeG){scene.remove(safeG);safeG=null;}G.safe=isSafeFloor(f);if(G.safe){try{buildSafeRoom();}catch(e){}}
+  if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);if(G.safe){try{buildSafeRoom();}catch(e){}}
   G.queue=[];G.spawnT=1e9;G.cleared=G.safe;G.gateY=0;G.gateOpen=false;G.gateMsg=true;bars.position.y=0;lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;
   MUS.mood=G.safe?'safe':'tower';SPEC.built=true;G.snapCam=true;if(SPEC.R)SPEC.R.seen=false;
   if(hero)hero.root.visible=false;$('bossVig').classList.remove('on');
@@ -331,7 +331,7 @@ function specExit(t,s){if(!SPEC.on)return;specRelayStop();clearTimeout(SPEC.rlT)
   const c=SPEC.conn,p=SPEC.peer;SPEC.conn=null;SPEC.peer=null;try{c&&c.close();}catch(e){}try{p&&p.destroy();}catch(e){}
   specFxClear();SPEC.tipId=null;if($('spTip'))$('spTip').hidden=true;if(SPEC.R){mpRemoveHero(SPEC.R);SPEC.R=null;}if(SPEC.mates){for(const R of SPEC.mates.values())mpRemoveHero(R);SPEC.mates.clear();}if(specBar)specBar.hidden=true;if($('specPerks'))$('specPerks').hidden=true;if(t)toast(t,s||'');
   clearInput();G.state='menu';
-  fadeThen(()=>{SPEC.built=false;if(safeG){scene.remove(safeG);safeG=null;}G.safe=false;G.boss=null;G.floor=SPEC.prevFl;if(hero)hero.root.visible=true;enterCellar();SPEC.out=false;G.fadeTarget=0;});}
+  fadeThen(()=>{SPEC.built=false;if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=false;G.boss=null;G.floor=SPEC.prevFl;if(hero)hero.root.visible=true;enterCellar();SPEC.out=false;G.fadeTarget=0;});}
 // ogni fotogramma: la telecamera segue l'amico, i nemici si muovono, l'eroe dell'amico si anima
 const _uhvSp=updHeroVisual;
 updHeroVisual=function(dt){if(!SPEC.on)return _uhvSp(dt);specFlush();

@@ -326,7 +326,7 @@ function xrayTick(rdt){if(!XR.on)return;XR.t+=rdt;const T=XR.t,g=XR.g,W=150,H=21
   XR.el.style.opacity=String(T<0.12?T/0.12:T>0.95?Math.max(0,(1.15-T)/0.2):1);}
 function spawnCage(f){const cid=cageClassAt(f),c=cid&&CLASSES.find(c=>c.id===cid);if(!c||UNL.u[c.id])return;
   const x=-HALF+7,g=new THREE.Group();g.position.set(x,0,-0.6);levelGroup.add(g);
-  const iron=toon(0x3a3a44,{metalness:0.6}),rust=toon(0x6b4a2e);
+  const iron=toon(0x3a3a44),rust=toon(0x6b4a2e);
   geoO(new THREE.CylinderGeometry(1.05,1.15,0.2,20),iron,0,0.1,0,g,1.05);geoO(new THREE.CylinderGeometry(1.05,0.95,0.2,20),iron,0,2.75,0,g,1.05);
   const bars=[];for(let i=0;i<12;i++){const a=i/12*TAU,b=mesh(new THREE.CylinderGeometry(0.045,0.045,2.6,6),iron,Math.cos(a)*0.98,1.42,Math.sin(a)*0.98,g);bars.push(b);}
   for(let k=0;k<5;k++){const l=mesh(new THREE.TorusGeometry(0.1,0.03,6,10),rust,0,2.95+k*0.18,0,g);l.rotation.y=k%2?Math.PI/2:0;}
@@ -411,7 +411,7 @@ function fxSigil(x,y,z,col,r,dur){const g=new THREE.Group();g.position.set(x,y+0
   for(const o of [0,Math.PI]){const pts=[0,1,2,3].map(i=>{const a=o+i*TAU/3+Math.PI/2;return new THREE.Vector3(Math.cos(a)*0.9,Math.sin(a)*0.9,0);});g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lm));}
   for(let i=0;i<10;i++){const a=i/10*TAU,s=new THREE.Mesh(new THREE.PlaneGeometry(0.09,0.09),mt);s.position.set(Math.cos(a)*0.79,Math.sin(a)*0.79,0);s.rotation.z=a;g.add(s);}
   return fxAdd(g,dur,(g,k)=>{g.scale.setScalar(r*(0.35+0.65*easeOutBack(Math.min(1,k*2.5))));g.rotation.z+=0.06;const o=k>0.65?1-(k-0.65)/0.35:1;mt.opacity=o;lm.opacity=o;
-    if(k>=1){mt.dispose();lm.dispose();}});}
+    if(k>=1){mt.dispose();lm.dispose();for(const c of g.children)c.geometry.dispose();}});}
 function fxRays(x,y,z,col,n,len,dur){const g=new THREE.Group();g.position.set(x,y,z);const mt=fxM(col),geo=new THREE.PlaneGeometry(0.14,1);geo.translate(0,0.5,0);
   for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,mt);m.rotation.z=i/n*TAU+rand(-.1,.1);m.userData.l=len*rand(0.6,1.2);g.add(m);}
   return fxAdd(g,dur,(g,k)=>{for(const m of g.children)m.scale.set(1-k*0.6,m.userData.l*easeOutQuart(Math.min(1,k*2)),1);mt.opacity=(1-k);g.rotation.z+=0.01;if(k>=1){mt.dispose();geo.dispose();}});}

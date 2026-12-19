@@ -100,7 +100,7 @@ const SA_FA={
     for(const [x,z] of [[-19,-2.0],[-14.9,-1.8],[9.1,-1.5],[17.4,-2.2]]){mesh(new THREE.CylinderGeometry(.04,.05,1.9,6),toon(0x4a3222),x,.95,z,g);arr(g,'arredo.lanterna',{p:[x,1.95,z],k:1.25,col:{gemma:0xffc46a}});}
     arr(g,'rifugio.cuscino',{p:[SA_GATTO+.05,.02,-.40],k:[1.0,.7,.72],col:{stoffa:0x3f6ea8}});saGatto(g,SA_GATTO+.03,.18,-.40,{stoffa3:0x2e2c38,cuoio2:0x1c1a24,lana:0xf0ece4});}};
 /* ---------- entrare e uscire ---------- */
-function saVia(){for(const o of SA.via)o.visible=true;SA.via=[];if(SA.g){if(SA.g.parent)SA.g.parent.remove(SA.g);for(const o of SA.propri||[])disposeObj(o);SA.g=null;}SA.gatto=null;SA.lucine=[];SA.anim=[];G.sit=null;G.pet=null;if(SA.tema){SA.tema='';G.zoneBuilt=-1;}}
+function saVia(){for(const o of SA.via)o.visible=true;SA.via=[];if(SA.g){if(SA.g.parent)SA.g.parent.remove(SA.g);formeVia(SA.g);SA.g=null;}SA.gatto=null;SA.lucine=[];SA.anim=[];G.sit=null;G.pet=null;if(SA.tema){SA.tema='';G.zoneBuilt=-1;}}
 const _blSa=buildLevel;buildLevel=function(f){saVia();const r=_blSa.apply(this,arguments);if(isSafeFloor(f)&&!G.pvp){while(levelGroup.children.length)disposeObj(levelGroup.children.pop());decClear();G.props=[];G.barrels=[];G.solids=[];}return r;};
 const _ssSa=showScene;showScene=function(s){if(s!=='tower')saVia();return _ssSa.apply(this,arguments);};
 const saPrepara=()=>{cvCarica('arredo');for(const f of santOra().file.concat(santOra().id==='campo'?['giardino']:[]))cvCarica(f);};

@@ -21,6 +21,6 @@ function prPiano(){if(PRONTI.boss){disposeObj(PRONTI.boss.p.root);PRONTI.boss=nu
   const metti=p=>{if(!p||!p.root)return;p.root.position.set(0,0,0);g.add(p.root);};
   for(const t of new Set(G.queue||[])){if(t==='boss'||!BUILD[t])continue;try{const p=enemyParts(t);metti(p);fatti.push([t,p]);}catch(e){}}
   if(isBossFloor(G.floor)&&(G.queue||[]).includes('boss'))try{const d=bossFor(G.floor),k=JSON.stringify(d),p=_bpPr(d);metti(p);PRONTI.boss={k,p};}catch(e){}
-  scene.add(g);try{renderer.shadowMap.needsUpdate=true;pixRender();}finally{scene.remove(g);for(const [t,p] of fatti){g.remove(p.root);if(OPT.tpl.get(t)===null){const l=FPOOL.m.get(t)||[];l.push(p);FPOOL.m.set(t,l);}else disposeObj(p.root);}if(PRONTI.boss)g.remove(PRONTI.boss.p.root);prTieni();}}
+  scene.add(g);lfxConta();try{renderer.shadowMap.needsUpdate=true;pixRender();}finally{scene.remove(g);for(const [t,p] of fatti){g.remove(p.root);if(OPT.tpl.get(t)===null){const l=FPOOL.m.get(t)||[];l.push(p);FPOOL.m.set(t,l);}else disposeObj(p.root);}if(PRONTI.boss)g.remove(PRONTI.boss.p.root);prTieni();}}
 {const _sfPr=startFloor;startFloor=function(f){const r=_sfPr.apply(this,arguments);try{prPiano();}catch(e){console.warn('preparazione',e);}return r;};
   const _prPr=pixRender;let n=0;pixRender=function(){_prPr();if(++n%30===0)prTieni();};}
