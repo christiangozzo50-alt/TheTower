@@ -52,7 +52,7 @@ let nearChest=null;
 function chestArrowTick(){const el=$('chestArrow');if(!el)return;let c=null,bd=1e9;
   if(G.state==='play'&&G.scene==='tower'&&G.cleared&&!P.dead)for(const k of G.chests){if(k.open||k.fx||k.dy>0||k.dvy)continue;const d=Math.abs(k.x-P.x);if(d<bd){bd=d;c=k;}}
   if(!c||c===nearChest){if(!el.hidden)el.hidden=true;return;}
-  const [sx,sy]=toScreen(c.x,c.y+(c.boss?2.5:2),-0.5),m=46,W=innerWidth,H=schermoH(),off=sx<m||sx>W-m,cls=off?(sx<m?'l':'r'):'';
+  const [sx,sy]=toScreen(c.x,c.y+(c.boss?2.5:2),-0.5),m=46,W=innerWidth,H=innerHeight,off=sx<m||sx>W-m,cls=off?(sx<m?'l':'r'):'';
   if(el.hidden)el.hidden=false;if(el.className!==cls)el.className=cls;
   el.style.transform=`translate(${clamp(sx,m,W-m)}px,${off?clamp(sy,H*0.25,H*0.72):clamp(sy,70,H-30)}px) translate(-50%,-100%)`;}
 function updChests(dt){

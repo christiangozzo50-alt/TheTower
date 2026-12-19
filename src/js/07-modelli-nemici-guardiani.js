@@ -802,7 +802,7 @@ function fxSlash(x,y,z,col,r,ry,rz,dur){const m=new THREE.Mesh(fxArcGeo,fxM(col)
 const nums=[];for(let i=0;i<32;i++){const el=document.createElement('div');el.className='dmg';$('fx').appendChild(el);nums.push({el,life:0,x:0,y:0});}
 let numIdx=0;const vtmp=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),vA=new THREE.Vector3(),vB=new THREE.Vector3();
 function popNum(x,y,text,cls){const n=nums[numIdx];numIdx=(numIdx+1)%nums.length;n.el.textContent=text;n.el.className='dmg '+(cls||'');n.life=0.8;n.x=x+rand(-0.3,0.3);n.y=y;}
-function toScreen(x,y,z){vtmp.set(x,y,z||0).project(camera);return [(vtmp.x+1)/2*innerWidth,(1-vtmp.y)/2*schermoH()];}
+function toScreen(x,y,z){vtmp.set(x,y,z||0).project(camera);return [(vtmp.x+1)/2*innerWidth,(1-vtmp.y)/2*innerHeight];}
 function updNums(dt){for(const n of nums){if(n.life<=0)continue;n.life-=dt;n.y+=dt*1.8;const [sx,sy]=toScreen(n.x,n.y,0);
   const sc=n.life>0.65?1+(n.life-0.65)*3:1;n.el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-50%) scale(${sc})`;n.el.style.opacity=n.life<=0?0:Math.min(1,n.life*3);}}
 const shake=v=>{camShake.v=Math.max(camShake.v,v);if(v>=0.18)padRumble(v);};

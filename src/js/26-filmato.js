@@ -282,7 +282,7 @@ function fmCamApply(C,s,rdt){   // s={p,l,fov,roll,k,hh,cut}
   // schermo più stretto di 16:9: si allarga l'angolo in verticale così l'inquadratura resta la stessa, dentro bande nere più alte
   const fit=Math.max(1,(16/9)/camera.aspect),fv=fit>1.02?Math.min(150,2*Math.atan(Math.tan(C.fovV*Math.PI/360)*fit)*180/Math.PI):C.fovV;
   if(Math.abs(camera.fov-fv)>0.01){camera.fov=fv;camera.updateProjectionMatrix();}
-  const bar=fit>1.02?Math.round((schermoH()-innerWidth*9/16)/2):0;if(bar!==C.bar){C.bar=bar;$('cine').style.setProperty('--fmbar',bar+'px');}}
+  const bar=fit>1.02?Math.round((innerHeight-innerWidth*9/16)/2):0;if(bar!==C.bar){C.bar=bar;$('cine').style.setProperty('--fmbar',bar+'px');}}
 
 /* =========================================================
    LE TRE REGIE — ognuna: setup(C), cam(C,t), eventi a tempo, tChoice
@@ -595,7 +595,7 @@ function fmDemoMenu(){let el=$('fmDemo');
     document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('.fd-btn');if(!b)return;audioInit();sfx('ui');el.hidden=true;fadeThen(()=>{startCine(true,{demo:true,v:b.dataset.v});G.fadeTarget=0;});});}
   document.body.classList.add('fm-demo');fmDemoRes();G.state='menu';G.fade=1;G.fadeTarget=1;el.hidden=false;const op=$('opener');op.hidden=true;['installGate','nameGate','newsBox','account','rotate'].forEach(id=>{const x=$(id);if(x)x.hidden=true;});}
-function fmDemoRes(){if(!document.body.classList.contains('fm-demo'))return;const h=schermoH(),band=Math.min(h,innerWidth*9/16),q=clamp(band/300,1.5,4)/clamp(h/300,1.5,4);
+function fmDemoRes(){if(!document.body.classList.contains('fm-demo'))return;const h=innerHeight,band=Math.min(h,innerWidth*9/16),q=clamp(band/300,1.5,4)/clamp(h/300,1.5,4);
   if(Math.abs((window.__qRes||1)-q)>0.01){window.__qRes=q;resize();}}
 addEventListener('resize',fmDemoRes);
 if(window.__FM_DEMO||/anteprima-intro/.test(location.hash))setTimeout(fmDemoMenu,60);

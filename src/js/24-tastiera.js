@@ -8,7 +8,7 @@
 const isTextEl=el=>!!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit)$/.test(el.type)));
 addEventListener('touchend',e=>{const t=e.target;if(isTextEl(t)&&document.activeElement!==t){try{t.focus({preventScroll:true});}catch(_){t.focus();}}},{passive:true,capture:true});
 const KB={on:false};
-function kbFit(){const vv=window.visualViewport,f=document.activeElement,on=isTextEl(f)&&!!vv&&vv.height<schermoH()-80;
+function kbFit(){const vv=window.visualViewport,f=document.activeElement,on=isTextEl(f)&&!!vv&&vv.height<innerHeight-80;
   const ov=[...document.querySelectorAll('#account,#nameGate,#friends,#coop')].filter(o=>!o.hidden);
   document.body.classList.toggle('kb-open',on);
   for(const o of ov){if(on){o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto';}else{o.style.top='';o.style.height='';o.style.bottom='';}}
