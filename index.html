@@ -11732,7 +11732,7 @@ startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=nul
     const plan=MP.live()?withSeed(MP.seed*577+f*1543,()=>planHazards(f)):planHazards(f);
     plan.forEach(([k,x,rw],i)=>{const h=k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):buildWallHz(x,rw);h.i=i;G.haz.push(h);});
     const has=k=>G.haz.some(h=>h.k===k);
-    if(has('barile'))ntip('barile2','Barili esplosivi','Colpisci un barile rosso: dopo un secondo salta in aria e travolge i nemici nel cerchio. A te non fa niente: attirali lì vicino!');
+    if(has('barile'))ntip('barile3','Barili esplosivi','Colpisci un barile rosso e allontanati: dopo un secondo salta in aria e travolge chi è nel cerchio. Anche te!');
     if(has('lampadario'))ntip('lampadario','Lampadari','Salta e colpisci il lampadario: cade e schiaccia i nemici che ci sono sotto.');
     if(has('spuntoni'))ntip('spuntoni','Spuntoni','Ogni tanto gli spuntoni escono dal pavimento: feriscono i nemici sopra, ma anche te. Scaraventaci sopra i nemici!');
     if(has('muro'))ntip('segreto','Muro crepato','Vedi un muro crepato sullo sfondo? Colpiscilo più volte (un colpo forte lo rompe prima): dietro c\'è una stanza segreta con un premio.');
@@ -11754,9 +11754,11 @@ function hzTrigger(h,a,by,remote){if(h.state>=2&&h.k!=='muro')return;
   else if(h.k==='lampadario'&&h.state===0){h.state=1;h.vy=0;h.by=by;sfx('slam');burst(h.x,CEIL-0.5,0x8a8279,10,3,1,0.2);}
   else if(h.k==='muro'&&h.state===0){if(a==='rompi')wallBreak(h,by);else{h.hp--;h.slab.position.x=rand(-0.06,0.06);burst(h.x,1.4,0x8a8279,10,4,1,0.3,-2.8);sfx('hit');if(h.hp<=0)wallBreak(h,by);}}
   if(!remote)hzSend(h.i,a);}
-const BAR_R=5;      // raggio dell'esplosione in metri: solo i nemici, il giocatore non si fa male
+const BAR_R=5;      // raggio dell'esplosione in metri, uguale per nemici e giocatore (il compagno liberato non si fa niente)
 function barrelBoom(h){h.state=2;levelGroup.remove(h.g);const x=h.x,y=0.8;scScoppio(h);
   hzDamage(x,y,BAR_R,e=>hzHit(e,e.type==='boss'?weaponDamage()*3:Math.max(weaponDamage()*3,e.maxHp*0.3),e.x>=x?1:-1,{kb:12,ky:10,effect:'fuoco'}),h.by);
+  // a te toglie dal 20% della vita al centro al 5% sul bordo, prima dell'armatura
+  const dg=Math.abs(P.x-x);if(!P.dead&&dg<BAR_R&&P.y<3)hurtPlayer(Math.round(S.maxHp*(.20-.15*dg/BAR_R)),x);
   for(const o of G.haz)if(o!==h&&o.k==='barile'&&o.state===0&&Math.abs(o.x-x)<BAR_R+.2)setTimeout(()=>hzTrigger(o,null,h.by,true),180);}   // reazione a catena (ognuno la calcola da sé)
 function chandCrash(h){h.state=2;const x=h.x;shake(0.5);sfx('slam');sfx('boom');burst(x,0.4,0x8a8279,30,9,3,0.5);burst(x,0.6,0xffc35a,14,6,2,0.3);
   h.g.position.y=0.15;h.g.rotation.z=0.12;h.t=4;
@@ -11820,7 +11822,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Sala dei trofei</b>: missioni al tabellone, mostri del bestiario dal vivo sulla pedana e podio con i primi tre in classifica.</li>
 <li><b>Officina</b>: le impostazioni sono sul banco da lavoro, ognuna col suo attrezzo.</li>
 <li><b>Prima di salire</b>: se nell'armadio hai di meglio, il gioco te lo dice e ti ci porta.</li>
-<li><b>Barili esplosivi</b>: scoppio tutto nuovo, più largo, e a te non fa più male. Attira i nemici nel cerchio!</li>
+<li><b>Barili esplosivi</b>: scoppio tutto nuovo e più largo. Attira i nemici nel cerchio, ma esci in tempo: fa male anche a te!</li>
 <li><b>Movimenti più fluidi</b>: il corpo accompagna ogni passo, le armi si portano secondo il peso, quelle pesanti sono un po' più lente ma colpiscono più forte.</li>
 <li><b>Musica d'orchestra</b>: calma tra le ondate, tamburi e ottoni in lotta, sempre più epica salendo.</li>
 <li><b>Eroi, nemici e guardiani rifatti</b>: corpi scolpiti, scheletri di ossa vere, metallo che riflette.</li>
