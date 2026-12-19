@@ -233,15 +233,19 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-18';
+const NEWS_V='2026-12-19';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
+<li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
+<li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
+<li><b>Sala dei trofei</b>: missioni al tabellone, mostri del bestiario dal vivo sulla pedana e podio con i primi tre in classifica.</li>
+<li><b>Officina</b>: le impostazioni sono sul banco da lavoro, ognuna col suo attrezzo.</li>
+<li><b>Movimenti più fluidi</b>: il corpo accompagna ogni passo, le armi si portano secondo il peso, quelle pesanti sono un po' più lente ma colpiscono più forte.</li>
 <li><b>Musica d'orchestra</b>: calma tra le ondate, tamburi e ottoni in lotta, sempre più epica salendo.</li>
 <li><b>Eroi, nemici e guardiani rifatti</b>: corpi scolpiti, scheletri di ossa vere, metallo che riflette.</li>
-<li><b>Movimenti nuovi</b>: più peso nei colpi, piedi ben piantati a terra, armi lunghe a due mani, cadute più vere.</li>
 <li><b>Armeria e altare degli eroi</b>: armadio e piedistallo hanno una sala tutta loro. Tocchi un pezzo e lo vedi già addosso, trascini per girare l'eroe.</li>
 <li><b>Potenzia gli oggetti</b>: dall'armadio, con i rubini, fino a +10. Più l'oggetto è raro, più costa.</li>
 <li><b>La bottega del mercante</b>: ora ci entri davvero. Quello che tocchi compare al centro, grande, prima di comprarlo, e le casse si aprono lì davanti a te.</li>
-<li><b>Mercante, fabbro e seminterrato rifatti</b>: personaggi, forgia, incudine, armadio e casse scolpiti da capo.</li>
 <li><b>Tutorial nuovo</b>: una cosa alla volta, con il tasto giusto che si illumina e una freccia che ti porta dove serve.</li>
 <li><b>Stanze e seminterrato più lunghi</b>: più spazio per correre e schivare, e nuove disposizioni delle piattaforme.</li>
 <li><b>Nuovo orso del druido</b>: pelliccia, artigli e un galoppo vero.</li>

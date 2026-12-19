@@ -34,9 +34,9 @@ function updCamera(dt){
   else if(G.state==='bossintro'&&G.bi&&!G.bi.back){dPos.copy(G.bi.cp);dLook.copy(G.bi.cl);}
   else if(SALA.on){const A=salaCam();dPos.copy(A.p);dLook.copy(A.l);}   // armadio e piedistallo: sale del file 58
   else{
-    const tower=G.scene==='tower',climb=G.state==='climb',dist=(tower?(climb?19:24):17)*(isTouch?(tower?0.66:0.8):1)*(100/(SETTINGS.zoom||100)),halfH=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfW=halfH*camera.aspect;
+    const tower=G.scene==='tower',climb=G.state==='climb',intimo=tower&&!climb&&SA.g&&G.safe,dist=(tower?(climb?19:intimo?18.5:24):17)*(isTouch?(tower?(intimo?.76:0.66):0.8):1)*(100/(SETTINGS.zoom||100)),halfH=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfW=halfH*camera.aspect;
     const half=tower?HALF+0.8:CH+0.6,maxX=Math.max(0,half-halfW),focusX=G.state==='intro'||G.state==='waking'?-9:P.x;
-    const cx=clamp(focusX+(G.lookX||0),-maxX,maxX),cy=touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
+    const cx=clamp(focusX+(G.lookX||0),-maxX,maxX),cy=intimo?4.0+Math.max(0,P.y-1)*.5:touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(intimo?.75:touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
     dPos.set(cx,cy,dist);dLook.set(cx,cy-look,0);
     if(G.camFocus&&G.camFocus.t>0&&G.state==='play'){G.camFocus.t-=dt;dPos.set(G.camFocus.x+1.2,2.7,dist*0.4);dLook.set(G.camFocus.x,1.3,-0.6);}
     if(G.killcam){const k=G.killcam,z=k.xray?0.32:0.55;dPos.set(lerp(cx,k.x,k.xray?0.95:0.7),k.y+(k.xray?0.5:0.9),dist*z);dLook.set(lerp(cx,k.x,k.xray?1:0.85),k.y,0);}

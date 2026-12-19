@@ -101,4 +101,4 @@ const _ucBo=updCamera;updCamera=function(dt){_ucBo(dt);if(SALA.on!=='bottega')re
   const nm=$('boNome');if(!nm.hidden&&CV.on){boV.set(P.x,P.y+2.45,0).project(camera);nm.style.left=((boV.x+1)/2*innerWidth)+'px';nm.style.top=((1-boV.y)/2*innerHeight)+'px';}};
 if(EV.on)setTimeout(()=>{cvCarica('merce');cvCarica('arredo');evCarica('n_mercante');},3200);
 // mentre guardi la merce il tuo eroe è nascosto: le sue scintille (ghiaccio, fuoco, aure) non devono passare davanti agli oggetti
-{const _uhBo=updHeroVisual,_buBo=burst;let muto=false;updHeroVisual=function(){muto=SALA.on==='bottega'&&!CV.on;try{return _uhBo.apply(this,arguments);}finally{muto=false;}};burst=function(){if(!muto)return _buBo.apply(this,arguments);};}
+{const _uhBo=updHeroVisual,_buBo=burst;let muto=false;updHeroVisual=function(){muto=SALA.on==='bottega'&&!CV.on||!!SALA.senzaEroe;try{return _uhBo.apply(this,arguments);}finally{muto=false;}};burst=function(){if(!muto)return _buBo.apply(this,arguments);};}

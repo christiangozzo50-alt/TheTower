@@ -55,3 +55,5 @@ Gli script di Blender esportano `<nome>-3.json`; `strumenti/comprimi-modelli.mjs
 
 `versione.txt` lo scrive `build.py`: il gioco aperto lo controlla ogni minuto per sapere se c'è un aggiornamento. Va sempre pubblicato insieme a `index.html`.
 Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).
+
+Stanze e santuario: gli arredi si modellano in `modelli/oggetti/ambienti.py` e si cuociono con `cuoci_ambienti.py` (file `eroi/c_sale`, `c_rifugio`, `c_giardino`, `c_taverna`, `c_campo`). Il codice sta in `76-fucina.js`, `77-officina.js`, `78-trofei.js`, `79-santuario.js`. Per aggiungere un'ambientazione basta una voce in `SANT`, la sua funzione in `SA_FA` e il plastico in `SA_PLA`. La musica del santuario nasce da `modelli/musica/santuario.py`.

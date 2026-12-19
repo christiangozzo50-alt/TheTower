@@ -403,18 +403,7 @@ let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}
 function closeForge(){fgArm=null;$('forge').hidden=true;if(G.state==='forge'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 const isEquipped=id=>Object.values(INV.eq).some(e=>Object.values(e).includes(id));
-function renderForge(){$('fgFrag').textContent=FRAG.n;renderBulk();
-  const list=INV.items.slice().sort((a,b)=>(b.w||b.g).rarity-(a.w||a.g).rarity);
-  $('fgList').innerHTML=list.length?list.map(it=>{const o=it.w||it.g,R=RARITY[o.rarity],eq=isEquipped(it.id);
-    return `<button class="fg-it${fgSel===it.id?' sel':''}" data-id="${it.id}" style="--rc:${R.css}"><b>${esc(o.name)}</b><small>${R.name}${eq?' · indossato':''}${o.set?' · set':''}</small></button>`;}).join(''):'<p class="note">L\'armadio è vuoto.</p>';
-  const it=fgSel&&INV.items.find(i=>i.id===fgSel),box=$('fgDetail');
-  if(!it){box.innerHTML='<p class="note">Scegli un oggetto: puoi smontarlo per avere frammenti o spenderli per alzarne la rarità.</p>';return;}
-  const o=it.w||it.g,R=RARITY[o.rarity],eq=isEquipped(it.id),up=o.rarity<MAX_R?UPC[o.rarity]:null,needF=up?RARITY_FROM[o.rarity+1]:0,locked=!!up&&forgeBest()<needF;
-  box.innerHTML=`<b class="n" style="color:${R.css}">${esc(o.name)}</b><span>${R.name}</span>
-    <div class="row"><button class="ghost" id="fgDis" ${eq?'disabled':''}>Smonta · +${DISM[o.rarity]} frammenti</button>
-    ${up?`<button class="big" id="fgUp" ${FRAG.n<up||locked?'disabled':''}>${locked?`${RARITY[o.rarity+1].name}: arriva al piano ${needF}`:`Migliora a ${RARITY[o.rarity+1].name} · ${up} frammenti`}</button>`:'<span class="note">Rarità massima</span>'}</div>${eq?'<p class="note">Togli l\'oggetto dall\'armadio per smontarlo.</p>':''}`;
-  const d=$('fgDis');if(d)d.onclick=()=>{FRAG.n+=DISM[o.rarity];saveFrag();INV.items=INV.items.filter(i=>i.id!==it.id);saveInv();fgSel=null;sfx('slam');burst(FORGE_X,1,0xff7a2e,20,5,2);renderForge();};
-  const u=$('fgUp');if(u)u.onclick=()=>{if(FRAG.n<up||locked)return;FRAG.n-=up;saveFrag();upgradeItem(o);saveInv();sfx('lvl');burst(FORGE_X,1.2,RARITY[o.rarity].hex,40,6,3);shake(0.2);renderForge();if(eq){applyLoadout();}};}
+function renderForge(){}   // si disegna in 76-fucina.js
 
 // smontare tutti insieme gli oggetti di una rarità: si conferma con una seconda pressione; indossati e pezzi di set restano
 let fgArm=null;
@@ -423,21 +412,12 @@ const bulkEq=r=>INV.items.filter(it=>{const o=it.w||it.g;return o.rarity===r&&is
 function bulkDo(r,withEq){fgArm=null;const list=bulkOf(r).concat(withEq?bulkEq(r):[]);if(!list.length){renderForge();return;}const ids=new Set(list.map(i=>i.id)),gain=list.length*DISM[r];FRAG.n+=gain;saveFrag();INV.items=INV.items.filter(i=>!ids.has(i.id));
   if(withEq)for(const k in INV.eq)for(const q in INV.eq[k])if(ids.has(INV.eq[k][q]))delete INV.eq[k][q];saveInv();if(ids.has(fgSel))fgSel=null;
   sfx('slam');burst(FORGE_X,1,RARITY[r].hex,26+Math.min(30,list.length*2),6,3);shake(0.18);toast(`Smontati ${list.length} oggetti`,`+${gain} frammenti`);renderForge();if(withEq)applyLoadout();}
-function renderBulk(){const box=$('fgBulk');if(!box)return;let html='';
-  for(let r=0;r<RARITY.length;r++){const n=bulkOf(r).length,ne=bulkEq(r).length;if(!n&&!ne)continue;const R=RARITY[r],gain=n*DISM[r];html+=`<button class="fg-b${fgArm===r?' arm':''}" data-r="${r}" style="--rc:${R.css}"><b>${fgArm===r?'Confermi?':R.name+' × '+(n+ne)}</b><small>${fgArm===r?'Smonti '+n+' oggetti':'Smonta tutti'} · +${gain}${ne?' · '+ne+' indossati':''}</small></button>`;}
-  box.innerHTML=html?`<p class="note">Smonta per rarità (ogni oggetto vale ${DISM.map((v,i)=>v+' se '+RARITY[i].name.toLowerCase()).join(', ')}). Se ne hai di indossati ti chiede cosa farne. I pezzi di set non vengono toccati.</p><div class="fg-brow">${html}</div>`:'';}
-$('fgBulk').addEventListener('click',e=>{const b=e.target.closest('.fg-b');if(!b)return;const r=+b.dataset.r;
-  if(fgArm!==r){fgArm=r;sfx('ui');renderBulk();return;}
-  const eq=bulkEq(r);if(!eq.length){bulkDo(r,false);return;}
-  const st=G.state,R=RARITY[r],gn=eq.length*DISM[r];G.state='ask';askOpen({ey:'Smontaggio',t:eq.length===1?'Hai un oggetto indossato':`Hai ${eq.length} oggetti indossati`,d:`${eq.length===1?'È':'Sono'} di rarità ${R.name}. Vuoi smontare anche ${eq.length===1?'quello':'quelli'} (+${gn} frammenti) o ${eq.length===1?'conservarlo':'conservarli'}?`,yes:eq.length===1?'Smonta anche quello':'Smonta anche quelli',no:eq.length===1?'Conservalo':'Conservali',
-    onYes(){G.state=st;bulkDo(r,true);},onNo(){G.state=st;bulkDo(r,false);}});});
 function upgradeItem(o){const r0=o.rarity,r1=r0+1,k=RARITY[r1].mul/RARITY[r0].mul;o.rarity=r1;
   if(o.slot){for(const key in o)if(typeof o[key]==='number'&&key!=='rarity')o[key]=key==='hp'?Math.round(o[key]*k):+(o[key]*k).toFixed(3);const nm=GEAR[o.slot].names[r1];o.name=nm+(o.set?' '+SETS[o.set].n:'');}
   else{if(typeof o.dmg==='number')o.dmg=Math.round(o.dmg*k);
     // migliorata al fabbro deve avere quello che ha un'arma trovata della stessa rarità: potere (da Rara), portata +15% (da Leggendaria); il Vampiro resta solo alle Mitiche
     if(r1>=4)o.bonusReach=true;if(o.effect==='vampiro'&&r1!==5)o.effect=null;
     if(r1>=2&&!o.effect)o.effect=pick(r1===5?['fuoco','gelo','fulmine','vampiro']:r1>=3?['fuoco','gelo','fulmine']:['fuoco','gelo']);const m=WMODELS[o.type]&&WMODELS[o.type][o.v||0];if(m&&m.n)o.name=`${m.n} ${pick(RSUF[r1])}`;}}
-$('fgList').addEventListener('click',e=>{const b=e.target.closest('.fg-it');if(!b)return;fgSel=b.dataset.id;sfx('ui');renderForge();});
 $('fgClose').onclick=()=>{sfx('ui');closeForge();};
 
 /* ---------- bacheca: trofei, skin, bestiario, classifica ---------- */

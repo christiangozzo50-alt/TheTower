@@ -480,7 +480,7 @@ setInterval(()=>{const want=G.scene==='cellar'&&!G.tutorial&&typeof fbOn==='func
   if(want&&!(HUB.want&&HUB.floor===0))hubJoin(0);else if(!want&&HUB.want&&HUB.floor===0)hubLeave();},2000);
 
 /* ---------- letto del santuario ---------- */
-const BED_X=-2.6;
+const BED_X=-6.4;
 function buildRestBed(){
   const g=new THREE.Group();g.position.set(BED_X,0,-1.7);safeG.add(g);
   const wd=toon(0x5a3a22),wdL=toon(0x7a5434),sheet=toon(0xe8dcc0),blk=toon(0x8a2a34),blk2=toon(0x6a1e28),gold=toon(0xd9b45a,{emissive:0x5a3a00,emissiveIntensity:0.3});

@@ -7,6 +7,7 @@
    Le luci sono quelle che la stanza aveva già, solo spostate: così la scheda grafica non deve ricompilare niente e non ci sono scatti.
    Trascinando sull'eroe lo si gira.
    ========================================================= */
+const SALA_ST=new Set(['select','wardrobe','shop','ask','forge','board','menu']);   // gli stati in cui una sala può restare aperta
 const SALA={on:null,set:{},via:[],luci:[],c:new THREE.Color(0xffb347),cT:new THREE.Color(0xffb347),t:0,rot:0,vr:0,giu:null,tocco:0,lampo:0,gesto:null,parte:null,sal:null};
 const SL_MAT=()=>SALA.m||(SALA.m={pietra:mat(0x3b3944,{roughness:.9}),scura:mat(0x1d1c25,{roughness:.95}),chiara:mat(0x5d5a66,{roughness:.85}),lama:mat(0x4c4a56,{roughness:.6}),oro:toon(0xd9a441,{emissive:0x5a3a08,emissiveIntensity:.35}),ferro:toon(0x4c5262),
   luce:new THREE.MeshBasicMaterial({color:0xffb347}),alone:new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})});
@@ -126,7 +127,7 @@ function salaCam(){const arm=SALA.on==='armeria',S=SALA.set[SALA.on].g.position,
 
 /* ---------- ogni fotogramma ---------- */
 const _ucSala=updCamera;
-updCamera=function(dt){if(SALA.on&&G.state!=='select'&&G.state!=='wardrobe'&&G.state!=='shop'&&G.state!=='ask')salaChiudi();_ucSala(dt);if(!SALA.on)return;const S=SALA.set[SALA.on],t=G.time;SALA.t+=dt;SALA.lampo=Math.max(0,SALA.lampo-dt*1.5);SALA.c.lerp(SALA.cT,Math.min(1,dt*5));
+updCamera=function(dt){if(SALA.on&&!SALA_ST.has(G.state))salaChiudi();_ucSala(dt);if(!SALA.on)return;const S=SALA.set[SALA.on],t=G.time;SALA.t+=dt;SALA.lampo=Math.max(0,SALA.lampo-dt*1.5);SALA.c.lerp(SALA.cT,Math.min(1,dt*5));
   for(const f of S.anim)f(dt,t);const pl=1+Math.sin(t*2.2)*.12+SALA.lampo*1.6;M_luce();S.rune.material.opacity=Math.min(1,.50*pl);S.raggio.material.opacity=(.055+.02*Math.sin(t*1.1))*(1+SALA.lampo*5);
   for(const [m,q] of S.tinte)m.color.copy(SALA.c).multiplyScalar(q);
   if(S.col){S.colT+=dt;const e=1-Math.pow(1-Math.min(1,S.colT/1.5),3);S.col.position.y=-6.2*(1-e);if(S.colT<1.4&&Math.random()<.5)burst(S.g.position.x+rand(-1.6,1.6),.2,0x8a8794,1,1.6,1.5,.4,S.g.position.z-4.6);}
@@ -139,7 +140,7 @@ function M_luce(){const M_=SL_MAT();M_.luce.color.copy(SALA.c).multiplyScalar(1.
 const _prSala=pixRender,slV=new THREE.Vector3();
 pixRender=function(){if(SALA.on){const S=SALA.set[SALA.on],L=S.luci(SALA.c.getHex()),b=1+SALA.lampo*1.1,t=G.time;SALA.luci.forEach((q,i)=>{const c=L[i],l=q.l;if(!c){l.intensity=0;return;}slV.set(S.g.position.x+c[0],c[1],S.g.position.z+c[2]);l.parent.updateWorldMatrix(true,false);l.parent.worldToLocal(slV);l.position.copy(slV);l.color.set(c[3]);l.distance=c[5];l.intensity=c[4]*(c[3]===0xff9a3a?1+Math.sin(t*12+i)*.10:b);});}_prSala();};
 /* ---------- girare l'eroe ---------- */
-for(const id of ['wardrobe','classes','shop']){const el=$(id);el.addEventListener('pointerdown',e=>{if(e.target!==el||!SALA.on)return;SALA.giu={x:e.clientX,id:e.pointerId,t:performance.now()};SALA.vr=0;try{el.setPointerCapture(e.pointerId);}catch(x){}});
+for(const id of ['wardrobe','classes','shop','forge','board']){const el=$(id);el.addEventListener('pointerdown',e=>{if(e.target!==el||!SALA.on)return;SALA.giu={x:e.clientX,id:e.pointerId,t:performance.now()};SALA.vr=0;try{el.setPointerCapture(e.pointerId);}catch(x){}});
   el.addEventListener('pointermove',e=>{const g=SALA.giu;if(!g||g.id!==e.pointerId)return;const dx=e.clientX-g.x,n=performance.now();SALA.rot+=dx*.011;SALA.vr=SALA.vr*.6+.4*dx*.011/Math.max(.008,(n-g.t)/1000);g.x=e.clientX;g.t=n;SALA.tocco=3.5;});
   for(const k of ['pointerup','pointercancel'])el.addEventListener(k,e=>{if(SALA.giu&&SALA.giu.id===e.pointerId){SALA.giu=null;SALA.vr=clamp(SALA.vr,-9,9);}});}
 /* ---------- piedistallo ---------- */

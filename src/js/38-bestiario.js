@@ -44,7 +44,7 @@ function bestModel(k){
   if(k.startsWith('boss:')){const a=k.slice(5),b=BOSS_LIST.find(x=>x[1]===a);if(!b)return null;return bossParts({floor:b[0],arch:a,name:b[2],color:b[3],...b[4]});}
   if(!BUILD[k])return null;G3Q=0.7;let p;try{p=BUILD[k]();}finally{G3Q=1;}return p;}
 function bestPic(k){if(BEST_IMG[k]!=null)return BEST_IMG[k];let url='';
-  try{const p=bestModel(k);if(p&&p.root){const m=p.root;m.rotation.y=0.55;m.updateMatrixWorld(true);const fr=psFrame(m,1.12,0.9);url=psURL(psShot(m,112,112,fr,true));disposeObj(m);}}catch(e){console.warn('bestiario',k,e);}
+  try{const p=bestModel(k);if(p&&p.root){const m=p.root;m.rotation.y=0.55;m.updateMatrixWorld(true);let fr=psFrame(m,1.12,0.9);if(p.rig&&p.rig.model){const k=p.rig.model.getWorldScale(new THREE.Vector3()).y;fr={cx:0,cy:1.06*k,h:2.62*k,dist:9+k*2,oy:fr.oy};}url=psURL(psShot(m,112,112,fr,true));disposeObj(m);}}catch(e){console.warn('bestiario',k,e);}
   return BEST_IMG[k]=url;}
 // i ritratti mancanti si disegnano uno per fotogramma
 function bestPump(){if(bestImgBusy)return;bestImgBusy=true;
