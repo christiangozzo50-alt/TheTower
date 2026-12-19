@@ -1293,3 +1293,34 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 @media (max-height:500px) and (max-width:560px){.mg-l{grid-template-columns:minmax(0,1fr)}}
 /* telefoni piccoli in orizzontale: la scelta dell'eroe resta a tre colonne come sugli altri, e nell'armadio il titolo non finisce sotto i rubini */
 @media (max-width:720px) and (max-height:460px){#classes{grid-template-columns:158px minmax(0,1fr) 204px;gap:8px}.cl{gap:6px;padding:4px 6px}.cl small{gap:3px;font-size:10px;white-space:nowrap}.cl small *{letter-spacing:.02em!important}.cl small .xpbar{display:none}.cs-tabs{gap:3px}.cs-tabs button{font-size:9px;letter-spacing:0;padding:5px 1px}.wr-inv .eyebrow{max-width:78px;white-space:normal;line-height:1.1}}
+/* ---------- oggetto migliore: schermata unica ---------- */
+#oggBox{z-index:60;background:linear-gradient(90deg,rgba(8,6,10,0) 0 34%,rgba(8,6,10,.55) 62%,rgba(8,6,10,.78));-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;justify-items:start;padding:14px calc(16px + env(safe-area-inset-right,0px)) 14px 16px;overflow:hidden}
+#oggBox[hidden]{display:none}
+.in-ogg #hud,.in-ogg #touch,.in-ogg #abilBar,.in-ogg #pickMsg,.in-ogg #combo,.in-ogg #gateMsg,.in-ogg #avv,.in-ogg #evHud,.in-ogg #avvFr,.in-ogg .avv-bub,.in-ogg #banner,.in-ogg .pop,.in-ogg .mp-tag{visibility:hidden}
+.og-frame{box-sizing:border-box;grid-column:2;width:min(500px,100%);max-height:100%;overflow:auto;gap:11px;text-align:left;animation:ogSu .28s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes ogSu{from{transform:translateX(26px);opacity:0}}
+.og-top{display:flex;justify-content:space-between;gap:10px}.og-top small{font-size:13px;font-weight:600;color:#c9a06a}
+.og-h{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center}
+.og-h .thumb{display:grid;place-items:center;width:92px;height:92px;border:3px solid var(--rc);background:radial-gradient(circle at 50% 60%,var(--rcg),#100c14 74%);box-shadow:0 0 26px var(--rcg)}
+.og-h .thumb img,#oggAvv .thumb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.og-h .thumb svg{width:52%;height:52%;color:var(--rc)}
+.og-rar{font-size:14px;font-weight:700;color:var(--rc)}.og-h h2{margin:1px 0 3px;font-size:26px;line-height:1.05;color:#fff2d8;text-align:left;text-wrap:balance}.og-al{margin:0;font-size:14px;color:var(--ink-2)}
+.og-l{display:grid;gap:6px}
+.og-r{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(60px,1fr) 52px 18px 58px;gap:8px;align-items:center;padding:8px 11px;background:rgba(12,9,14,.72);border:1px solid rgba(255,210,122,.2);font-variant-numeric:tabular-nums}
+.og-r i{font-style:normal;font-size:14px;color:var(--ink)}.og-r em{font-style:normal;text-align:right;font-size:15px;color:var(--ink-2)}.og-r b{text-align:center;font-size:12px}.og-r strong{text-align:right;font-size:18px}
+.og-r.su b,.og-r.su strong{color:#7fe08a}.og-r.giu b,.og-r.giu strong{color:#ff8f86}
+.og-bar{position:relative;height:8px;background:#0c090e;border:1px solid rgba(255,255,255,.1)}.og-bar u,.og-bar s{position:absolute;top:0;bottom:0;left:0}.og-bar u{background:#b99a6a}.og-r.su .og-bar s{background:#7fe08a}.og-r.giu .og-bar s{background:#ff8f86}
+.og-c{display:flex;align-items:center;gap:11px;margin:0;padding:9px 12px;background:rgba(127,224,138,.1);border:1px solid rgba(127,224,138,.42);font-size:16px}.og-c svg{width:26px;height:26px;color:#7fe08a;flex:none}.og-c strong{color:#7fe08a;font-size:19px}.og-c small{display:block;font-size:13px;color:var(--ink-2)}
+.og-pw{margin:0;font-size:14px;line-height:1.4;color:var(--ink-2)}.og-pw b{color:var(--teal)}
+.og-b{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:9px}.og-b .ghost{min-height:46px;font-size:13px;padding:8px}
+#oggAvv{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:11px;padding:6px 12px 6px 6px;color:var(--ink);text-align:left;cursor:pointer;background:rgba(20,13,9,.94);border:2px solid var(--rc);box-shadow:0 0 22px var(--rcg);animation:ogAv .25s ease-out;touch-action:manipulation}
+#oggAvv[hidden]{display:none}#oggAvv .thumb{display:grid;place-items:center;width:44px;height:44px;background:radial-gradient(circle at 50% 60%,var(--rcg),#100c14 74%)}#oggAvv .thumb svg{width:58%;height:58%;color:var(--rc)}
+#oggAvv small{display:block;font-size:12px;color:#7fe08a;font-weight:700}#oggAvv b{display:block;font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--rc)}#oggAvv i{font-style:normal;font-weight:700;font-size:13px;padding:7px 10px;color:#2a1205;background:linear-gradient(#ffd98a,#e8a838);white-space:nowrap}#oggAvv kbd{color:#2a1205;border-color:#7a4a10;background:#fff2c0}
+@keyframes ogAv{from{transform:translate(-50%,14px);opacity:0}}
+@media (max-height:500px){#oggBox{padding:8px calc(10px + env(safe-area-inset-right,0px)) 8px 8px;grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}.og-frame{gap:6px;padding:10px 13px}.og-h{grid-template-columns:62px minmax(0,1fr);gap:10px}.og-h .thumb{width:62px;height:62px}.og-h h2{font-size:20px}.og-rar,.og-al{font-size:12.5px}.og-top small{font-size:12px}.og-l{gap:4px}.og-r{padding:4px 9px;grid-template-columns:minmax(0,1.3fr) minmax(40px,.8fr) 46px 14px 52px}.og-r i{font-size:13px}.og-r em{font-size:13.5px}.og-r strong{font-size:16px}.og-c{padding:5px 10px;font-size:14px}.og-c strong{font-size:16px}.og-c small{display:inline;margin-left:5px;font-size:12px}.og-c svg{width:20px;height:20px}.og-pw{font-size:12.5px;line-height:1.3}.og-b .sh-buy{padding:8px 10px;font-size:16px}.og-b .ghost{min-height:40px}#oggAvv{bottom:calc(66px + env(safe-area-inset-bottom,0px))}}
+@media (max-height:345px){.og-al,.og-c small{display:none}.og-h .thumb{width:48px;height:48px}.og-h{grid-template-columns:48px minmax(0,1fr)}}
+@media (max-width:640px) and (min-height:501px){#oggBox{grid-template-columns:minmax(0,1fr);align-items:end}.og-frame{grid-column:1;width:100%}}
+@media (prefers-reduced-motion:reduce){.og-frame,#oggAvv{animation:none}}
+/* ---------- resistenza detta in colpi ---------- */
+.rg{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;background:rgba(127,200,255,.08);border:1px solid rgba(127,200,255,.3);font-size:14px;color:var(--ink);text-align:left}.rg svg{width:20px;height:20px;flex:none;color:#8fd0ff}.rg b{color:#cfeaff;font-size:15px}.rg strong{font-size:16px;color:#7fe08a}.rg.giu strong{color:#ff8f86}.rg small{display:block;font-size:12px;color:var(--ink-2)}
+#wrDetail .rg{margin-top:6px}.cs-rg{margin-top:6px}
+@media (max-height:500px){.rg{padding:4px 8px;font-size:12.5px;gap:6px}.rg b,.rg strong{font-size:13.5px}.rg svg{width:16px;height:16px}.rg small{font-size:11px}}

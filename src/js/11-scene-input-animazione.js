@@ -749,7 +749,7 @@ function updHeroVisual(dt){
     {const tr=show.rot!=null?show.rot:0.55+Math.sin(G.time*0.7)*0.2;G.selRot=G.selRot==null?tr:lerp(G.selRot,tr,damp(dt,10));rotY=G.selRot+show.spin+SALA.rot;}sx=1;special='pose';}
   else if(st==='climb'){rotY=lerp(P.face<0?-Math.PI/2:Math.PI/2,Math.PI,easeInOutCubic(P.climbTurn));sx=1;}
   else if(st==='enter'){rotY=lerp(0,P.face*Math.PI/2,easeInOutCubic(clamp((G.enterT-0.85)/0.4,0,1)));sx=P.face;}
-  else if(st==='wardrobe'){const b=Math.sin(G.time*1.6);t.crouch=.03;t.hF=-.10;t.kF=.10;t.hB=.10;t.kB=.12;t.lean=-.05+b*.008;t.head=-.02+b*.02;t.twist=.06;rotY=.30+Math.sin(G.time*.45)*.22*(1-Math.min(1,Math.abs(SALA.rot)))+SALA.rot;sx=1;special='pose';
+  else if(st==='wardrobe'||st==='loot'){const b=Math.sin((st==='loot'?performance.now()/1000:G.time)*1.6);t.crouch=.03;t.hF=-.10;t.kF=.10;t.hB=.10;t.kB=.12;t.lean=-.05+b*.008;t.head=-.02+b*.02;t.twist=.06;rotY=.30+Math.sin(G.time*.45)*.22*(1-Math.min(1,Math.abs(SALA.rot)))+SALA.rot;sx=1;special='pose';
     // gesto quando provi un pezzo: alza l'arma, stringe i pugni, gonfia il petto, rialza la testa
     const q=SALA.gesto;if(q){const u=q.t/q.d,k=Math.min(easeOutCubic(Math.min(1,u*4)),1-easeInOutCubic(clamp((u-.62)/.38,0,1)));if(q.k==='weapon'){t.shF=lerp(t.shF,-2.75,k);t.elF=lerp(t.elF,-.18,k);t.wrF=lerp(t.wrF,-.10,k);t.lean-=.10*k;t.head-=.30*k;}
       else if(q.k==='guanti'){t.shF=lerp(t.shF,-1.15,k);t.elF=lerp(t.elF,-1.55,k);t.shB=lerp(t.shB,-1.15,k);t.elB=lerp(t.elB,-1.55,k);t.head+=.22*k;}
