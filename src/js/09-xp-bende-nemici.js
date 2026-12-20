@@ -178,7 +178,7 @@ function updCorpses(dt){
   }
   G.corpses=G.corpses.filter(c=>!c.done);
 }
-function contact(e,mult){if(mult<1)return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
+function contact(e,mult){if(mult<1||e.state==='posaB')return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
   if(e.touchCd<=0&&!P.dead&&overlap(e.x-e.w/2,e.x+e.w/2,e.y,e.y+e.h,P)){hurtPlayer(e.dmg*mult,e.x,e.eff);e.touchCd=0.6;}}
 const eProj=(e,o)=>spawnProj(Object.assign({owner:'e',eff:e.eff},o));
 function impBoom(e){

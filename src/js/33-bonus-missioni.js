@@ -95,7 +95,7 @@ function dlyClaim(){const d=dayNo();if(DLY.last!==d){const s=dlyNext();DLY.last=
     toast(`+${DAILY_PRIZE[s-1]} rubini${cr?' e '+cr.n:''}`,s===7?'Settimana completa!':`Bonus del giorno ${s}`);
     if(cr)setTimeout(()=>{try{openCrate(cr);}catch(e){console.warn('cassa bonus',e);}},400);}
   if(dlyEl)dlyEl.hidden=true;if(G.state==='daily'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}
-  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere nella Bacheca`),900);}
+  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere in Missioni e classifica`),900);}
 // si apre appena sei nel seminterrato senza altre finestre aperte
 setInterval(()=>{if(DLY.last===dayNo()||G.state!=='cellar'||G.fadeTarget>0||document.querySelector('.screen:not([hidden])')||!$('nameGate').hidden)return;dlyOpen();},1500);
 addEventListener('keydown',e=>{if(G.state==='daily'&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();e.stopPropagation();dlyClaim();}},true);

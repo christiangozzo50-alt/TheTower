@@ -1621,7 +1621,7 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 </section>
 <section class="screen stanza" id="board" hidden>
   <aside class="bo-side">
-    <header class="st-chi"><h2>Sala dei trofei</h2><p id="bdQuote"></p></header>
+    <header class="st-chi"><h2>Missioni e classifica</h2><p id="bdQuote"></p></header>
     <div class="bo-tabs" role="tablist" id="bdTabs"><button class="tab bo-tab" data-tab="tro" role="tab">Missioni</button><button class="tab bo-tab" data-tab="best" role="tab">Bestiario</button><button class="tab bo-tab" data-tab="lb" role="tab">Classifica</button></div>
   </aside>
   <div class="wr-tag" id="bdTag" hidden></div>
@@ -6260,7 +6260,7 @@ function updCorpses(dt){
   }
   G.corpses=G.corpses.filter(c=>!c.done);
 }
-function contact(e,mult){if(mult<1)return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
+function contact(e,mult){if(mult<1||e.state==='posaB')return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
   if(e.touchCd<=0&&!P.dead&&overlap(e.x-e.w/2,e.x+e.w/2,e.y,e.y+e.h,P)){hurtPlayer(e.dmg*mult,e.x,e.eff);e.touchCd=0.6;}}
 const eProj=(e,o)=>spawnProj(Object.assign({owner:'e',eff:e.eff},o));
 function impBoom(e){
@@ -9716,7 +9716,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
   ARRV.bacheca=C.children.slice(n0);
   const mk=x=>{const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),x,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);return r;};
   INTER.push({id:'forge',x:FORGE_X,y:2.2,name:'Fabbro',sub:()=>`${FRAG.n} frammenti · smonta e migliora gli oggetti`,ring:mk(FORGE_X),act:()=>openForge()});
-  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Bacheca',sub:()=>'Trofei, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
+  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Missioni e classifica',sub:()=>'Missioni, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
 
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
@@ -13100,7 +13100,7 @@ const NBPICK={fungusKing:2,gargoyleLord:2,shadeLord:2,ogreKing:1,scorpionKing:0,
 for(const a in NBPICK)BOSSB[a]=d=>{const s=NBOSSES[a][NBPICK[a]].make(d);s.tick=s.tick||[];return s;};
 Object.assign(BLOOD,{fungusKing:[0xc9e08a,0x7a9a3a],gargoyleLord:[0x9a9aa4,0x6a6a74],shadeLord:[0x8a6aff,0x2a1a6a],ogreKing:[0x8a0f1a,0x5a0a10],
   scorpionKing:[0xa6e34a,0x6a8a1e],salamanderKing:[0xff9a3a,0xb04a14],eyeLord:[0xc23a7a,0x6a1a3a],minoKing:[0x8a0f1a,0x5a0a10]});
-Object.assign(BEST_TIPS,{'boss:fungusKing':'Le spore restano a terra: non fermarti dove si alza la nube.','boss:gargoyleLord':'Piomba dove sei: quando vedi il segno a terra, schiva.',
+Object.assign(BEST_TIPS,{'boss:fungusKing':'Le spore restano a terra: non fermarti dove si alza la nube.','boss:gargoyleLord':'Piomba dove sei: quando vedi il segno a terra, schiva. Dopo ogni mossa atterra a riprendere fiato: è il momento di colpirlo.',
   'boss:shadeLord':'Sparisce e ti appare alle spalle: girati subito dopo il fumo.','boss:ogreKing':'Gli spiriti dal cielo cadono dove sei: muoviti mentre alza il totem.',
   'boss:scorpionKing':'Pinze da vicino, veleno da lontano: salta quando si abbassa.','boss:salamanderKing':'Tre teste, tre fiammate: passa fra un colpo e l\'altro.',
   'boss:eyeLord':'Il raggio attraversa la stanza: saltalo o stagli dietro.','boss:minoKing':'Carica due volte di fila: schiva la prima e preparati alla seconda.'});
@@ -14037,7 +14037,7 @@ function dlyClaim(){const d=dayNo();if(DLY.last!==d){const s=dlyNext();DLY.last=
     toast(`+${DAILY_PRIZE[s-1]} rubini${cr?' e '+cr.n:''}`,s===7?'Settimana completa!':`Bonus del giorno ${s}`);
     if(cr)setTimeout(()=>{try{openCrate(cr);}catch(e){console.warn('cassa bonus',e);}},400);}
   if(dlyEl)dlyEl.hidden=true;if(G.state==='daily'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}
-  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere nella Bacheca`),900);}
+  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere in Missioni e classifica`),900);}
 // si apre appena sei nel seminterrato senza altre finestre aperte
 setInterval(()=>{if(DLY.last===dayNo()||G.state!=='cellar'||G.fadeTarget>0||document.querySelector('.screen:not([hidden])')||!$('nameGate').hidden)return;dlyOpen();},1500);
 addEventListener('keydown',e=>{if(G.state==='daily'&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();e.stopPropagation();dlyClaim();}},true);
@@ -17568,8 +17568,11 @@ const MT_COL={capelli:0x2c2430,pelo:0x44343c,gemma:0xff7a20,iride:0xffc040};
 const mtInv=new THREE.MeshBasicMaterial({visible:false});mtInv.userData.keep=true;
 const _spAv=spawnProj;spawnProj=function(o){const r=_spAv.apply(this,arguments);if(o&&o.kind==='meteor'&&o.mesh&&CV_PAL.eventi&&G.event==='meteore'){o.mesh.material=mtInv;const q=new THREE.Group();q.position.set(0,-.35,0);q.rotation.set(rand(0,6),rand(0,6),0);q.scale.setScalar(.62);o.mesh.add(q);arr(q,'eventi.meteorite',{col:MT_COL,p:[0,-.6,0]});}return r;};
 function mtScoppio(x,k){scPrepara2();flashLight(x,1,0xff8a30,2.4*k,.3);fxRing(x,.12,-.2,0xffb060,2.4*k,.34);if(!SCB.pronto)return;const n=Math.round(9*k);for(let i=0;i<n;i++){const a=rand(-1.2,1.2);scP({x:x+Math.sin(a)*.4,y:rand(.3,.9),z:rand(-.6,.4),vx:Math.sin(a)*7*k,vy:rand(2,7)*k,vz:rand(-1,1),s:rand(.35,.8)*k,d:rand(.4,.8),k:4,su:1.6});}for(let i=0;i<5*k;i++){const a=rand(-1,1);scP({n:'lingua',x,y:.4,z:-.1,vx:Math.sin(a)*9*k,vy:Math.cos(a)*9*k,s:.6*k,a:1.4,d:.28,k:5,rz:-a,cv:.6,sp:0});}}
-function meteorDrop(){const pl=[];if(!P.dead)pl.push(P.x);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead)pl.push(R.x);const x=clamp(pl.length&&Math.random()<.42?pick(pl)+rand(-1.4,1.4):P.x+rand(-12,12),-HALF+1.5,GATE_X-1.5),dmg=8+G.floor*.9;
-  addWarn(x,2.4,1.1,()=>{spawnProj({owner:'e',x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg,life:2,kind:'meteor'});later(.43,()=>{if(G.scene!=='tower')return;mtScoppio(x,1);const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{for(const e of foes())if(Math.abs(e.x-x)<1.7+e.w/2&&e.y<2.6)hitEnemy(e,dmg*2.4,e.x<x?-1:1,{kb:8,ky:7,noCombo:true,env:true});}finally{MP.hitFrom=hf;}});});}
+// una meteora pesa: all'eroe toglie più di due colpi di guardia di quel piano (mai più del 45% della vita in una volta), ai nemici quasi metà della vita: attirali sotto!
+const mtDanno=()=>Math.min(TYPES.guard.dmg*dmgMul(G.floor)*.85*(1+(Math.max(1,crowdK(G.floor))-1)*.5)*2.4,S.maxHp*.45/Math.max(.2,1-Math.min(.8,S.armor)));
+const mtDannoNemici=e=>e.type==='boss'?weaponDamage()*4:e.maxHp*(e.elite?.3:.45);
+function meteorDrop(){const pl=[];if(!P.dead)pl.push(P.x);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead)pl.push(R.x);const x=clamp(pl.length&&Math.random()<.42?pick(pl)+rand(-1.4,1.4):P.x+rand(-12,12),-HALF+1.5,GATE_X-1.5),dmg=mtDanno();
+  addWarn(x,2.4,1.1,()=>{spawnProj({owner:'e',x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg,life:2,kind:'meteor'});later(.43,()=>{if(G.scene!=='tower')return;mtScoppio(x,1);const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{for(const e of foes())if(Math.abs(e.x-x)<1.7+e.w/2&&e.y<2.6)hitEnemy(e,mtDannoNemici(e),e.x<x?-1:1,{kb:8,ky:7,noCombo:true,env:true});}finally{MP.hitFrom=hf;}});});}
 AVI.meteore=()=>{AVV.mt={x:avvPosto(2,3.6),t:9,g:null,st:0};G.evMt=2.6;AVV.q={suono:'roar'};};
 AVT.meteore=dt=>{const M=AVV.mt;if(!M)return;if(!AVV.fatto){AVV.vel=.16+.05*Math.sin(G.time*2);avvVelo(AVV.vel,'#ff5a1a');}else avvVelo(AVV.vel=Math.max(0,AVV.vel-dt*.3));
   if(!AVV.fatto&&!G.cleared&&evSolo()&&!(G.camFocus&&G.camFocus.t>0)){G.evMt-=dt;if(G.evMt<=0){G.evMt=rand(1.3,2.1);meteorDrop();}}
@@ -18179,18 +18182,30 @@ setInterval(()=>{if(store.get('falena',0)||!falMia()||G.state!=='cellar')return;
 const falEv=(...a)=>{const t=performance.now();FAL.ev=FAL.ev.filter(e=>t-e.t<1600).slice(-9);FAL.ev.push({t,a:[++FAL.evN,...a]});};
 /* ---------- battute ---------- */
 const FA_B={
- piano:['Niente paura, cittadini! È arrivata la mia aura. Ci sono anch\'io, dietro.','Altro piano, altra aura. La mia, ovviamente.','+1000 aura solo per l\'ingresso. Vi è piaciuto l\'ingresso?','Scale a piedi, con delle ali così: -200 aura. Nessuno dica niente.','Nessuno conosce il mio volto. Solo la mia aura. Qui dentro non si vede niente.','Sento un\'aura oscura. Ah no, è il mantello.'],
- boss:['Sei grosso, ma la tua aura entra in un ditale.','Facciamo così: ti arrendi e ti lascio un po\' di aura per il viaggio.','Questa posa vale 10.000 aura. L\'ho provata allo specchio.','Guardiano contro Falena. Aura contro… che cos\'è quell\'odore?'],
- torcia:['Quella torcia ha un\'aura… LUMINOSA. No! Prima il dovere.','Se fisso la fiamma perdo aura. Solo un\'occhiatina.','Ciao, bella. Che aura calda che hai.'],
- combo:['Contate i colpi, io conto l\'aura!','Combo infinita, aura infinita!','Sentite? È la mia aura che applaude!'],
- male:['Ahi! Quella era aura nuova!','Sto perdendo sangue. E, peggio, aura.','Le ali no! Metà della mia aura è lì!'],
- vitt:['La notte è salva e la mia aura pure. Niente autografi.','Aura alle stelle. Prego, potete applaudire.','Fatto. Ora dov\'era quella torcia con la bella aura?','Pulito, elegante, pieno di aura. Parlo di me.'],
- morte:['Dite alla lampada… che aveva una bella aura…','Aura… a zero…']};
+ piano:['Niente paura, cittadini! È arrivata la Falena. Le scale le ha fatte a piedi.','Altro piano, altra giustizia. Con permesso.','+1000 aura solo per l\'ingresso. Vi è piaciuto l\'ingresso?','Ho due ali e prendo le scale. Nessuno dica niente.','Nessuno conosce il mio volto. Qui dentro non lo vedo più nemmeno io.','Sento una presenza oscura. Ah no, è il mantello.','Chi ha spento la luce? Ottimo. Cioè, peccato.','Piano nuovo. Profumo di muffa, di pericolo e un po\' di lana.','Regola numero uno: entrare con stile. Regola due: non inciampare.','Ho lasciato il costume di ricambio al piano terra. Pazienza.','Se qualcuno chiede, il buco nel maglione non sono stato io.','La città dorme. Anch\'io dovrei, ma ho preso un impegno.'],
+ boss:['Sei grosso. Anche l\'armadio di mia nonna era grosso, e l\'ho sconfitto.','Facciamo così: ti arrendi e ti faccio l\'autografo.','Questa posa l\'ho provata allo specchio. Tre ore.','Guardiano contro Falena. Aura contro… che cos\'è quell\'odore?','Ti avverto: so volare. Più o meno. In discesa.','Hai un bel faccione. Sarebbe un peccato se arrivasse un pugno.','Un attimo, mi sistemo la maschera. Ecco. Ora puoi avere paura.','Il cattivo sei tu o devo aspettare quello vero?'],
+ torcia:['Quella torcia è… LUMINOSA. No! Prima il dovere.','Solo un\'occhiatina alla fiamma. Solo una.','Ciao, bella. Vieni spesso in questa torre?','È solo fuoco. Caldo, dorato, bellissimo fuoco…','Il mio dottore dice di stare lontano dalle lampade. Ma lui non capisce.','Se mi avvicino ancora un po\' prendo fuoco. Mi avvicino ancora un po\'.'],
+ combo:['Contate i colpi, io ho perso il conto!','E uno, e due, e… quanti erano?','Sentite? È la mia aura che applaude!','Colpo d\'ala! Colpo d\'antenna! Colpo di fortuna!','Questo l\'ho imparato da un tutorial!','Scusa! Scusa! Scusa! No, non è vero.'],
+ male:['Ahi! Questo costume si lava solo a mano!','Non mi hai fatto male. Sto piangendo per la scena.','Le ali no! Sono in affitto!','Time out! Non vale? Va bene, non vale.','Mi serve una benda. E una coccola.','Tranquilli, è tutto sotto controllo. Tranne il sangue.'],
+ vitt:['La notte è salva. Niente autografi, grazie. Va bene, uno.','Aura alle stelle. Prego, potete applaudire.','Fatto. Ora dov\'era quella bella torcia?','Pulito, elegante, velocissimo. Parlo di me.','Qualcuno ha fatto il video? No? Devo rifarlo?','E anche stasera si torna a casa. Dopo altri novanta piani.','Giustizia è fatta. Ora merenda.','Un altro lavoro da professionista della lana.'],
+ morte:['Dite alla lampada… che l\'ho amata davvero…','Aura… a zero…','Non cancellate… la mia cronologia…','Lo sapevo… dovevo fare… la farfalla…'],
+ caso:['Ho le antenne che fischiano. O è il vento, o ho lasciato il gas acceso.','Se fossi una farfalla mi farebbero le foto. Invece no, mi tirano la ciabatta.','Chissà chi spolvera qui dentro. Nessuno, ecco chi.','Da piccolo volevo fare la lucciola.','Con grandi ali arrivano grandi… correnti d\'aria.','Questo mantello costa più della torre. Non toccatelo.','Parlo da solo? No, narro le mie imprese. È diverso.','Ma i mostri pagano l\'affitto?','Ho fame. Qualcuno ha un golfino?','Il mio nemico giurato è l\'armadio con la naftalina.','Silenzio. Troppo silenzio. Infatti sto parlando io.','Se mi vede mia madre vestito così…','Il segreto del fascino? Entrare di profilo.','Un giorno racconterò questa storia. E sarà più bella di com\'è.','Le ragnatele mi mettono ansia. Motivi personali.','Di giorno sono una persona normale. Cioè, dormo.','Attenzione! No, niente, falso allarme. Bella voce però, eh?','Ho contato i mattoni. Ne manca uno. Sospetto.'],
+ schivata:['Mancato! Vuoi gli occhiali?','Leggero come una piuma. Anzi, come una falena.','Quasi! Ritenta, sarai più fortunato.','Visto che mossa? Rifalla al rallentatore.','Troppo lento! Stavi caricando?'],
+ cassa:['Un forziere! Fa\' che sia una lampada, fa\' che sia una lampada…','Lo prendo in custodia. Per la giustizia. Per sempre.','Se c\'è dentro un maglione, pranzo risolto.'],
+ santuario:['Un camino acceso. Nessuno mi svegli per i prossimi cent\'anni.','Cinque minuti seduto. Anche la notte fa una pausa.','Il gatto mi fissa le antenne. Nessuno faccia movimenti bruschi.'],
+ mercante:['Accetti buoni sconto da supereroe?','Quanto per quella lanterna? No, non è per me. È per un amico.'],
+ barile:['Boom! L\'avevo previsto. Quasi.','Chi ha messo un barile esplosivo in mezzo alla stanza? Geniale.']};
 /* ---------- punti aura: solo per scena, non cambiano niente ---------- */
 const falAuraN=(n,x,y)=>popNum(x,y,(n>0?'+':'')+n+' aura',n>0?'aura':'aura giu');
 const falAura=(n,x,y)=>{FAL.aura+=n;falAuraN(n,x,y);falEv('a',n,r2(x),r2(y));};
 const falDi=(k,p,forza)=>{if(!falOn()||G.scene!=='tower'||!(Math.random()<p)||!forza&&(FAL.pausa>0||AVV_BU.length))return;const L=FA_B[k];let i=Math.floor(Math.random()*L.length);if(i===FAL.ult[k])i=(i+1)%L.length;FAL.ult[k]=i;FAL.pausa=rand(16,26);avvDi(P,L[i]);falEv('d',k,i);};
 const _sfFa=startFloor;startFloor=function(f){avvZitto(P);for(const R of MP.players.values())avvZitto(R);const r=_sfFa.apply(this,arguments);FAL.vit=0;FAL.vinto=false;FAL.auT=0;if(falOn()&&!G.tutorial)later(isBossFloor(G.floor)?1.6:1.1,()=>{if(G.state==='play')falDi(isBossFloor(G.floor)?'boss':'piano',isBossFloor(G.floor)?.9:.4);});return r;};
+// ogni tanto parla da solo, in un momento qualunque; nel santuario e davanti al mercante ha le sue
+FAL.cT=18;function falCaso(dt){if(!falOn()||G.state!=='play'||P.dead||G.tutorial||G.pvp)return;if((FAL.cT-=dt)>0)return;FAL.cT=rand(22,48);falDi(G.safe?'santuario':merchant&&merchant.near?'mercante':'caso',.85);}
+const _pdFa=perfectDodge;perfectDodge=function(){const r=_pdFa.apply(this,arguments);falDi('schivata',.35);return r;};
+const _ocFa=openChest;openChest=function(c){const era=c&&c.open,r=_ocFa.apply(this,arguments);if(c&&!era)falDi('cassa',.5);return r;};
+const _omFa=openMerch;openMerch=function(){falDi('mercante',.7);return _omFa.apply(this,arguments);};
+const _scFaB=scScoppio;scScoppio=function(){const r=_scFaB.apply(this,arguments);falDi('barile',.5);return r;};
 function falPreso(){const h=P.hp,t=P.hurtT;if(falOn()&&h<FAL.hp0&&t>FAL.ht0+.01){falAura(-50,P.x,P.y+2.7);if(P.dead||h<=0)falDi('morte',1,true);else if(h<S.maxHp*.35)falDi('male',.6);}FAL.hp0=h;FAL.ht0=t;}
 /* ---------- colpi: polvere luminosa, e sui colpi forti una falena di luce ---------- */
 const falSagoma=(()=>{let g;return()=>{if(g)return g;const s=new THREE.Shape();s.moveTo(0,-.42);for(const q of [1,-1]){const P_=[[.10,-.20,.30,-.52,.42,-.34],[.52,-.16,.34,.02,.22,.04],[.56,.08,.82,.36,.74,.54],[.50,.60,.16,.40,0,.16]];if(q>0)for(const c of P_)s.bezierCurveTo(c[0],c[1],c[2],c[3],c[4],c[5]);else{s.bezierCurveTo(-.16,.40,-.50,.60,-.74,.54);s.bezierCurveTo(-.82,.36,-.56,.08,-.22,.04);s.bezierCurveTo(-.34,.02,-.52,-.16,-.42,-.34);s.bezierCurveTo(-.30,-.52,-.10,-.20,0,-.42);}}g=new THREE.ShapeGeometry(s,6);g.userData.keep=true;return g;};})();
@@ -18236,7 +18251,7 @@ function falAnima(F,R,dt,mio){falAlone(F,R);
     else{F.det=0;const u=c-10;if(u<.9){falSalva(F,R.head);R.head.rotation.y+=Math.sin(u*22)*.42*Math.sin(Math.PI*u/.9);}}}else F.det=0;}
 const _uhFa=updHeroVisual;
 updHeroVisual=function(dt){falTogli(FAL);_uhFa(dt);if(hero&&hero.vero&&falOn())falAnima(FAL,hero,dt,true);else if(FAL.alo){if(FAL.alo.parent)FAL.alo.parent.remove(FAL.alo);FAL.alo=null;}};
-const _ufFa=updFloor;updFloor=function(dt){_ufFa.apply(this,arguments);FAL.pausa-=dt;if(FAL.vinto||!G.cleared||G.safe||G.tutorial||!falOn())return;FAL.vinto=true;FAL.vit=2.6;falVola(P.x-.9,P.y+1.7,-1,.42);falVola(P.x+.9,P.y+1.7,1,.42);burst(P.x,P.y+1.6,FAL.col,22,4,4,.25);falAura(isBossFloor(G.floor)?1000:500,P.x,P.y+3.2);falDi('vitt',.65);};
+const _ufFa=updFloor;updFloor=function(dt){_ufFa.apply(this,arguments);FAL.pausa-=dt;falCaso(dt);if(FAL.vinto||!G.cleared||G.safe||G.tutorial||!falOn())return;FAL.vinto=true;FAL.vit=2.6;falVola(P.x-.9,P.y+1.7,-1,.42);falVola(P.x+.9,P.y+1.7,1,.42);burst(P.x,P.y+1.6,FAL.col,22,4,4,.25);falAura(isBossFloor(G.floor)?1000:500,P.x,P.y+3.2);falDi('vitt',.65);};
 const _upFa=update;update=function(dt){const r=_upFa.apply(this,arguments);falPreso();return r;};
 const _ptFa=updParticles;updParticles=function(dt){_ptFa.apply(this,arguments);if(FA_V.length)falVoli(dt);};
 /* ---------- anche gli altri la vedono: co-op, sfide, santuario, spettatori ----------
@@ -18930,7 +18945,7 @@ function prcRitira(lv){const c=G.cls,x=PRC.find(q=>q.lv===lv);if(!x||!prcPronti(
 const PRC_ICO='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M1 5h14v3H1zM2 9h5v6H2zM9 9h5v6H9zM4 2h3v2H4zM9 2h3v2H9zM7 3h2v2H7z"/></svg>';
 const PRC_SKIN='<svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M5 1h6v5H5zM3 7h10v6H3zM1 8h2v5H1zM13 8h2v5h-2zM4 13h3v2H4zM9 13h3v2H9z"/></svg>';
 function prcHTML(c){const lv=prog(c.id).lv;return `<p class="pts-help">Più <b>${c.name}</b> sale di livello, più i premi sono rari. Queste skin non si vendono.${lv>=XP2_LV?' <b class="prc-x2">Esperienza ×2 attiva</b>':` <b>Dal livello ${XP2_LV} l'esperienza vale doppio.</b>`}</p>
-  <div class="prc">${PRC.map(x=>{const R=RARITY[x.r],ok=lv>=x.lv,f=prcFatto(c,x);return `<div class="prc-r${f?' fatto':ok?' pronto':''}" style="--rc:${R.css}"><i>${x.lv}</i><span class="prc-i">${x.v?PRC_SKIN:PRC_ICO}</span><div><b>${prcTitolo(c,x)}</b><small>${R.name}</small></div>${f?'<em>Ritirato</em>':ok?`<button data-prc="${x.lv}">Ritira</button>`:`<em>Liv. ${x.lv}</em>`}</div>`;}).join('')}</div>`;}
+  <div class="prc">${PRC.map(x=>{const R=RARITY[x.r],ok=lv>=x.lv,f=prcFatto(c,x);return `<div class="prc-r${f?' fatto':ok?' pronto':''}" style="--rc:${R.css}"><i>${x.lv}</i><span class="prc-i"${x.v?` data-pv="${x.v}"`:''}>${x.v?PRC_SKIN:PRC_ICO}</span><div><b>${prcTitolo(c,x)}</b><small>${R.name}</small></div>${f?'<em>Ritirato</em>':ok?`<button data-prc="${x.lv}">Ritira</button>`:`<em>Liv. ${x.lv}</em>`}</div>`;}).join('')}</div>`;}
 const _rsPr=renderSelect;renderSelect=function(){const pr=G.selTab==='pr';if(pr&&!isUnlocked(G.cls))G.selTab='st';const r=_rsPr.apply(this,arguments),box=$('cstats'),tabs=box&&box.querySelector('.cs-tabs');if(!tabs||!SKINS[G.cls.id])return r;const n=prcPronti(G.cls).length;
   tabs.insertAdjacentHTML('beforeend',`<button class="prc-tab${n?' glow':''}" data-tab="pr" aria-selected="${G.selTab==='pr'}" aria-label="Premi dell'eroe${n?', '+n+' da ritirare':''}" title="Premi dell'eroe">${PRC_ICO}${n?`<b>${n}</b>`:''}</button>`);
   if(G.selTab==='pr'){let q=tabs.nextSibling;while(q){const s=q.nextSibling;q.remove();q=s;}tabs.insertAdjacentHTML('afterend',prcHTML(G.cls));}return r;};
@@ -18942,6 +18957,67 @@ renderClassChip();
 .prc{display:grid;gap:4px}.prc-r{display:grid;grid-template-columns:24px 26px minmax(0,1fr) auto;align-items:center;gap:7px;padding:5px 7px 5px 5px;min-height:40px;background:rgba(255,255,255,.04);border:1px solid transparent}.prc-r>i{font-style:normal;font-family:var(--f-display);font-size:16px;text-align:right;color:var(--ink-2)}
 .prc-i{display:grid;place-items:center;color:var(--rc)}.prc-r b{display:block;font-size:12.5px;line-height:1.2}.prc-r small{font-size:11px;color:var(--rc)}.prc-r em{font-style:normal;font-size:11px;color:var(--ink-2)}.prc-r.pronto{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent)}.prc-r.pronto>i{color:var(--ink)}.prc-r.fatto{opacity:.55}
 .prc-r button{min-height:32px;padding:4px 10px;font-size:12px;font-weight:700;background:var(--rc);color:#14100a;border:0;cursor:pointer}.prc-x2{color:#7fe08a}`;document.head.appendChild(st);}
+/* =========================================================
+   RITOCCHI CHIESTI DOPO LA PROVA
+   1) Potenzia e Premi: riquadro largo, si vede tutto insieme senza scorrere (anche al piedistallo del santuario)
+   2) mercante dei piani: ogni oggetto è a confronto con quello che indossi adesso
+   3) uscire dalla scalata chiede conferma
+   4) guardiani volanti: ogni tanto atterrano, così li raggiunge anche chi combatte da vicino
+   ========================================================= */
+/* ---------- 1 · riquadro largo ---------- */
+const LARGO=new Set(['pt','pr']);
+const _rsLa=renderSelect;renderSelect=function(){const r=_rsLa.apply(this,arguments),on=LARGO.has(G.selTab)&&isUnlocked(G.cls)&&!!$('cstats').querySelector('.cs-tabs');$('classes').classList.toggle('largo',on);
+  // le skin da vincere si vedono davvero, addosso all'eroe
+  if(on&&G.selTab==='pr')for(const el of $('cstats').querySelectorAll('[data-pv]')){const u=thumbOf(prcKey(G.cls,el.dataset.pv));if(u)el.innerHTML=`<img src="${u}" alt="">`;}
+  return r;};
+{const st=document.createElement('style');st.textContent=`
+@media (min-aspect-ratio:5/4){
+#classes.largo{grid-template-columns:auto minmax(110px,1fr) minmax(0,min(66vw,780px));gap:10px}
+#classes.largo .sel-list{display:grid;align-content:center;gap:0}#classes.largo .sel-list .eyebrow{display:none}#classes.largo #clist{display:grid!important;grid-template-columns:repeat(2,42px);gap:5px}
+#classes.largo .cl{grid-template-columns:1fr;place-items:center;padding:3px;min-height:40px;border-left-width:3px}#classes.largo .cl>span:last-child{display:none}#classes.largo .cl .ico{width:30px;height:30px}
+#classes.largo .sel-stats{align-self:center;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:8px 10px;overflow:visible;background:rgba(14,16,22,.86)}
+#classes.largo .sel-stats>*{grid-column:1/-1}#classes.largo .sel-stats>div:first-child{grid-column:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}#classes.largo .sel-stats>.cs-tabs{grid-column:2;grid-row:1}#classes.largo .cs-tabs button{padding:6px 8px!important;min-height:30px}
+#classes.largo #selNome,#classes.largo .role-desc,#classes.largo .sel-stats>.cs-grow,#classes.largo .pts-help{display:none}
+:is(#classes.largo,#safePed) .pts-box{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 10px}:is(#classes.largo,#safePed) .pts-box>*{grid-column:1/-1;margin:0}
+:is(#classes.largo,#safePed) .pts-box>.pts-head{grid-column:1;display:flex;align-items:center;gap:10px}:is(#classes.largo,#safePed) .pts-box>.rg{grid-column:2;margin:0;padding:3px 8px}:is(#classes.largo,#safePed) .pts-sec small{display:none}
+:is(#classes.largo,#safePed) .pts-box{width:100%;max-width:none;box-sizing:border-box}:is(#classes.largo,#safePed) .pts-sec{display:none}
+:is(#classes.largo,#safePed) .pts2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}:is(#classes.largo,#safePed) .pts-sec+.pts2~.pts2{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px;border-top:1px solid var(--edge)}
+:is(#classes.largo,#safePed) .pt-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n b" "e b" "p p";gap:1px 6px;padding:5px 7px}:is(#classes.largo,#safePed) .pt-row em{text-align:left;min-width:0}:is(#classes.largo,#safePed) .pt-row .pt-n b{font-size:12.5px;line-height:1.05;overflow-wrap:anywhere;hyphens:auto}:is(#classes.largo,#safePed) .pt-row.ab{column-gap:4px}:is(#classes.largo,#safePed) .pt-row.ab .ico{display:none}:is(#classes.largo,#safePed) .pt-row.ab .pt-n b{grid-column:1/-1}
+:is(#classes.largo,#safePed) .pt-row button{min-height:32px;min-width:34px}:is(#classes.largo,#safePed) .pt-row .pt-n small{display:none}
+#classes.largo .prc{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#classes.largo .prc-r{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 8px;padding:6px;min-height:0;align-items:center}
+#classes.largo .prc-r>i{position:absolute;top:3px;left:6px;font-size:15px;text-align:left;text-shadow:1px 1px 0 #000;z-index:1}#classes.largo .prc-r{position:relative}#classes.largo .prc-i{width:54px;height:72px}#classes.largo .prc-i img{height:72px;image-rendering:pixelated}#classes.largo .prc-i svg{width:36px;height:36px}
+#classes.largo .prc-r>button,#classes.largo .prc-r>em{grid-column:1/-1;width:100%;text-align:center;min-height:30px;line-height:30px;padding:0}#classes.largo .prc-r:not(.pronto):not(.fatto) .prc-i{filter:grayscale(.7) brightness(.6)}
+#safePed .panel{width:min(900px,100%);max-height:100%;gap:8px}}
+@media (min-aspect-ratio:5/4) and (max-height:470px){#classes.largo .cs-sub{font-size:11px}#classes.largo .prc-i{width:46px;height:60px}#classes.largo .prc-i img{height:60px}#classes.largo .pt-row .pt-n small,#safePed .pt-row .pt-n small{display:none}#safePed .eyebrow{display:none}#safePed h2{font-size:22px;margin:0}#safePed .panel{padding-block:8px}:is(#classes.largo,#safePed) .rg small{display:none}}
+#classes.largo .cs-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (min-aspect-ratio:5/4) and (max-height:400px){#safePed .pts-help{display:none}#safePed .panel{padding-block:0}}
+@media (min-aspect-ratio:5/4) and (max-width:720px){#classes.largo{grid-template-columns:auto minmax(60px,1fr) minmax(0,71vw);gap:8px}#classes.largo .sel-stats{padding:8px}#classes.largo .pts-box{padding:7px}:is(#classes.largo,#safePed) .pt-row{padding:4px 5px}:is(#classes.largo,#safePed) .pt-row .pt-n b{font-size:11px}#classes.largo .pt-row button{min-width:28px;width:28px}#classes.largo .pt-row button.ab-buy{width:auto;padding:0 4px}#classes.largo .prc-r{padding:5px;gap:3px 5px}#classes.largo .prc-i{width:30px}#classes.largo .prc-i svg{width:26px;height:26px}#classes.largo .prc-r b{font-size:11px;letter-spacing:-.02em}#classes.largo .prc-r small{font-size:10px}#classes.largo .rg{font-size:11px;line-height:1.15}#classes.largo .cs-tabs button{padding:6px 5px!important}}
+body:has(#safePed:not([hidden])) #abilBar{visibility:hidden}
+@media (min-aspect-ratio:5/4) and (max-height:470px){#classes.largo .cl{min-height:36px;padding:1px}#classes.largo .cl .ico{width:28px;height:28px}}
+@media (min-aspect-ratio:5/4) and (max-height:380px){#classes.largo{padding-block:6px;gap:6px}#classes.largo .sel-actions .big,#classes.largo .sel-actions .ghost{min-height:34px;padding-block:4px}#classes.largo .prc-i{width:36px;height:46px}#classes.largo .prc-i img{height:46px}#classes.largo .prc-r>button,#classes.largo .prc-r>em{min-height:26px;line-height:26px}#classes.largo .cl{min-height:34px;padding:1px}#classes.largo .cl .ico{width:26px;height:26px}}
+.mbx-cf{flex:1;align-content:start;display:grid;gap:2px;width:100%;margin-top:2px}.mbx-cf>em{display:block;font-style:normal;font-weight:700;font-size:12px;line-height:1.25;padding:2px 4px;color:#14100a;background:#b9a988}.mbx-cf>em.su{background:#7fe08a}.mbx-cf>em.giu{background:#ff8a7a}.mbx-cf .wr-st{gap:1px;font-size:12px;text-align:left}.mbx-cf>small{letter-spacing:0!important;text-transform:none!important;font-size:11px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`;document.head.appendChild(st);}
+/* ---------- 2 · mercante: a confronto con quello che indossi ---------- */
+const mbAdesso=o=>o.slot?G.gear[o.slot]:G.weapon;
+// quanto cambia in meglio o in peggio, in percentuale: danno per le armi, resistenza e forza insieme per l'armatura
+function mbCambio(o){const v=mbAdesso(o);if(!o.slot)return v&&v.dmg?Math.round((o.dmg/v.dmg-1)*100):100;const a=megForza(G.gear),b=megForza(Object.assign({},G.gear,{[o.slot]:o}));return Math.round((b/a-1)*100);}
+const _mcRi=merchCard;merchCard=function(of,i){const h=_mcRi.apply(this,arguments);if(of.kind==='u')return h;const o=of.o,v=mbAdesso(o),k=mbCambio(o),arma=!o.slot,
+  t=!v?`Non hai ancora ${o.slot==='guanti'?'guanti':o.slot==='elmo'?'un elmo':'una corazza'}`:k>0?`Più ${o.slot==='guanti'?'forti di quelli':'forte di '+(o.slot==='elmo'?'quello':'quella')} che hai: +${k}%`:k<0?`Più ${o.slot==='guanti'?'deboli di quelli':'debole di '+(o.slot==='elmo'?'quello':'quella')} che hai: −${-k}%`:'Forza uguale a quella che hai';
+  return h.replace(/<p>[\s\S]*?<\/p>/,()=>`<div class="mbx-cf"><em class="${!v||k>0?'su':k<0?'giu':''}">${t}</em><div class="wr-st">${wrStats(o,v)}</div>${arma&&o.effect?`<small>${cap(EFFECTS[o.effect].desc)}</small>`:''}<small>${v?'Adesso: '+esc(v.name)+(v.up?' +'+v.up:''):'Adesso: niente'}</small></div>`);};
+/* ---------- 3 · uscire dalla scalata ---------- */
+{const b=$('pauseQuit'),via=b.onclick;b.onclick=function(ev){if(G.state!=='pause'||G.scene!=='tower'||G.tutorial)return via.call(b,ev);const f=G.floor,osp=MP.live(),sv=getSave();
+  const d=G.pvp?'La sfida finisce qui e la perdi.':G.horde?'L\'Orda finisce qui: il tuo risultato viene salvato.':`La scalata finisce al piano ${PN(f)}. ${sv?`Potrai riprendere dal santuario del piano ${PN(sv.f)}, dove hai riposato.`:'La prossima volta riparti dall\'inizio.'} Livelli, rubini e oggetti trovati restano tuoi.${osp?MP.host?' Anche i tuoi compagni torneranno indietro.':' I tuoi compagni continuano senza di te.':''}`;
+  $('pause').hidden=true;G.state='ask';askOpen({ey:'In pausa',t:'Vuoi davvero uscire?',d,yes:'Esci dalla scalata',no:'Resta nella torre',onYes(){G.state='pause';quitToCellar();},onNo(){G.state='pause';$('pause').hidden=false;$('resumeBtn').focus();}});$('askNo').focus();};}
+/* ---------- 4 · i guardiani volanti atterrano ---------- */
+const POSA_B={gargoyleLord:{ogni:1,t:3.4}},posaDi=e=>POSA_B[e.arch]||{ogni:2,t:3};
+const _bkPo=bKit;bKit=function(e,dt,dir,dist,rage,sp){
+  if(e.state==='posaB'){if(!(e.brk>0)){e.warn=0;e.face=dir;e.vx*=.86;e.vy=(.3-e.y)*8;if(!e.giu&&e.y<.8){e.giu=true;e.landT=.25;shake(.4);sfx('slam');burst(e.x,.2,0xb9ad98,24,7,2);popNum(e.x,e.y+e.h+.9,'Riprende fiato!','crit');}
+      e.x=bkX(e.x+e.vx*dt);e.y=clamp(e.y+e.vy*dt,.3,CEIL-e.h-.2);}if(e.t>posaDi(e).t){e.state='move';e.t=0;e.nMv=0;}return true;}
+  const era=e.state,r=_bkPo.apply(this,arguments);if(!e.fly||e.arch==='dragon')return r;
+  if(e.mv&&e.state==='rest'&&era!=='rest')e.nMv=(e.nMv||0)+1;
+  // dopo una o due mosse scende; la pausa parte quando la mossa è finita davvero
+  if(e.state==='move'&&era==='rest'&&e.nMv>=posaDi(e).ogni&&!e.vanish&&!e.act){e.state='posaB';e.t=0;e.giu=false;}
+  return r;};
 requestAnimationFrame(frame);
 })();
 </script>

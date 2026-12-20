@@ -393,7 +393,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
   ARRV.bacheca=C.children.slice(n0);
   const mk=x=>{const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),x,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);return r;};
   INTER.push({id:'forge',x:FORGE_X,y:2.2,name:'Fabbro',sub:()=>`${FRAG.n} frammenti · smonta e migliora gli oggetti`,ring:mk(FORGE_X),act:()=>openForge()});
-  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Bacheca',sub:()=>'Trofei, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
+  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Missioni e classifica',sub:()=>'Missioni, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
 
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
