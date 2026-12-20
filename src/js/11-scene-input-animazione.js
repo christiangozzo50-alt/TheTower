@@ -433,7 +433,7 @@ $('cineChoice').addEventListener('click',e=>{const b=e.target.closest('.cc');if(
 $('cineChoice').addEventListener('focusin',e=>{const b=e.target.closest('.cc');if(b&&G.cine)G.cine.hover=+b.dataset.i;});
 $('cineChoice').addEventListener('mouseover',e=>{const b=e.target.closest('.cc');if(b&&G.cine)G.cine.hover=+b.dataset.i;});
 $('cineChoice').addEventListener('keydown',e=>{if(!G.cine)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=(G.cine.hover+(e.key==='ArrowRight'?1:2))%3;const b=$('cineChoice').querySelector(`.cc[data-i="${n}"]`);if(b)b.focus();e.preventDefault();}});
-$('cineSkip').onclick=()=>{if(G.bi){finishBossIntro();return;}if(G.cine&&!G.cine.done){G.cine.done=true;cineCard(null);fadeThen(cineEnd);}};
+$('cineSkip').onclick=()=>{if(G.bi)return;if(G.cine&&!G.cine.done){G.cine.done=true;cineCard(null);fadeThen(cineEnd);}};
 
 /* ---------- Tutorial delle prigioni ---------- */
 const kl=a=>touchUI()?'':`<kbd>${inputLabel(a)}</kbd>`;
@@ -521,7 +521,7 @@ addEventListener('keydown',e=>{
   if(G.state==='upgrade'&&/^Digit[1-3]$/.test(e.code)){pickCard(+e.code.slice(5)-1);return;}
   if(G.state==='select'&&/^Digit[1-4]$/.test(e.code)){const b=$('clist').querySelector(`.cl[data-i="${+e.code.slice(5)-1}"]`);if(b)b.click();return;}
   const a=actionFor(e.code);
-  if(G.state==='bossintro'){e.preventDefault();if(!e.repeat&&G.bi&&G.bi.t>0.4&&(a==='atk'||a==='jump'||a==='use'||a==='pause'||e.code==='Escape'||e.code==='Enter'||e.code==='Space'))finishBossIntro();return;}
+  if(G.state==='bossintro'){e.preventDefault();return;}
   if(G.state==='tip'||G.state==='enter'){e.preventDefault();return;}
   if(a==='pause'||e.code==='Escape'){
     if(!$('settings').hidden)closeSettings();else if(G.state==='select')closeSelect(false);else if(G.state==='wardrobe')closeWardrobe();
@@ -533,7 +533,7 @@ addEventListener('keydown',e=>{
   else if(G.state==='climb'&&(a==='left'||a==='right')){e.preventDefault();if(!e.repeat)press(a,true);}   // sulle scale: indietro annulla la salita
 });
 addEventListener('keyup',e=>{const a=actionFor(e.code);if(a)press(a,false);});
-canvas.addEventListener('pointerdown',e=>{audioInit();if(G.state==='intro'||G.state==='waking')return;if(G.state==='bossintro'){if(G.bi&&G.bi.t>0.4)finishBossIntro();return;}
+canvas.addEventListener('pointerdown',e=>{audioInit();if(G.state==='intro'||G.state==='waking')return;if(G.state==='bossintro')return;
   if(e.pointerType==='mouse'&&e.button===0&&(G.state==='play'||G.state==='cellar'))press('atk',true);});
 addEventListener('pointerup',e=>{if(e.pointerType==='mouse')press('atk',false);});
 addEventListener('blur',()=>{clearInput();pause();});

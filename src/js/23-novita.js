@@ -108,9 +108,10 @@ function gradeTick(){if(!novOn()||G.safe)return;G.stMax=Math.max(G.stMax||0,G.cm
 const HZ={barrelG:null};
 function hzMats(){if(HZ.m)return HZ.m;const k=m=>{m.userData.keep=true;return m;};
   HZ.m={red:k(toon(0xb8322a)),redD:k(toon(0x6e1c18)),band:k(toon(0xe8c34a,{emissive:0x5a3a00,emissiveIntensity:0.3})),iron:k(toon(0x3c3c44)),
-    wax:k(toon(0xf3e7c9)),flame:k(new THREE.MeshBasicMaterial({color:0xffc35a})),spike:k(toon(0x9aa0aa)),base:k(toon(0x2e2e34)),
+    wax:k(toon(0xf3e7c9)),flame:k(new THREE.MeshBasicMaterial({color:0xffc35a})),spike:k(toon(0xc4ccd8,{emissive:0x39404c,emissiveIntensity:.5})),base:k(toon(0x2e2e34)),
     glow:k(new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending})),
-    dark:k(new THREE.MeshBasicMaterial({color:0x07060a})),crack:k(new THREE.MeshBasicMaterial({color:0x14121a}))};return HZ.m;}
+    dark:k(new THREE.MeshBasicMaterial({color:0x07060a})),crack:k(new THREE.MeshBasicMaterial({color:0x0a080e})),
+    spikeB:k(toon(0xc2301e,{emissive:0x5a1008,emissiveIntensity:.55})),punta:k(new THREE.MeshBasicMaterial({color:0xfff0dc}))};return HZ.m;}
 function buildBarrelHz(x){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,-0.7);levelGroup.add(g);
   if(scBarile(g))return {k:'barile',x,g,state:0,t:0};      // quello scolpito (80-scoppio.js)
   mesh(new THREE.LatheGeometry(BARREL_PTS,18),M.red,0,0,0,g);for(const y of [0.2,0.85]){const r=mesh(new THREE.TorusGeometry(0.43,0.03,6,24),M.iron,0,y,0,g);r.rotation.x=Math.PI/2;}
@@ -125,17 +126,31 @@ function buildChandHz(x){const M=hzMats(),g=new THREE.Group(),y=6.4;g.position.s
   for(let i=0;i<6;i++){const a=i/6*TAU,cx=Math.cos(a)*0.95,cz=Math.sin(a)*0.95;mesh(new THREE.CylinderGeometry(0.06,0.06,0.28,8),M.wax,cx,0.2,cz,g,true);const f=mesh(new THREE.ConeGeometry(0.05,0.16,6),M.flame,cx,0.42,cz,g,true);f.userData.fl=1;}
   mesh(sph(0.6,12,8),M.glow,0,0.3,0,g,true);
   return {k:'lampadario',x,g,y,state:0,vy:0,t:0};}
+// spuntoni: piastra di ferro col bordo rosso, i fori si arroventano prima dell'uscita e le punte si vedono sempre un po'
 function buildSpikeHz(x){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,0);levelGroup.add(g);
-  mesh(rbox(2.7,0.12,1.9,0.04),M.base,0,0.03,-0.1,g,true);const sp=new THREE.Group();g.add(sp);
-  for(let i=0;i<7;i++)for(let j=0;j<3;j++)mesh(new THREE.ConeGeometry(0.1,0.55,5),M.spike,-1.15+i*0.383+(j%2)*0.19,0.27,-0.7+j*0.6,sp,true);
-  sp.position.y=-0.5;return {k:'spuntoni',x,g,sp,hit:new Map()};}
+  mesh(rbox(2.95,0.14,2.1,0.04),M.spikeB,0,0.04,-0.1,g,true);const pl=mesh(rbox(2.62,0.14,1.78,0.03),M.base,0,0.065,-0.1,g,true);
+  for(const [cx,cz] of [[-1.38,-1.05],[1.38,-1.05],[-1.38,.85],[1.38,.85]])mesh(sph(0.10,10,7),M.band,cx,0.13,cz,g,true);
+  // strisce oblique d'allarme sul bordo davanti
+  for(let i=0;i<9;i++){const q=mesh(new THREE.BoxGeometry(0.15,0.10,0.02),M.band,-1.26+i*0.315,0.045,0.962,g,true);q.rotation.z=-0.5;}
+  const caldo=new THREE.MeshBasicMaterial({color:0xff4a1e,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),fori=new THREE.Group();g.add(fori);
+  const sp=new THREE.Group();g.add(sp);for(let i=0;i<7;i++)for(let j=0;j<3;j++){const a=-1.15+i*0.383-(j%2?0:0)+(j%2)*0.0,z=-0.7+j*0.6,f=mesh(new THREE.CircleGeometry(0.155,12),M.dark,a,0.137,z,g,true);f.rotation.x=-Math.PI/2;const h=mesh(new THREE.RingGeometry(0.10,0.175,14),caldo,a,0.142,z,fori,true);h.rotation.x=-Math.PI/2;
+    mesh(new THREE.ConeGeometry(0.125,0.78,6),M.spike,a,0.39,z,sp,true);mesh(new THREE.ConeGeometry(0.052,0.26,6),M.punta,a,0.665,z,sp,true);}
+  const al=new THREE.Mesh(new THREE.PlaneGeometry(3.5,1.5),new THREE.MeshBasicMaterial({map:hzSfuma(),color:0xff3a1a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));al.position.set(0,.72,-.95);al.userData.skipOl=true;g.add(al);
+  sp.position.y=-0.60;return {k:'spuntoni',x,g,sp,caldo,al,hit:new Map()};}
+// sfumatura morbida dal basso verso l'alto
+function hzSfuma(){if(HZ.sf)return HZ.sf;const [c,q]=cv(64,64),a=q.createRadialGradient(32,60,2,32,60,34);a.addColorStop(0,'rgba(255,255,255,1)');a.addColorStop(.5,'rgba(255,255,255,.35)');a.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=a;q.fillRect(0,0,64,64);HZ.sf=new THREE.CanvasTexture(c);HZ.sf.userData=HZ.sf.userData||{};HZ.sf.userData.keep=true;return HZ.sf;}
+// muro crepato: pietre più chiare e sporgenti in una cornice di buio, crepe larghe da cui filtra la luce della stanza nascosta
 function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,-3.05);levelGroup.add(g);
   const niche=mesh(new THREE.PlaneGeometry(2.0,2.8),M.dark,0,1.45,-0.08,g,true);
-  const slab=new THREE.Group();g.add(slab);const zc=new THREE.Color(ZONES[zoneIndex(G.floor)].wall),stone=toon(zc.clone().multiplyScalar(0.92)),stoneL=toon(zc.clone().multiplyScalar(1.08));
-  const pcs=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const p=mesh(rbox(0.78,0.72,0.28,0.06),(i+j)%2?stone:stoneL,-0.8+i*0.8,0.38+j*0.74,0.05,slab);p.rotation.z=rand(-0.04,0.04);pcs.push(p);}
-  for(const [cx,cy,l,a] of [[-0.3,1.6,1.4,0.9],[0.25,1.2,1.2,-0.7],[0.0,2.2,0.9,0.2],[0.5,0.7,0.8,1.2]])mesh(new THREE.BoxGeometry(0.08,l,0.06),M.crack,cx,cy,0.22,slab,true).rotation.z=a;
-  for(let i=0;i<5;i++)mesh(rbox(rand(0.15,0.3),rand(0.1,0.2),0.2,0.04),stone,rand(-1,1),0.08,0.45+rand(0,0.3),g,true);
-  return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0};}
+  const slab=new THREE.Group();g.add(slab);mesh(new THREE.PlaneGeometry(2.62,3.16),M.dark,0,1.52,0.0,slab,true);
+  const zc=new THREE.Color(ZONES[zoneIndex(G.floor)].wall),hs={};zc.getHSL(hs);const tono=k=>new THREE.Color().setHSL(hs.h,hs.s*.8,clamp(Math.max(.34,hs.l)*k,0,.85)),stone=toon(tono(1.05)),stoneL=toon(tono(1.32));
+  const pcs=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const p=mesh(rbox(0.74,0.68,0.36,0.07),(i+j)%2?stone:stoneL,-0.8+i*0.8,0.38+j*0.74,0.10+rand(0,.07),slab);p.rotation.z=rand(-0.07,0.07);pcs.push(p);}
+  // crepe: bordo nero largo e luce dentro
+  const luce=new THREE.MeshBasicMaterial({color:0xffc45a,transparent:true,opacity:.9}),cr=(x0,y0,L)=>{let a=x0,b=y0;for(const [dx,dy,w] of L){const l=Math.hypot(dx,dy),r=Math.atan2(dy,dx)-Math.PI/2;for(const [m,s,z] of [[M.crack,w,.335],[luce,w*.46,.352]]){const q=mesh(new THREE.BoxGeometry(s,l+w*.5,.02),m,a+dx/2,b+dy/2,z,slab,true);q.rotation.z=r;}a+=dx;b+=dy;}};
+  cr(-.10,.30,[[.22,.50,.15],[-.34,.46,.19],[.30,.52,.21],[-.16,.48,.16],[.20,.40,.09]]);cr(-.22,1.26,[[-.40,.18,.14],[-.26,.36,.09]]);cr(.08,1.78,[[.42,.10,.14],[.30,-.30,.10],[.12,-.30,.07]]);cr(.12,.80,[[.40,-.12,.12],[.28,.20,.07]]);cr(-.08,2.26,[[-.42,.22,.09]]);
+  const al=new THREE.Mesh(new THREE.PlaneGeometry(4.4,3.4),new THREE.MeshBasicMaterial({map:hzSfuma(),color:0xffb04a,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));al.position.set(0,1.62,.45);al.userData.skipOl=true;slab.add(al);
+  for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
+  return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
 function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
@@ -217,12 +232,12 @@ function hzTick(dt){if(!G.haz||!G.haz.length||G.scene!=='tower')return;if(G.stat
     else if(h.k==='lampadario'){if(h.state===0){h.g.rotation.z=Math.sin(G.time*1.3+h.x)*0.04;for(const c of h.g.children)if(c.userData.fl)c.scale.y=1+Math.sin(G.time*14+c.position.x*9)*0.15;}
       else if(h.state===1){h.vy+=GRAV*dt;h.g.position.y+=h.vy*dt;h.g.rotation.z+=dt*0.6;if(h.g.position.y<=0.2)chandCrash(h);}
       else if(h.state===2&&h.t>0){h.t-=dt;if(h.t<=0)levelGroup.remove(h.g);}}
-    else if(h.k==='spuntoni'){const ph=(now+h.x*0.13)%3.2,up=ph>2.5,warn=ph>2.1&&!up;const ty=up?0:warn?-0.32:-0.5;h.sp.position.y=lerp(h.sp.position.y,ty,Math.min(1,dt*(up?28:8)));
+    else if(h.k==='spuntoni'){const ph=(now+h.x*0.13)%3.2,up=ph>2.5,warn=ph>2.1&&!up;const ty=up?0:warn?-0.36:-0.60,cal=up?1:clamp((ph-1.3)/.8,0,1);if(h.caldo){h.caldo.opacity=.30+.70*cal*(warn?.7+.3*Math.sin(now*34):1);h.al.material.opacity=up?.75:.10+.55*cal;}h.sp.position.y=lerp(h.sp.position.y,ty,Math.min(1,dt*(up?28:8)));
       if(warn&&Math.random()<0.3)burst(h.x+rand(-1.2,1.2),0.15,0x9aa0aa,1,1.5,1,0);
       if(up){if(!P.dead&&Math.abs(P.x-h.x)<1.35+P.w/2&&P.y<0.5&&!(P.invul>0))hurtPlayer(Math.round(S.maxHp*0.08),h.x);
         if(!MP.live()||MP.host)for(const e of foes()){if(e.fly)continue;if(Math.abs(e.x-h.x)<1.35+e.w/2&&e.y<0.6&&(h.hit.get(e)||0)<now){h.hit.set(e,now+1);
             const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{hzHit(e,e.type==='boss'?weaponDamage()*2:Math.max(weaponDamage()*1.5,e.maxHp*0.22),e.x>=h.x?1:-1,{kb:3,ky:9,stun:0.5});}finally{MP.hitFrom=hf;}}}}}
-    else if(h.k==='muro'&&h.state===0){if(Math.random()<dt*0.8)burst(h.x+rand(-0.8,0.8),rand(0.6,2.6),0xb8ac98,2,1.2,1,0.5,-2.8);}   // polvere che cade dalle crepe: un indizio
+    else if(h.k==='muro'&&h.state===0){const q=.5+.5*Math.sin(now*2.6),v=clamp(1-(Math.abs(P.x-h.x)-3)/9,0,1);if(h.luce){h.luce.opacity=.62+.38*q;h.al.material.opacity=.16+.16*q+.16*v;}if(Math.random()<dt*2.2)burst(h.x+rand(-0.9,0.9),rand(0.6,2.8),Math.random()<.4?0xffd27a:0xb8ac98,2,1.2,1,0.5,-2.6);}   // polvere che cade dalle crepe: un indizio
     else if(h.k==='muro'&&h.state===3&&h.rune){h.rune.rotation.y+=dt*2;h.rune.position.y=1.5+Math.sin(G.time*3)*0.12;
       if(!P.dead&&G.state==='play'&&Math.abs(P.x-h.x)<1.2){h.state=4;h.g.remove(h.rune);burst(h.x,1.6,0xffd27a,30,6,3,0.3);sfx('legend');heal(Math.round(S.maxHp*0.3));popNum(P.x,P.y+2.8,'Benedizione!','xp');setTimeout(()=>{if(G.state==='play'&&!P.dead)openUpgrade();},350);}}}}
 

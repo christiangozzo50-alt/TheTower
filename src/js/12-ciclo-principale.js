@@ -162,7 +162,7 @@ function pollPad(){const gp=padGet();
   if(G.state==='climb'){for(const a of PAD_ACTS){const v=a==='left'?L:a==='right'?R:false;if(v!==!!PAD.prev['g_'+a]){PAD.prev['g_'+a]=v;press(a,v);}}return;}   // sulle scale conta solo la direzione: indietro annulla la salita
   padRelease();
   if(G.state==='cine'&&!$('cineSkip').hidden&&edge('st',B(9))){$('cineSkip').click();return;}
-  if(G.state==='bossintro'){if(edge('a',B(0))|edge('st',B(9))){if(G.bi&&G.bi.t>0.4)finishBossIntro();}return;}
+  if(G.state==='bossintro')return;
   // menu: il cursore parte da solo sul tasto principale e un tasto premuto appena prima non conferma per sbaglio
   {const root=[...document.querySelectorAll('.screen:not([hidden]),#cineChoice:not([hidden]),#nameGate:not([hidden])')].pop()||null;
     if(root!==PAD.root){PAD.root=root;PAD.menuAt=performance.now();}

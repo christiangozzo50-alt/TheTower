@@ -296,11 +296,11 @@ function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.lengt
     for(let i=0;i<7;i++){const m=new THREE.Mesh(chunkGeo,chunkMat(i%3?0x7a5a3a:0x55443a));m.scale.set(0.5,rand(0.6,1.3),0.25);m.position.set(bx+rand(-.3,.3),0.6,b.g.position.z);scene.add(m);
       G.chunks.push({m,vx:rand(-5,5)+P.face*3,vy:rand(4,9),vz:rand(-1.5,2),rx:rand(-10,10),rz:rand(-10,10),t:0});}
     barrelLoot(bx);}}
-// cosa c'è dentro un barile: 1,5% oggetto, 35% benda, 60,5% esperienza, 3% niente
+// cosa c'è dentro un barile: 1,5% oggetto, 20% benda, 60,5% esperienza, 18% niente
 function barrelLoot(bx){const r=Math.random(),f=G.floor;
   if(r<0.015){popNum(bx,2.2,'Oggetto!','xp');openLoot(Math.random()<0.5?{weapon:makeWeapon(G.cls.weapon,rollRarity(f,0),f)}:{gear:makeGear(pick(Object.keys(GEAR)),rollRarity(f,0),f)});}
-  else if(r<0.365){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
-  else if(r<0.97)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
+  else if(r<0.215){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
+  else if(r<0.82)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
 function updSafe(){nearSafe=null;if(!G.safe||G.state!=='play')return;for(const it of G.safeInter)if(Math.abs(P.x-it.x)<1.8&&P.y<1.6){nearSafe=it;break;}
   const pr=$('prompt');if(nearSafe){pr.hidden=false;$('promptName').textContent=nearSafe.name;$('promptSub').textContent=nearSafe.sub();$('promptKey').textContent=inputLabel('use');$('promptKey').hidden=touchUI();
     const [sx,sy]=toScreen(nearSafe.x,nearSafe.y,-1.2);pr.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;if(isTouch){$('bUse').hidden=false;$('bUse').textContent='Usa: '+nearSafe.name;}
@@ -377,7 +377,7 @@ function startBossIntro(){
   G.state='bossintro';clearInput();['hud','touch','prompt','bUse'].forEach(id=>$(id).hidden=true);showMeds(false);setHint('',0);
   G.bi={t:0,f,d,title,line,bx:GATE_X-5,by:0,e:null,cp:camPos.clone(),cl:camLook.clone(),rl:roomLight.intensity,roared:false,said:false,back:false,col:'#'+d.color.toString(16).padStart(6,'0')};
   clearTimeout(startBossIntro.tm);const ci=$('cine');ci.hidden=false;ci.classList.add('boss');void ci.offsetWidth;ci.classList.add('on');
-  $('cineSkip').hidden=false;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');
+  $('cineSkip').hidden=true;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');   // l'entrata del guardiano non si salta
   const bc=$('bossCard');bc.hidden=true;bc.classList.remove('on');bc.style.setProperty('--bc',G.bi.col);
   $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+f:'Guardiano · piano '+f;$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
   MUS.mood='bossintro';roomLight.intensity=0.12;}
