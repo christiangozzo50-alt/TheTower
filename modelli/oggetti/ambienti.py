@@ -653,3 +653,4 @@ PAL=dict(cuoio=0x5a3a22,cuoio2=0x8f6036,pelo=0x716c7a,capelli=0x4e4a58,lana=0xef
 
 from famigli import FAMIGLI,PAL_FAMIGLI   # le creaturine che seguono gli eroi
 from ferro import FERRO,PAL_FERRO,AUTOMI,PAL_AUTOMI   # la Torre di Ferro
+from cantina import CANTINA,PAL_CANTINA   # il seminterrato medievale

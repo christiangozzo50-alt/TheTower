@@ -388,7 +388,7 @@ function portraitImg(){if(PORTRAIT.v!=null)return PORTRAIT.v;try{const m=merchan
   const [cn,x]=cv(128,48);x.fillStyle='#5a4020';x.fillRect(0,0,128,48);
   x.strokeStyle='#c8963a';x.lineWidth=4;x.strokeRect(3,3,122,42);x.fillStyle='#ffd27a';x.font='bold 22px "Pixelify Sans", monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('BOTTEGA',64,25);
   const tx=new THREE.CanvasTexture(cn);tx.magFilter=THREE.NearestFilter;
-  const sg=new THREE.Group();sg.position.set(SHOP_X-0.4,3.7,-1.7);C.add(sg);
+  const sg=new THREE.Group();sg.position.set(SHOP_X-0.4,3.7,-1.7);cellarFe.add(sg);
   mesh(new THREE.PlaneGeometry(1.7,0.64),new THREE.MeshBasicMaterial({map:tx}),0,0,0.04,sg,true);mesh(rbox(1.78,0.7,0.06,0.02),toon(0x2a2a32),0,0,0,sg);
   for(const s of [-0.7,0.7])mesh(new THREE.CylinderGeometry(0.02,0.02,CELLAR_CEIL-3.9,6),toon(0x3a3a44),s,(CELLAR_CEIL-3.9)/2+0.32,0,sg,true);
   const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),SHOP_X,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);

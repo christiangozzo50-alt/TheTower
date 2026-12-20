@@ -67,3 +67,7 @@ Forme: `modelli/oggetti/ambienti.py eventi` → `eroi/c_eventi-4.bin`.
 ## Famigli
 La carta "Famiglio" porta una creatura diversa per ogni eroe: elenco, colori e nomi in `FAMI`, dentro `src/js/84-famiglio.js` (volo, mira, festa, sonno).
 Forme: `modelli/oggetti/famigli.py` → `eroi/c_famigli-4.bin`. Danno e ritmo dei colpi stanno in `famSpara`.
+
+## Seminterrato
+Ha due abiti con le stesse postazioni: la cantina del castello in pietra (`src/js/89-cantina.js`, gruppo `cellarMe`, forme `modelli/oggetti/cantina.py` → `eroi/c_cantina-4.bin`) e la fucina di ferro di prima (gruppo `cellarFe`), conservata per la Torre di Ferro.
+`cantinaStile('pietra'|'ferro')` li scambia. Quale si vede lo decide `CANT.scegli()`: per la seconda torre basta che risponda `'ferro'`. Anche la stanza delle impostazioni segue lo stile.

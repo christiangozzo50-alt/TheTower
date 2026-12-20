@@ -385,6 +385,8 @@ function updProps(dt){
    IL SEMINTERRATO (menu esplorabile)
    ========================================================= */
 const cellarG=new THREE.Group();scene.add(cellarG);
+// due abiti per lo stesso seminterrato: cellarFe la fucina di ferro (sarà quella della Torre di Ferro), cellarMe la cantina del castello (file 89). Se ne vede uno solo
+const cellarFe=new THREE.Group(),cellarMe=new THREE.Group();cellarG.add(cellarFe,cellarMe);cellarMe.visible=false;
 const cellarLights=[],INTER=[],wdDoors=[],ARRV={};   // ARRV: arredo di prima, che lascia il posto a quello scolpito (file 59)
 let cellarWD=null,safeG=null;const WD_X=7.4;
 let dust=null,pedRunes=null,pedBeam=null,cellarBlanket=null;
@@ -425,34 +427,34 @@ CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){po
     if(y>CELLAR_CEIL){y=0;x=o.src?o.src[i%o.src.length]+rand(-0.6,0.6):rand(-CH,CH);}a.setX(i,x);a.setY(i,y);}a.needsUpdate=true;});return pts;};
 
 (function buildCellar(){
-  const C=cellarG;
+  const C=cellarG,F=cellarFe;
   const iron=toon(0x4a4a54),ironD=toon(0x2a2a32),brass=toon(0xc8963a),copper=toon(0xb06a3a),brick=toon(0x6a3a2a),orange=0xff7a2e,teal=0x3fcfc0;
   const wood=toon(0x7a5434),woodD=toon(0x4a3220);
   // stanza: mattoni scuri, pavimento di lastre rivettate, travi di ferro
-  mesh(new THREE.PlaneGeometry(CH*2+6,14),mat(0xffffff,{roughness:0.95,map:CFX.brick()}),0,4,-3.2,C,true);
-  mesh(new THREE.BoxGeometry(CH*2+6,6,8),mat(0xffffff,{roughness:0.7,metalness:0.3,map:CFX.plate()}),0,-3,0.6,C,true);
-  for(const s of [-1,1])mesh(new THREE.BoxGeometry(2,14,8),mat(0x1e1414,{roughness:1}),s*(CH+1),4,0.2,C,true);
-  mesh(new THREE.BoxGeometry(CH*2+6,1,7),mat(0x140c0a,{roughness:1}),0,CELLAR_CEIL+0.7,-0.2,C,true);
-  for(let x=-CH+0.5;x<=CH;x+=3.5)mesh(rbox(0.4,0.5,7,0.04),ironD,x,CELLAR_CEIL-0.05,-0.2,C,true);
-  mesh(rbox(CH*2+2,0.5,0.3,0.04),ironD,0,CELLAR_CEIL-0.4,-2.9,C,true);
+  mesh(new THREE.PlaneGeometry(CH*2+6,14),mat(0xffffff,{roughness:0.95,map:CFX.brick()}),0,4,-3.2,F,true);
+  mesh(new THREE.BoxGeometry(CH*2+6,6,8),mat(0xffffff,{roughness:0.7,metalness:0.3,map:CFX.plate()}),0,-3,0.6,F,true);
+  for(const s of [-1,1])mesh(new THREE.BoxGeometry(2,14,8),mat(0x1e1414,{roughness:1}),s*(CH+1),4,0.2,F,true);
+  mesh(new THREE.BoxGeometry(CH*2+6,1,7),mat(0x140c0a,{roughness:1}),0,CELLAR_CEIL+0.7,-0.2,F,true);
+  for(let x=-CH+0.5;x<=CH;x+=3.5)mesh(rbox(0.4,0.5,7,0.04),ironD,x,CELLAR_CEIL-0.05,-0.2,F,true);
+  mesh(rbox(CH*2+2,0.5,0.3,0.04),ironD,0,CELLAR_CEIL-0.4,-2.9,F,true);
   // tubi di rame con flange e valvole rosse
-  for(const [y,z,r] of [[4.9,-2.95,0.13],[5.3,-2.8,0.09]]){mesh(new THREE.CylinderGeometry(r,r,CH*2+2,12),copper,0,y,z,C).rotation.z=Math.PI/2;
-    for(let x=-CH+1;x<=CH-1;x+=3)mesh(new THREE.CylinderGeometry(r*1.4,r*1.4,0.08,12),brass,x,y,z,C).rotation.z=Math.PI/2;}
-  for(const x of [-14.3,-8.5,0.45,5.0,10.35]){mesh(rbox(0.45,CELLAR_CEIL,0.45,0.04),ironD,x,CELLAR_CEIL/2,-2.85,C);for(let y=0.6;y<CELLAR_CEIL;y+=1.2)for(const s of [-1,1])mesh(sph(0.04,6,4),brass,x+s*0.15,y,-2.6,C,true);}
-  for(const x of [-14.3,0.45,10.35])CFX.spin(CFX.gear(C,x,4.9,-2.6,0.22,toon(0xc03a2a),6),2);
+  for(const [y,z,r] of [[4.9,-2.95,0.13],[5.3,-2.8,0.09]]){mesh(new THREE.CylinderGeometry(r,r,CH*2+2,12),copper,0,y,z,F).rotation.z=Math.PI/2;
+    for(let x=-CH+1;x<=CH-1;x+=3)mesh(new THREE.CylinderGeometry(r*1.4,r*1.4,0.08,12),brass,x,y,z,F).rotation.z=Math.PI/2;}
+  for(const x of [-14.3,-8.5,0.45,5.0,10.35]){mesh(rbox(0.45,CELLAR_CEIL,0.45,0.04),ironD,x,CELLAR_CEIL/2,-2.85,F);for(let y=0.6;y<CELLAR_CEIL;y+=1.2)for(const s of [-1,1])mesh(sph(0.04,6,4),brass,x+s*0.15,y,-2.6,F,true);}
+  for(const x of [-14.3,0.45,10.35])CFX.spin(CFX.gear(F,x,4.9,-2.6,0.22,toon(0xc03a2a),6),2);
   // ingranaggi grandi a muro
-  CFX.spin(CFX.gear(C,-4.2,4.4,-3.05,0.95,brass,16),0.35);CFX.spin(CFX.gear(C,-2.75,3.85,-3.08,0.55,copper,10),-0.6);CFX.spin(CFX.gear(C,9.1,4.6,-3.05,0.8,brass,14),-0.4);CFX.spin(CFX.gear(C,-15.4,4.5,-3.05,0.85,copper,15),0.3);CFX.spin(CFX.gear(C,16.9,3.0,-3.05,1.15,brass,18),-0.25);CFX.spin(CFX.gear(C,17.9,4.5,-3.08,0.5,copper,10),0.55);
+  CFX.spin(CFX.gear(F,-4.2,4.4,-3.05,0.95,brass,16),0.35);CFX.spin(CFX.gear(F,-2.75,3.85,-3.08,0.55,copper,10),-0.6);CFX.spin(CFX.gear(F,9.1,4.6,-3.05,0.8,brass,14),-0.4);CFX.spin(CFX.gear(F,-15.4,4.5,-3.05,0.85,copper,15),0.3);CFX.spin(CFX.gear(F,16.9,3.0,-3.05,1.15,brass,18),-0.25);CFX.spin(CFX.gear(F,17.9,4.5,-3.08,0.5,copper,10),0.55);
   // canale di lava davanti, con bordi di ferro
-  const lt=CFX.lava();mesh(new THREE.PlaneGeometry(CH*2+4,0.8),new THREE.MeshBasicMaterial({map:lt}),0,0.02,3.7,C,true).rotation.x=-Math.PI/2;
+  const lt=CFX.lava();mesh(new THREE.PlaneGeometry(CH*2+4,0.8),new THREE.MeshBasicMaterial({map:lt}),0,0.02,3.7,F,true).rotation.x=-Math.PI/2;
   cellarAnims.push(dt=>{lt.offset.x+=dt*0.03;});
-  for(const z of [3.25,4.15])mesh(rbox(CH*2+4,0.16,0.12,0.03),ironD,0,0.08,z,C);
-  mesh(new THREE.PlaneGeometry(CH*2+4,0.9),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,0.3,3.7,C,true);
-  for(const x of [-8.5,8.5])CFX.light(C,0xff6a1a,1.1,11,x,0.6,3.7,true);
+  for(const z of [3.25,4.15])mesh(rbox(CH*2+4,0.16,0.12,0.03),ironD,0,0.08,z,F);
+  mesh(new THREE.PlaneGeometry(CH*2+4,0.9),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,0.3,3.7,F,true);
+  CFX.lum={lava:[-8.5,8.5].map(x=>CFX.light(C,0xff6a1a,1.1,11,x,0.6,3.7,true))};
   // scaffali e casse della bottega (il mercante è in 16-pvp-negozio-mercante.js)
   const MERCH_X=-6.0;   // bottega del mercante (scambiata col banco da lavoro)
-  for(const y of [2.0,2.8])mesh(rbox(2.2,0.08,0.4,0.02),ironD,MERCH_X,y,-2.95,C);
-  CLASSES.slice(0,4).forEach((c,i)=>{const w=buildWeaponMesh(c.weapon,0,null).g;w.scale.setScalar(0.55);w.position.set(MERCH_X-0.75+i*0.5,2.75,-2.85);w.rotation.y=Math.PI/2;C.add(w);});
-  CFX.crate(C,MERCH_X+1.3,0,-2.4,0.8,wood,ironD);CFX.crate(C,MERCH_X+1.45,0.8,-2.45,0.5,wood,ironD);
+  for(const y of [2.0,2.8])mesh(rbox(2.2,0.08,0.4,0.02),ironD,MERCH_X,y,-2.95,F);
+  CLASSES.slice(0,4).forEach((c,i)=>{const w=buildWeaponMesh(c.weapon,0,null).g;w.scale.setScalar(0.55);w.position.set(MERCH_X-0.75+i*0.5,2.75,-2.85);w.rotation.y=Math.PI/2;F.add(w);});
+  CFX.crate(F,MERCH_X+1.3,0,-2.4,0.8,wood,ironD);CFX.crate(F,MERCH_X+1.45,0.8,-2.45,0.5,wood,ironD);
   // banco da lavoro = impostazioni: ferro, morsa, progetti, attrezzi appesi
   const bx=-16.8;   // banco da lavoro (dove prima c'era il mercante)
   const nb=C.children.length;mesh(rbox(2.6,0.12,1.0,0.03),iron,bx,1.0,-1.7,C);for(const dx of [-1.15,1.15])mesh(rbox(0.12,1.0,0.9,0.02),ironD,bx+dx,0.5,-1.7,C);mesh(rbox(2.3,0.06,0.8,0.02),ironD,bx,0.3,-1.7,C);
@@ -462,7 +464,7 @@ CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){po
   CFX.gear(C,bx+0.85,1.12,-1.75,0.16,brass,8).rotation.x=-Math.PI/2;
   mesh(rbox(2.4,1.2,0.06,0.02),ironD,bx,2.8,-3.08,C);for(let i=0;i<7;i++)mesh(rbox(0.05,rand(0.4,0.8),0.04,0.01),toon(0xb8c0cc),bx-1.05+i*0.35,2.85,-3.02,C);
   mesh(new THREE.CylinderGeometry(0.12,0.12,0.2,12),mat(0xffd27a,{emissive:0xffa030,emissiveIntensity:1.4}),bx+0.9,2.2,-2.6,C,true);
-  ARRV.banco=C.children.slice(nb);CFX.light(C,0xffb050,0.8,7,bx+0.6,2.0,-1.0);
+  ARRV.banco=C.children.slice(nb);CFX.lum.banco=CFX.light(C,0xffb050,0.8,7,bx+0.6,2.0,-1.0);
   let n0=C.children.length;
   // piedistallo delle classi: piattaforma meccanica con ingranaggio che gira, rastrelliera alle spalle
   mesh(new THREE.CylinderGeometry(1.05,1.1,0.2,24),ironD,PED_X,0.1,PED_Z,C);mesh(new THREE.CylinderGeometry(0.9,0.95,0.32,24),iron,PED_X,0.36,PED_Z,C);
@@ -473,7 +475,7 @@ CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){po
   for(const a of [0.7,2.4,3.9,5.5])mesh(new THREE.CylinderGeometry(0.07,0.07,0.6,8),toon(0xb8c0cc),PED_X+Math.cos(a)*1.0,0.3,PED_Z+Math.sin(a)*1.0,C);
   ARRV.altare.push(...C.children.slice(n0));
   pedBeam=mesh(new THREE.CylinderGeometry(0.85,1.0,CELLAR_CEIL,32,1,true),new THREE.MeshBasicMaterial({color:teal,transparent:true,opacity:0.04,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),PED_X,CELLAR_CEIL/2+0.5,PED_Z,C,true);
-  CFX.light(C,0x7ff0e4,0.7,6,PED_X,3.4,PED_Z+0.8,true);
+  CFX.lum.ped=CFX.light(C,0x7ff0e4,0.7,6,PED_X,3.4,PED_Z+0.8,true);
   n0=C.children.length;
   const rx=PED_X;for(const s of [-1.3,1.3])mesh(rbox(0.16,2.6,0.16,0.05),ironD,rx+s,1.5,-2.85,C);
   for(const y of [0.7,2.65])mesh(rbox(2.8,0.12,0.18,0.05),ironD,rx,y,-2.85,C);
@@ -494,16 +496,16 @@ CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){po
   n0=C.children.length;CFX.crate(C,10.9,0,-2.5,0.8,wood,ironD);ARRV.casse=C.children.slice(n0);
   // scala di grata con ringhiera verso la porta di ferro
   const sX0=CSCALA,sN=7,sW=0.52,sH=0.48,grate=toon(0x5a5a64);
-  for(let i=0;i<sN;i++){const h=(i+1)*sH;mesh(rbox(sW+0.03,0.1,1.5,0.02),grate,sX0+sW*(i+0.5),h-0.05,-2.2,C);}
-  for(const z of [-1.46,-2.94]){const sl=mesh(rbox(5.0,0.22,0.08,0.02),ironD,sX0+1.75,1.55,z,C);sl.rotation.z=Math.atan2(sN*sH,sN*sW);}
-  mesh(rbox(4.9,0.06,0.06,0.02),brass,sX0+1.8,2.75,-1.42,C).rotation.z=Math.atan2(sN*sH,sN*sW);
-  for(let i=0;i<5;i++){const x=sX0+.3+i*0.75;mesh(new THREE.CylinderGeometry(0.025,0.025,1.0,6),ironD,x,(x-sX0)*0.923+0.5,-1.42,C);}
-  const top=new THREE.Group();top.position.set(sX0+3.3,sN*sH,-2.9);C.add(top);
+  for(let i=0;i<sN;i++){const h=(i+1)*sH;mesh(rbox(sW+0.03,0.1,1.5,0.02),grate,sX0+sW*(i+0.5),h-0.05,-2.2,F);}
+  for(const z of [-1.46,-2.94]){const sl=mesh(rbox(5.0,0.22,0.08,0.02),ironD,sX0+1.75,1.55,z,F);sl.rotation.z=Math.atan2(sN*sH,sN*sW);}
+  mesh(rbox(4.9,0.06,0.06,0.02),brass,sX0+1.8,2.75,-1.42,F).rotation.z=Math.atan2(sN*sH,sN*sW);
+  for(let i=0;i<5;i++){const x=sX0+.3+i*0.75;mesh(new THREE.CylinderGeometry(0.025,0.025,1.0,6),ironD,x,(x-sX0)*0.923+0.5,-1.42,F);}
+  const top=new THREE.Group();top.position.set(sX0+3.3,sN*sH,-2.9);F.add(top);
   mesh(rbox(1.5,2.4,0.15,0.04),toon(0x3a3a44),0,1.2,0,top);mesh(new THREE.CylinderGeometry(0.3,0.3,0.06,20),mat(0x1a0a04,{emissive:0xffa040,emissiveIntensity:1.0}),0,1.6,0.1,top,true).rotation.x=Math.PI/2;
   mesh(new THREE.TorusGeometry(0.3,0.05,8,20),brass,0,1.6,0.12,top);
-  CFX.light(C,0xffa040,0.8,8,sX0+2.9,4.8,-1.6);
+  CFX.lum.scala=CFX.light(C,0xffa040,0.8,8,sX0+2.9,4.8,-1.6);
   // braci che salgono dal forno e dalla lava, vapore dal tubo
-  CFX.points(C,{n:66,col:0xffa040,size:0.06,op:0.9,v:0.5,add:true,src:[-11.7,-11.9,-11.5,-5,4,11,-15],z0:-2.2,z1:3.8});
+  CFX.points(F,{n:66,col:0xffa040,size:0.06,op:0.9,v:0.5,add:true,src:[-11.7,-11.9,-11.5,-5,4,11,-15],z0:-2.2,z1:3.8});
   const mkRing=x=>{const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),x,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);return r;};
   INTER.push({id:'bench',x:bx,y:2.4,name:'Banco da lavoro',sub:()=>'Volume, comandi e statistiche',ring:mkRing(bx),act:()=>openSettings('cellar')});
   INTER.push({id:'ped',x:PED_X,y:3.0,name:'Piedistallo delle classi',sub:()=>'Scegli con chi salire',ring:mkRing(PED_X),act:()=>openSelect()});

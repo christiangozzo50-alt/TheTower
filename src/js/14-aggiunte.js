@@ -43,7 +43,7 @@ updCellar=function(dt){_updCellar(dt);
 
 /* ---------- porta online in fondo al seminterrato ---------- */
 const ONLINE_X=CH-.55;
-(function(){const C=cellarG,g=new THREE.Group();g.position.set(CH+.05,0,-0.4);g.rotation.y=-Math.PI/2;C.add(g);
+(function(){const C=cellarG,g=new THREE.Group();g.position.set(CH+.05,0,-0.4);g.rotation.y=-Math.PI/2;cellarFe.add(g);
   // portellone rotondo di ottone della fucina, con la ruota della valvola che gira
   const ironD=toon(0x2a2a32),brass=toon(0xc8963a),glow=new THREE.MeshBasicMaterial({color:0x7ff0e4});
   mesh(rbox(2.0,3.2,0.3,0.04),ironD,0,1.6,0,g);mesh(new THREE.CylinderGeometry(0.95,0.95,0.2,32),brass,0,1.6,0.1,g).rotation.x=Math.PI/2;
