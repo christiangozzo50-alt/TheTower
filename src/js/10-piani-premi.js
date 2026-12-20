@@ -410,8 +410,8 @@ let hintTimer=0;
 function setHint(text,dur){const h=$('hint');if(text){h.textContent=text;h.classList.add('show');hintTimer=dur;}else{h.classList.remove('show');hintTimer=0;}}
 function updFloor(dt){
   const alive=aliveCount();
-  const maxAlive=Math.round(Math.min(14,3+Math.floor(PD(G.floor)/8))*mpCapMul());
-  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(PD(G.floor)/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
+  const maxAlive=Math.round(Math.min(14,3+Math.floor(PF(G.floor)/8))*mpCapMul());
+  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(PF(G.floor)/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
   const left=aliveCount()+G.queue.length;drawCounter(left);
   if(!G.cleared&&left===0&&G.enemies.length>0&&!(G.tutorial&&!(G.tut&&G.tut.final))){
     G.cleared=true;STATS.floors++;

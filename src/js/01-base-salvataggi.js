@@ -172,11 +172,16 @@ const STATS=Object.assign({runs:0,best:0,kills:0,bosses:0,floors:0,time:0,weapon
 try{const old=parseInt(localStorage.getItem('torre-infinita-record')||'0',10);if(old>STATS.best)STATS.best=old;}catch(e){}
 const PROG=store.get('prog',{});               // livello, esperienza e punti spesi di ogni classe
 const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
-  if(p.pts==null){p.pts=Math.max(0,p.lv-1);p.alloc={};}if(!p.alloc)p.alloc={};return p;};
+  if(p.pts==null){p.pts=Math.max(0,p.lv-1);p.alloc={};}if(!p.alloc)p.alloc={};
+  // una volta sola per eroe: i punti doppi dei livelli già fatti e, se una statistica superava il tetto, i punti in più tornano da spendere
+  if(!p.x2){p.x2=1;p.pts+=ptTot(p.lv)-Math.max(0,p.lv-1);for(const s of PSTATS){const n=p.alloc[s.id]||0;if(n>PT_MAX){p.alloc[s.id]=PT_MAX;p.pts+=n-PT_MAX;}}}
+  return p;};
+// punti: 1 per livello fino al 40, 2 dal 41 in su (119 in tutto al livello 80); in ogni statistica se ne mettono al massimo 20
+const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
-// ogni livello dà un punto da spendere su una di queste statistiche
+// i punti dei livelli si spendono su queste statistiche
 const PSTATS=[
   {id:'hp',  name:'Vita',               txt:n=>'+'+(10*n)},
   {id:'dmg', name:'Danno',              txt:n=>'+'+(4*n)+'%'},

@@ -15,8 +15,10 @@ const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'-2':f+'-1',PNh=f=>PN(f).replace(/
 // il piano contato dentro la sua torre: il 101 è il primo della Torre di Ferro. Numero di nemici, élite, velocità e quanti attaccano insieme ripartono da qui;
 // vita e danno di base (hpMul, dmgMul) usano invece il piano vero, perché nella seconda torre anche l'eroe ha numeri più grandi
 const PD=f=>f>100&&(FERRO||TORRE===2)?f-100:f;
-const crowdN=f=>Math.min(8+Math.round((PD(f)-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
-      crowdOld=f=>Math.min(8+(PD(f)-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
+// dal piano 40 di ogni torre i nemici smettono di aumentare: numero, quanti stanno in campo, quanti attaccano insieme e il loro bonus di forza restano quelli del 40. Vita e danno di base invece salgono ancora
+const PF=f=>Math.min(40,PD(f));
+const crowdN=f=>Math.min(8+Math.round((PF(f)-1)*0.35),24),   // nemici per piano: crescono piano (sono più forti, vedi crowdK)
+      crowdOld=f=>Math.min(8+(PF(f)-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
 const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(PD(f)-1));
 // santuari ogni 13 piani (13, 26, 39, 52, 66, 78, 91): se il multiplo di 13 è un piano del guardiano (65) il santuario è subito dopo
 const isBossFloor=f=>FERRO&&f>100?f%10===0:f%5===0,isSafeFloor=f=>FERRO&&f>100?(f-100)%13===0:f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
