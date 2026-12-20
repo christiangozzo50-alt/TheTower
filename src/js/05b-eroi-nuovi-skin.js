@@ -21,3 +21,14 @@ SKINS.ninja=[
    body:{skin:0xc89a78,shirt:0x2a1a3a,sleeve:0x2a1a3a,fore:0x3a2450,pants:0x2a1a3a,boot:0x1a1224,glove:0x3a2450},
    make(R,K){ninjaMake(R,K,{wrap:0x2a1a3a,mask:0x22142e,band:0xe0a830,bandD:0xb07a18,strap:0x3a2450,bracer:0x4a3060});}}
 ];
+
+// la Filatrice: il corpo vero sta in eroi/filatrice<n>-4.bin; qui solo una figura semplice per il tempo in cui si scarica
+const filaMake=(R,K,c)=>{SP.hood(R,K.ds(c.a),{depth:.7});SP.belt(R,K.m(c.b),null,{t:.04});SP.backFlap(R,K.ds(c.a),{len:.30,n:2,w0:.26,w1:.22});};
+SKINS.filatrice=[
+  {name:"La vedova d'acciaio",desc:'Ha imparato il mestiere dai ragni. Corsetto di piastre, velo nero e quattro zampe meccaniche cariche a molla.',zampe:1,
+   body:{skin:0xd8c6bc,shirt:0x3a2648,sleeve:0x3a2648,fore:0x1c161e,pants:0x1f1828,boot:0x1c161e,glove:0x1c161e},make(R,K){filaMake(R,K,{a:0x1f1828,b:0xa02434});}},
+  {name:'La capotelaio',desc:'Grembiule, foulard e maniche rimboccate: la filanda la conosce a memoria, la frusta l\'ha presa dal magazzino.',
+   body:{skin:0xe0a988,shirt:0xb23a34,sleeve:0xb23a34,fore:0x6a4630,pants:0x33506a,boot:0x33241c,glove:0x6a4630},make(R,K){filaMake(R,K,{a:0xb23a34,b:0xd8ccb0});}},
+  {name:'La cucitrice volante',desc:'Cilindro, corpetto e tre rocchetti sulla schiena: cuce e scuce da un tetto all\'altro.',
+   body:{skin:0xe0a988,shirt:0x7a2f38,sleeve:0x23424a,fore:0x3a2420,pants:0x2a2a34,boot:0x7a2f38,glove:0x3a2420},make(R,K){filaMake(R,K,{a:0x23424a,b:0xc9973a});}}
+];

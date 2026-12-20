@@ -2112,6 +2112,7 @@ const WSND={
   martello:{sw(){hiss({dur:.34,vol:.3,f:150,f2:650,q:.6});note(80,{dur:.26,vol:.14,f2:48});},hit:'blunt'},
   lancia:{sw(){hiss({dur:.12,vol:.22,f:1500,f2:4000,q:2.2});note(640,{type:'triangle',dur:.05,vol:.03});},hit:'pierce'},
   falce:{sw(){hiss({dur:.38,vol:.22,f:480,f2:2600,q:.9});note(210,{dur:.32,vol:.04,f2:430});},hit:'slash'},
+  frusta:{sw(){hiss({dur:.16,vol:.16,f:700,f2:3400,q:1.6});hiss({at:AU.ctx.currentTime+.11,dur:.05,vol:.5,f:5200,f2:1800,q:.7});note(1900,{at:AU.ctx.currentTime+.11,type:'square',dur:.03,vol:.05,f2:500});},hit:'slash'},
   pugnali:{sw(){hiss({dur:.07,vol:.18,f:3200,f2:5600,q:1.7});},hit:'stabhit'},
   pugni:{sw(){hiss({dur:.08,vol:.16,f:700,f2:1500,q:.8,type:'lowpass'});},hit:'blunt'},
   arco:{sw(){note(170,{type:'triangle',dur:.14,vol:.12,f2:330});hiss({dur:.09,vol:.1,f:2600,f2:1200,q:3});},hit:'pierce'},
@@ -2173,6 +2174,7 @@ const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensa
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
+const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
 let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
@@ -2280,6 +2282,7 @@ const BOSS_INTRO={
 const bossIntro=f=>BOSS_INTRO[f]||['Guardiano della torre','Torna indietro, finché puoi.'];
 
 const ICONS={
+  whip:'<path d="M4 20l4-5M3 21l1-1"/><path d="M8 15c4-6 1-10 6-11 5-1 7 4 4 7-3 2-6 0-5-3"/><path d="M13 8l-2-1"/>',
   sword:'<path d="M19 4l-9 9M19 4h-4M19 4v4M10 13l-2 2M6 12l6 6M5 19l2-2"/>',
   axe:'<path d="M5 20L16 9"/><path d="M13 6c3-3 7-2 8 1-2 0-3 1-4 3l-3-1z"/><path d="M13 6l4 4"/>',
   spear:'<path d="M4 20L15 9"/><path d="M15 9l1.5-5.5L21 3l-.5 4.5z"/><path d="M8 13l3 3"/>',
@@ -2412,16 +2415,18 @@ const WTYPES={
   pugni:  {label:'Pugni',  anim:'stab',  dmg:9, cd:0.15,kb:4, cost:7, hit:[0.1,1.3,0.3,2.0],   blade:[0.0,0.2],icon:'fist',   names:['Fasce di stoffa','Pugni di ferro','Pugni runici','Artigli della tigre','Pugni del drago']},
   arco:   {label:'Arco',   anim:'shoot', dmg:14,cd:0.36,kb:3, cost:9, hit:[0.1,1.2,0.4,2.0],   blade:[0,0.6],  icon:'bow',    cast:{kind:'arrow',spd:30},names:['Arco corto','Arco lungo','Arco runico','Arco del falco','Arco delle stelle']},
   bastone:{label:'Catalizzatore',anim:'cast',dmg:18,cd:0.42,kb:4, cost:12,hit:[0.1,1.6,0.2,2.6],   blade:[0,0.3],icon:'orbit',  cast:{kind:'bolt',spd:19},names:['Sfera dell\'apprendista','Cristallo d\'argento','Sfera runica','Occhio arcano','Cuore dell\'Eternità']},
+  frusta: {label:'Frusta', anim:'frusta',dmg:21,cd:0.42,kb:5, cost:13,hit:[0.2,4.1,0.1,2.3],  blade:[0.10,0.30],icon:'whip', names:['Frusta di cavo','Frusta d\'acciaio','Frusta runica','Lingua d\'ombra','Coda della Macchina']},
   pugnali:{label:'Pugnali',anim:'stab',  dmg:11,cd:0.17,kb:3, cost:8, hit:[0.1,1.65,0.1,2.1],  blade:[0.12,0.62],icon:'daggers',critBonus:0.1,names:['Pugnali arrugginiti','Pugnali gemelli','Pugnali runici','Zanne d\'ombra','Sussurri della Notte']},
 };
 // Pose di riposo: braccio abbassato, arma tenuta in avanti (spalla, gomito, polso)
 const WREST={martello:{sh:-0.3,el:-0.45,wr:-1.3},falce:{sh:-0.25,el:-0.55,wr:-1.0},katana:{sh:-0.25,el:-0.5,wr:-1.5},pugni:{sh:-0.7,el:-1.7,wr:0},arco:{sh:-0.15,el:-0.25,wr:1.6},bastone:{sh:-0.5,el:-1.0,wr:0},
-  spada:{sh:-0.25,el:-0.5,wr:-1.53},ascia:{sh:-0.3,el:-0.45,wr:-1.35},lancia:{sh:-0.2,el:-0.6,wr:-1.02},pugnali:{sh:-0.35,el:-0.7,wr:-0.52}};
+  spada:{sh:-0.25,el:-0.5,wr:-1.53},ascia:{sh:-0.3,el:-0.45,wr:-1.35},lancia:{sh:-0.2,el:-0.6,wr:-1.02},frusta:{sh:-0.25,el:-0.6,wr:-1.3},pugnali:{sh:-0.35,el:-0.7,wr:-0.52}};
 const BREST_DEF={sh:-0.35,el:-0.6,wr:0};
 const BREST={monaco:{sh:-0.8,el:-1.8,wr:0},arciere:{sh:-0.5,el:-1.2,wr:0},cavaliere:{sh:-0.5,el:-1.35,wr:0},berserker:{sh:-0.35,el:-0.6,wr:0},lanciere:{sh:-0.1,el:-0.35,wr:0},assassino:{sh:-0.35,el:-0.7,wr:-0.52}};
 // Attacchi: carica → colpo → ritorno
 const ANIM={
   swing: {kind:'arc', wind:.07, act:.11,rec:.2, from:2.25,to:5.25,flip:[5.0,2.5],lunge:2.5,sfx:'swing'},
+  frusta:{kind:'arc', wind:.12, act:.14,rec:.22,from:2.5, to:4.95,flip:[5.0,2.6],lunge:1.6,sfx:'swing'},
   heavy: {kind:'arc', wind:.18, act:.15,rec:.28,from:1.5, to:5.5, lunge:4,sfx:'heavy'},
   thrust:{kind:'line',wind:.09, act:.1, rec:.18,w:{sh:-1.2,el:-1.4},a:{sh:-1.57,el:0},push:0.45,len:1.8,lunge:6,sfx:'thrust'},
   stab:  {kind:'line',wind:.045,act:.07,rec:.11,w:{sh:0.2,el:-1.5}, a:{sh:-1.45,el:-0.05},push:0,len:1.0,alt:'hand',lunge:1.5,sfx:'stab'},
@@ -2572,6 +2577,14 @@ if(NEW_HEROES_ON)CLASSES.push(
    ability2:{id:'fumogeno',name:'Bomba fumogena',short:'Fumo',icon:'ghost',cd:9,desc:'Una nube di fumo ti rende intoccabile per un attimo e stordisce i nemici vicini. Per 3 secondi i tuoi colpi sono tutti critici.'},
    ability3:{id:'sostituzione',name:'Tecnica della sostituzione',short:'Sostituzione',icon:'daggers',cd:15,desc:'Lasci al tuo posto un tronco che esplode e attraversi la fila di nemici davanti a te, colpendoli tutti con un critico.'}}
 );
+/* ---------- eroi della Torre di Ferro (ferro:1): li liberano i suoi guardiani ---------- */
+if(FERRO_OK){CLASSES.push(
+  {id:'filatrice',base:'assassino',ferro:1,tier:3,name:'La Filatrice',weapon:'frusta',wname:'Frusta d\'acciaio',hp:94,speed:9.1,armor:.04,crit:.12,jumps:1,fx:0xff4a5a,
+   colors:{limb:0x2a2036,trim:0xb4bcc8,accent:0xff4a5a,cape:0x1f1828,main:0x3a2648},
+   ability:{id:'laccio',name:'Laccio',short:'Laccio',icon:'whip',cd:5,desc:'Schiocchi la frusta lontanissimo, prendi il nemico più distante davanti a te e lo tiri a te stordito. Se è un guardiano, sei tu che voli addosso a lui.'},
+   ability2:{id:'ragnatela',name:'Ragnatela di cavi',short:'Ragnatela',icon:'orbit',cd:11,desc:'Tendi una ragnatela di cavi d\'acciaio: per quattro secondi chi ci finisce dentro resta impigliato e si taglia.'},
+   ability3:{id:'telaio',name:'Telaio impazzito',short:'Telaio',icon:'spin',cd:18,desc:'Le zampe meccaniche si aprono e tessono da sole: per due secondi afferrano, tagliano e trascinano a te tutti i nemici vicini, poi i cavi scattano insieme.'}});
+ Object.assign(UNLOCK,{filatrice:{t:'cage',n:110}});}
 for(const c of CLASSES)if(c.base&&c.tier==null)c.tier=2;
 Object.assign(UNLOCK,{ninja:{t:'floor',n:40}});
 /* =========================================================
@@ -4273,6 +4286,17 @@ SKINS.ninja=[
   {name:'Lama del tramonto',desc:'Viola e oro: l\'assassino della corte, che colpisce quando il sole cala.',
    body:{skin:0xc89a78,shirt:0x2a1a3a,sleeve:0x2a1a3a,fore:0x3a2450,pants:0x2a1a3a,boot:0x1a1224,glove:0x3a2450},
    make(R,K){ninjaMake(R,K,{wrap:0x2a1a3a,mask:0x22142e,band:0xe0a830,bandD:0xb07a18,strap:0x3a2450,bracer:0x4a3060});}}
+];
+
+// la Filatrice: il corpo vero sta in eroi/filatrice<n>-4.bin; qui solo una figura semplice per il tempo in cui si scarica
+const filaMake=(R,K,c)=>{SP.hood(R,K.ds(c.a),{depth:.7});SP.belt(R,K.m(c.b),null,{t:.04});SP.backFlap(R,K.ds(c.a),{len:.30,n:2,w0:.26,w1:.22});};
+SKINS.filatrice=[
+  {name:"La vedova d'acciaio",desc:'Ha imparato il mestiere dai ragni. Corsetto di piastre, velo nero e quattro zampe meccaniche cariche a molla.',zampe:1,
+   body:{skin:0xd8c6bc,shirt:0x3a2648,sleeve:0x3a2648,fore:0x1c161e,pants:0x1f1828,boot:0x1c161e,glove:0x1c161e},make(R,K){filaMake(R,K,{a:0x1f1828,b:0xa02434});}},
+  {name:'La capotelaio',desc:'Grembiule, foulard e maniche rimboccate: la filanda la conosce a memoria, la frusta l\'ha presa dal magazzino.',
+   body:{skin:0xe0a988,shirt:0xb23a34,sleeve:0xb23a34,fore:0x6a4630,pants:0x33506a,boot:0x33241c,glove:0x6a4630},make(R,K){filaMake(R,K,{a:0xb23a34,b:0xd8ccb0});}},
+  {name:'La cucitrice volante',desc:'Cilindro, corpetto e tre rocchetti sulla schiena: cuce e scuce da un tetto all\'altro.',
+   body:{skin:0xe0a988,shirt:0x7a2f38,sleeve:0x23424a,fore:0x3a2420,pants:0x2a2a34,boot:0x7a2f38,glove:0x3a2420},make(R,K){filaMake(R,K,{a:0x23424a,b:0xc9973a});}}
 ];
 // ===== NUOVE ARMI: 3 versioni per ogni arma (i catalizzatori dei maghi restano quelli del gioco) =====
 // Stesso formato del gioco: buildWeapon2(tipo, versione, rarità, effetto) → {g, tip}. L'impugnatura è all'origine, l'arma scende lungo -y,
@@ -14998,7 +15022,7 @@ for(const k in VERI){const old=SFX[k];SFX[k]=function(){if(sbOk())VERI[k]();else
 for(const k of ['magic','flip','heavy','crit'])SFX_RAW.add(k);
 /* fendenti: ogni arma ha peso e lama suoi */
 const SWV={spada(){S_('swM',.75);S_('ring',.16);},katana(){S_('swL',.8,{rate:.95});S_('ring',.3,{rate:1.1});},ascia(){S_('swH',.9);S_('swM',.3,{rate:.75});},martello(){S_('swH',1.05,{rate:.82});S_('cloth',.3);},
-  lancia(){S_('swM',.6,{rate:1.22});S_('swL',.35);},falce(){S_('swH',.75,{rate:1.12});S_('ring',.14,{rate:.8});},pugnali(){S_('swL',.75,{rate:1.12});},pugni(){S_('swL',.4,{rate:.85});S_('cloth',.7);},
+  lancia(){S_('swM',.6,{rate:1.22});S_('swL',.35);},falce(){S_('swH',.75,{rate:1.12});S_('ring',.14,{rate:.8});},pugnali(){S_('swL',.75,{rate:1.12});},frusta(){S_('swL',.6,{rate:.8});S_('clash',.28,{rate:1.9,at:.10,dur:.08});hiss({at:AU.ctx.currentTime+.10,dur:.045,vol:.42,f:5200,f2:1500,q:.7});},pugni(){S_('swL',.4,{rate:.85});S_('cloth',.7);},
   arco(){S_('bow',.8);S_('arrow',.5,{at:.02});},bastone(){S_('swL',.35,{rate:.9});S_('magic',.34,{rate:1.35,dur:.45});}};
 const _wsV=wsfx;wsfx=function(fin){if(!sbOk()||!audioOk())return _wsV(fin);AU.pv=rand(.95,1.06);try{(SWV[G.weapon.type]||SWV.spada)();if(fin){S_('swH',.5,{rate:.8});S_('thud',.28,{rate:.8});}if(heavyC()&&Math.random()<.6)S_('plate',.14);}catch(e){}AU.pv=1;};
 /* abilità: il gesto sopra, la magia sotto */
@@ -17867,8 +17891,8 @@ const _evOg=eroeVivo;eroeVivo=function(dt){if(OGG.on&&SALA.gesto){const q=SALA.g
    ARMATURA CHIARA: accanto ai punti, in tutto il gioco, quanti colpi di una guardia reggi e quanto danno blocchi
    In scalata il paragone è il piano dove sei, nel seminterrato il tuo record.
    ========================================================= */
-const rgPiano=()=>G.scene==='tower'&&!G.pvp?G.floor:clamp(STATS.best||1,1,TOP_FLOOR);
-const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${f}${f>1?', il tuo record':''}`;};
+const rgPiano=()=>G.scene==='tower'&&!G.pvp?G.floor:TORRE===2?clamp(STATS.best||101,101,TOP_FLOOR):clamp(STATS.best||1,1,TOP_FLOOR);
+const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${f}${f>1&&f===STATS.best?', il tuo record':''}`;};
 function rgHTML(a,b,cls){const f=rgPiano(),x=reggi(a.maxHp,a.armor,f),y=b?reggi(b.maxHp,b.armor,f):x,d=y-x,c=b&&Math.abs(d)>.04,z=b||a;
   return `<div class="rg ${c&&d<0?'giu':''} ${cls||''}">${svg('shield')}<span>Reggi <b>${reggiN(x)}</b>${c?` → <strong>${reggiN(y)}</strong>`:''} colpi ${rgDove()}<small>Vita ${Math.round(z.maxHp)} · blocchi il ${blocca(z.armor)} del danno</small></span></div>`;}
 // statistiche complete nel seminterrato con quell'equipaggiamento
@@ -17901,7 +17925,7 @@ const _ubGt=updBoss;updBoss=function(e,dt,dir,dist){if(!gtOn(e)||e.spawnT>0||e.a
    I piani sono quelli veri, da 101 a 200; scelta della torre, oggetti, salvataggi e difficoltà stanno nel file 90.
    È completa la prima zona (piani 101-110): finché T2.pronta è false nel gioco pubblicato non si vede.
    ========================================================= */
-const T2={on:false,pronta:false,piani:110,anim:[],vap:[]};
+const T2={on:false,pronta:FERRO_OK,piani:110,anim:[],vap:[]};
 const T2_ZONE=[
   {name:'Filanda',             wall:'#80432f',mortar:'#24150f',floor:'#50545c',light:0xffb45a,accent:0x2f6a5c,sky:['#4a3a34','#d09a5a']},
   {name:'Fonderia',            wall:'#5c3a30',mortar:'#1a100c',floor:'#3e3a3a',light:0xff8a3a,accent:0x8a2a1a,sky:['#2a1a18','#c8602a']},
@@ -18214,8 +18238,8 @@ const _fcF=flmCollect;flmCollect=function(){const r=_fcF.apply(this,arguments);i
 /* ---------- sbuffi di vapore: palle di fumo chiaro che crescono, salgono e si sciolgono (una forma sola ripetuta, quindi un disegno solo) ---------- */
 const VAP={m:null,l:[],o:new THREE.Object3D(),c:new THREE.Color()};
 function t2Nuvola(x,y,z,o){o=o||{};if(!VAP.m){const mt=toon(0xffffff,{emissive:0x8a98a6,emissiveIntensity:.55});mt.userData.keep=true;const ge=new THREE.IcosahedronGeometry(1,1);ge.userData.keep=true;VAP.m=new THREE.InstancedMesh(ge,mt,48);VAP.m.frustumCulled=false;VAP.m.count=0;VAP.m.setColorAt(0,VAP.c.setHex(0xffffff));scene.add(VAP.m);}
-  for(let i=0;i<(o.n||5);i++){if(VAP.l.length>=48)VAP.l.shift();VAP.l.push({x:x+rand(-.5,.5)*(o.w||1),y:y+rand(0,.5),z:z+rand(-.4,.4),vx:(o.vx||0)+rand(-.7,.7),vy:(o.vy==null?1.8:o.vy)*rand(.6,1.2),r:(o.r||.55)*rand(.6,1.15),t:0,d:(o.d||.9)*rand(.8,1.3),c:rand(.80,1),g:rand(0,6)});}}
-function vapTick(dt){const M=VAP.m;if(!M)return;let n=0;VAP.l=VAP.l.filter(p=>(p.t+=dt)<p.d);for(const p of VAP.l){const u=p.t/p.d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*1.5;p.vy*=1-dt*.9;const k=p.r*(u<.3?easeOutCubic(u/.3):1-eI((u-.3)/.7))*(1+u*.6);VAP.o.position.set(p.x,p.y,p.z);VAP.o.rotation.set(p.g,p.g+u*2,0);VAP.o.scale.setScalar(Math.max(.001,k));VAP.o.updateMatrix();M.setMatrixAt(n,VAP.o.matrix);M.setColorAt(n,VAP.c.setRGB(p.c*.86,p.c*.92,p.c*.96));n++;}
+  for(let i=0;i<(o.n||5);i++){if(VAP.l.length>=48)VAP.l.shift();VAP.l.push({x:x+rand(-.5,.5)*(o.w||1),y:y+rand(0,.5),z:z+rand(-.4,.4),vx:(o.vx||0)+rand(-.7,.7),vy:(o.vy==null?1.8:o.vy)*rand(.6,1.2),r:(o.r||.55)*rand(.6,1.15),t:-(o.a||0),d:(o.d||.9)*rand(.8,1.3),c:rand(.80,1),g:rand(0,6)});}}
+function vapTick(dt){const M=VAP.m;if(!M)return;let n=0;VAP.l=VAP.l.filter(p=>(p.t+=dt)<p.d);for(const p of VAP.l){if(p.t<0)continue;const u=p.t/p.d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*1.5;p.vy*=1-dt*.9;const k=p.r*(u<.3?easeOutCubic(u/.3):1-eI((u-.3)/.7))*(1+u*.6);VAP.o.position.set(p.x,p.y,p.z);VAP.o.rotation.set(p.g,p.g+u*2,0);VAP.o.scale.setScalar(Math.max(.001,k));VAP.o.updateMatrix();M.setMatrixAt(n,VAP.o.matrix);M.setColorAt(n,VAP.c.setRGB(p.c*.86,p.c*.92,p.c*.96));n++;}
   M.count=n;M.visible=n>0;if(n){M.instanceMatrix.needsUpdate=true;M.instanceColor.needsUpdate=true;}}
 const _biV=updBossIntro;updBossIntro=function(dt){const r=_biV.apply(this,arguments);if(T2.on)vapTick(dt);return r;};
 const _sfV=startFloor;startFloor=function(){VAP.l.length=0;vapTick(0);return _sfV.apply(this,arguments);};
@@ -18223,14 +18247,158 @@ const _sfV=startFloor;startFloor=function(){VAP.l.length=0;vapTick(0);return _sf
 const T2_ENT={passi:1,f:[[0,{ox:4.6,a:.1,b:.1,inc:.14,gi:.25}],[.74,{ox:0,a:.1,b:.1,inc:.12,gi:.55},x=>x],[.92,{a:-.95,b:-.2,inc:-.26,n:-.2,gi:.6},eO],[1.06,{a:.30,b:-.3,inc:.42,n:-.1,sq:.10,gi:.6},eI],[1.16,{a:.22,b:-.5,inc:.30,n:-.35,sq:.05,gi:.65},eS],[1.42,{a:-1,b:-.36,inc:-.26,n:-.38,sq:-.04,gi:.70},eB],[2.2,{a:-.96,b:-.32,inc:-.22,n:-.30,gi:.70,tr:1},eS],[2.85,{a:-.16,b:-.42,inc:.10,n:.02,gi:.5},eS]],
   ev:[[.02,'sirena'],[.04,'vapori'],[1.06,'martellata'],[1.44,'fischio']]};
 Object.assign(ENFX,{sirena(){if(!audioOk())return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<14;i++)for(const k of [1,1.005])note((300+260*Math.sin(Math.min(1,i/7)*Math.PI/2)-(i>9?(i-9)*34:0))*k,{at:t+i*.11,dur:.16,vol:.05,type:'sawtooth'});},
-  vapori(e){for(let i=0;i<9;i++)later(i*.07,()=>t2Nuvola(e.x+4.4-i*.55,.2,rand(-1,1.3),{n:4,r:1.0,w:2.4,vy:2.6,d:1.1}));},
+  vapori(e){for(let i=0;i<9;i++)t2Nuvola(e.x+4.2-i*.6,.1,rand(-.6,1.5),{a:i*.09,n:3,r:.95,w:2.2,vy:2.2,d:1.0});},
   martellata(e,c){ENFX.onda(e,c);burst(e.x-1.6,.4,0xffb45a,46,11,5,.4);burst(e.x-1.6,.4,0xfff0c0,16,7,6,.4);for(const l of T2.lampade||[])l.userData.tr=1;},
-  fischio(e){sfx('legend');if(audioOk())for(const f of [880,1108,1320])note(f,{dur:.7,vol:.04,type:'square'});for(let i=0;i<7;i++)later(i*.09,()=>{t2Nuvola(e.x+.45,e.y+4.5,-.5,{n:2,r:.42,w:.7,vy:5.5,d:.8});t2Nuvola(e.x+.9,e.y+4.4,-.5,{n:2,r:.42,w:.5,vy:5.5,d:.8});});}});
+  fischio(e){sfx('legend');if(audioOk())for(const f of [880,1108,1320])note(f,{dur:.7,vol:.04,type:'square'});for(let i=0;i<7;i++)for(const s of [.5,.95])t2Nuvola(e.x+s,e.y+4.3,-.5,{a:i*.1,n:2,r:.42,w:.4,vy:4.5,d:.75});}});
 const T1_ENT={golem:ENT2.golem,eni:ENI.golem};const _tmE=t2Metti;t2Metti=function(on){const r=_tmE.apply(this,arguments);ENT2.golem=on?T2_ENT:T1_ENT.golem;ENI.golem=on?[[0,4.6],[0,5.6],[0,4.8]]:T1_ENT.eni;return r;};
 const T2_KB={ox:0,oy:0,gi:0,sq:0,inc:0,a:0,b:0,n:0,tr:0,k:1};
 const _ebE=enBestia;enBestia=function(e,o,w,u){if(!T2.on||e.arch!=='golem')return _ebE.apply(this,arguments);const s=e.parts,L=e.enL,r=(n,ax,v)=>{if(n)enPiu(L,n.rotation,ax,v*w);},tr=o.tr*Math.sin(G.time*44);r(s.body,'y',o.gi);const g=s.g||s.blobG||s.body;if(o.sq)for(const ax of 'xyz')enPiu(L,g.scale,ax,g.scale[ax]*(ax==='y'?-o.sq:o.sq*.5)*w);
   const f=u<.74?Math.sin(u*8.4):0;s.legs.forEach((l,i)=>r(l,'x',(i?1:-1)*f*.62));r(s.torso,'z',f*.07);if(u<.74)enPiu(L,s.body.position,'y',Math.abs(f)*.10*w);
   r(s.arms[0],'x',(o.a<0?o.a*2.6:o.a*1.6)+tr*.04-f*.3);r(s.arms[0],'z',-Math.max(0,-o.a)*.12);r(s.arms[1],'x',(o.b<0?o.b*1.9:o.b*.6)+tr*.04+f*.3);r(s.arms[1],'z',Math.max(0,-o.b)*1.6);r(s.torso,'x',o.inc);r(s.head,'x',o.n+tr*.03);};
+/* =========================================================
+   LA FILATRICE (prima eroina della Torre di Ferro, liberata al piano 110)
+   - La frusta: il manico è un modello, la corda è viva. A riposo pende, striscia e si arriccia; nel colpo un'onda parte dalla mano
+     e corre fino alla punta, come in una frusta vera, e lo schiocco cade quando la punta arriva in fondo.
+   - Quattro zampe meccaniche sulla schiena che si muovono da sole (aspetto "La vedova d'acciaio").
+   - Mosse: Laccio, Ragnatela di cavi, Telaio impazzito. Famiglio: il Ragnetto a molla.
+   Forme: eroi/filatrice<n>, c_filatrice (zampe), c_fruste, c_famiferro (programmi: modelli/ferro_eroi/filatrice.py)
+   ========================================================= */
+/* ---------- la frusta: modelli e modo di tenerla ---------- */
+WMODELS.frusta=[{n:'Frusta di cavo'},{n:'Nerbo',dmg:1.12,cd:1.08,len:.94},{n:'Gatto a tre code',dmg:.95,crit:.05,len:.92},{n:'Catena',dmg:1.06,cd:1.05,len:1.04},{n:'Coda di scorpione',crit:.06,dmg:.96,len:1.02}];
+WNEW.frusta=[0,1,2,3,4];
+// s: tratto ripetuto · r: spessore in mano e in punta · l: lunghezza di un tratto · gira: un tratto sì e uno no di traverso · n: code
+const FRU_T=[{s:'cavo',r:[.034,.019],l:.14},{s:'treccia',r:[.046,.024],l:.15},{s:'treccia',r:[.027,.016],l:.14,n:3},{s:'anello',r:[.040,.034],l:.105,gira:1},{s:'lamella',r:[.048,.028],l:.14}];
+const fruPal=(v,r,ec)=>{const P_=avPal(r,ec);if(v===1||v===2){P_.cuoio=[0x5a3424,0x3f6a44,0x2c4690,0x5a2a8a,0xa83226,0x7a1426,0x3a7aa8][r];}return P_;};
+WEAPONS.frusta=WMODELS.frusta.map((m,v)=>({name:m.n,desc:'',make(g,K){const r=Math.max(0,RARITY.indexOf(K.R)),D=EV.on&&avPezzo('fruste.manico'+v);
+  if(!D){cvCarica('fruste').then(()=>avArrivate('frusta'));mesh(new THREE.CylinderGeometry(.022,.026,.32,8),toon(0x4a3426),0,0,0,g,true);return -.2;}
+  const ec=K.gem?K.gem.color.getHex():null,pal=fruPal(v,r,ec),k='fr'+v+r+'|'+ec,G_=g;avMesh(D,pal,k,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;
+  const T=FRU_T[v],F=g.userData.fru={g,G_,v,T,pal,k,code:[],L:1.6,viva:0,r},rot=new THREE.Group();g.add(rot);avMesh(avPezzo('fruste.rotolo'+v),pal,k,rot);rot.position.y=-.02;F.rot=rot;g.userData.tipZ=0;return -.2;}}));
+// la corda: N punti che seguono la fisica o il colpo, e sopra i tratti d'acciaio
+const FRU_N=17,fruA=new THREE.Vector3(),fruB=new THREE.Vector3(),fruC=new THREE.Vector3(),fruQ=new THREE.Quaternion(),fruQ2=new THREE.Quaternion(),fruM=new THREE.Matrix4(),fruI=new THREE.Matrix4(),fruS=new THREE.Vector3(),fruY=new THREE.Vector3(0,1,0),fruU=new THREE.Vector3();
+function fruNasce(F){const n=F.T.n||1,D=avPezzo('fruste.'+F.T.s),Dp=avPezzo('fruste.punta'+F.v);if(!D||!Dp)return false;F.M=Math.round(4.0/F.T.l);
+  for(let c=0;c<n;c++){const g=new THREE.Group();g.matrixAutoUpdate=false;F.g.add(g);const a=new THREE.InstancedMesh(avGeo(D,F.pal,F.k),avMat(),F.M),h=new THREE.InstancedMesh(D.hg,OUT,F.M);for(const q of [a,h]){q.frustumCulled=false;q.userData.skipOl=true;g.add(q);}a.castShadow=true;
+    const p=new THREE.Group();g.add(p);avMesh(Dp,F.pal,F.k,p);F.code.push({g,a,h,p,P:new Float32Array(FRU_N*3),O:new Float32Array(FRU_N*3),ok:0});}
+  // scia dello schiocco
+  const t=F.tr={n:14,v:[]},G1=new THREE.BufferGeometry();G1.setAttribute('position',new THREE.BufferAttribute(new Float32Array(t.n*6),3));G1.setAttribute('aAge',new THREE.BufferAttribute(new Float32Array(t.n*2).fill(1),1));const sd=new Float32Array(t.n*2);for(let i=0;i<t.n;i++)sd[i*2+1]=1;G1.setAttribute('aSide',new THREE.BufferAttribute(sd,1));const ix=[];for(let i=0;i<t.n-1;i++){const b=i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2);}G1.setIndex(ix);
+  const mt=ribMat.clone();mt.userData.keep=false;const ec=G.weapon&&G.weapon.effect?EFFECTS[G.weapon.effect].color:F.r?RARITY[F.r].hex:0xffe8c8;mt.uniforms.uColor.value=new THREE.Color(ec);mt.uniforms.uOp.value=.8;t.m=new THREE.Mesh(G1,mt);t.m.frustumCulled=false;t.m.userData.skipOl=true;t.m.matrixAutoUpdate=false;F.code[0].g.add(t.m);return true;}
+/* colpi: piano verticale 'v' (a: angolo, 0 avanti, π/2 su, π dietro) o orizzontale 'h' (a: 0 avanti, π/2 verso chi guarda, π dietro; y: altezza della punta)
+   da a0 a a1; rit: quanto ritardo c'è tra mano e punta (l'onda) */
+const FRU_C={c0:{p:'v',a0:2.35,a1:-.10,rit:.75},c1:{p:'h',a0:2.75,a1:-.12,y:.05,rit:.8},c2:{p:'h',a0:2.7+TAU,a1:-.10,y0:1.25,y:.05,rit:.9},sl:{p:'v',a0:1.5,a1:0,rit:.55,onda:1},dl:{p:'h',a0:-2.4,a1:.25,y:-.72,rit:.7},ul:{p:'v',a0:-1.0,a1:1.35,rit:.7},na:{p:'h',a0:3.0+TAU*.5,a1:-1.2,y:-.1,rit:.45},sa:{p:'v',a0:2.2,a1:-.25,rit:.7},da:{p:'v',a0:.6,a1:-1.45,rit:.5},ua:{p:'v',a0:-.2,a1:2.7,rit:.6}};
+function fruTick(R,dt){const W_=R.wpnF,F=W_&&W_.userData.fru;if(!F||!(dt>0))return;if(!F.code.length&&!fruNasce(F))return;F.rot.visible=false;F.viva=1;
+  const A=P.atk,X=R.fruX,f=P.face,sc=weaponScale(),lm=(wModel(G.weapon).len||1),piena=3.75*lm*Math.max(1,sc),W2=W_;W2.updateWorldMatrix(true,false);
+  fruA.set(0,-.20,0).applyMatrix4(W2.matrixWorld);fruB.set(0,-1,0).transformDirection(W2.matrixWorld);fruI.copy(W2.matrixWorld).invert();
+  const terra=(P.onGround?P.y:Math.min(P.y,0))+.03,st=G.state;let fase=0,k=0,C=null;
+  if(A&&A.hand!=='B'){C=FRU_C[A.mv==='nl'?'c'+((P.combo||0)%3+3)%3:A.mv]||FRU_C.c0;if(A.t<A.wind){fase=1;k=A.t/A.wind;}else if(A.t<A.wind+A.act*1.15){fase=2;k=(A.t-A.wind)/(A.act*1.15);}else if(A.t<A.wind+A.act*1.15+.07){fase=3;k=1;}}
+  // si allunga nel colpo, poi lei la raccoglie
+  const mostra=/^(select|wardrobe|shop|cine)$/.test(st),gr=mostra?.60:1;const vuole=mostra&&!A?2.7:X?piena:fase===1?lerp(1.7,piena*.8,k):fase>=2?piena:st==='play'&&P.onGround&&Math.abs(P.vx)<.6&&!A?1.75:1.55;F.L+=(vuole-F.L)*Math.min(1,dt*(fase>=2||X?40:fase===1?16:5.5));
+  F.code.forEach((c,ci)=>{const Pn=c.P,O=c.O,seg=F.L*(ci?1-.07*ci:1)/(FRU_N-1);
+    if(!c.ok||Math.abs(Pn[0]-fruA.x)+Math.abs(Pn[1]-fruA.y)>2.6){for(let i=0;i<FRU_N;i++){Pn[i*3]=O[i*3]=fruA.x-f*i*.01+ci*.01;Pn[i*3+1]=O[i*3+1]=Math.max(terra,fruA.y-i*seg);Pn[i*3+2]=O[i*3+2]=fruA.z+Math.sin(i*.9)*.05;}c.ok=1;}
+    let cin=0;
+    if(X){X.t+=ci?0:dt;cin=1;const u=X.t/X.d,va=clamp(X.t/X.su,0,1),to=clamp((X.t-X.d+.16)/.16,0,1),e=X.e&&!X.e.dead?X.e:null;if(e){X.x=e.x;X.y=e.y+e.h*.55;}const q=easeOutCubic(va)*(1-to),n=FRU_N-1;
+      for(let i=0;i<FRU_N;i++){const s=i/n,on=Math.sin(s*9-X.t*34)*(1-va)*.45*s,gi=e&&s>.86?(s-.86)/.14*TAU*1.4:0;fruB.set(lerp(fruA.x,X.x,s*q)+(gi?Math.sin(gi)*.45*q:0),lerp(fruA.y,X.y,s*q)+on+(gi?(s-.93)*1.2*q:0),lerp(fruA.z,0,s*q)+(gi?Math.cos(gi)*.40*q:0));const j=i*3;O[j]=Pn[j];O[j+1]=Pn[j+1];O[j+2]=Pn[j+2];Pn[j]+=(fruB.x-Pn[j])*.75;Pn[j+1]+=(fruB.y-Pn[j+1])*.75;Pn[j+2]+=(fruB.z-Pn[j+2])*.75;}if(u>=1)R.fruX=null;}
+    else if(fase){cin=1;let x=fruA.x,y=fruA.y,z=fruA.z;const n=FRU_N-1,K=1+C.rit,mo=fase===1?Math.min(1,dt*lerp(8,26,k)):.86;
+      for(let i=0;i<FRU_N;i++){const j=i*3,s=i/n;if(i){let a=fase===1?C.a0+s*.35*Math.sign(C.a0-C.a1):C.a0+(C.a1-C.a0)*eS(clamp(k*K-C.rit*s,0,1));if(C.onda)a+=Math.sin(s*8-k*9)*.5*(1-k);if(ci)a+=(ci===1?.13:-.13)*s;
+            if(C.p==='v'){x+=Math.cos(a)*f*seg;y+=Math.sin(a)*seg;z+=(ci?(ci===1?.10:-.10):.02)*seg+(fruA.z>0?-seg*.05:0);}else{const gy=clamp(((C.y0==null?C.y:lerp(C.y0,C.y,fase===1?0:eS(k)))+P.y+1.05-y),-.9,.9)*.28;x+=Math.cos(a)*f*seg;z+=Math.sin(a)*seg*.85;y+=gy*seg*2.2;}}
+        const yy=Math.max(terra,y);O[j]=Pn[j];O[j+1]=Pn[j+1];O[j+2]=Pn[j+2];const m=i<2?1:mo;Pn[j]+=(x-Pn[j])*m;Pn[j+1]+=(yy-Pn[j+1])*m;Pn[j+2]+=(z-Pn[j+2])*m;}
+      if(fase===2&&k>.72&&A&&!A.crk&&!ci){A.crk=1;const j=(FRU_N-1)*3,c1=F.tr.m.material.uniforms.uColor.value.getHex();if(G.scene==='tower'){burst(Pn[j],Pn[j+1],0xfff4dc,5,5,1,.2,Pn[j+2]);fxRing(Pn[j],Pn[j+1],Pn[j+2],c1,A.fin?1.1:.6,.18,true,0);}}}
+    if(!cin){// fisica: cade, striscia, si arriccia in fondo
+      const att=Math.pow(.10,dt),g=-17*dt*dt;for(let i=1;i<FRU_N;i++){const j=i*3,x=Pn[j],y=Pn[j+1],z=Pn[j+2],giu=y<terra+.02,d=giu?Math.pow(.0004,dt):att;let vx=clamp((x-O[j])*d,-.5,.5),vy=clamp((y-O[j+1])*att,-.5,.5),vz=clamp((z-O[j+2])*d,-.4,.4);O[j]=x;O[j+1]=y;O[j+2]=z;const s=i/(FRU_N-1);if(giu&&s>.6){vx+=-f*Math.sin(s*11+ci)*.0012;vz+=Math.cos(s*11+ci)*.0016;}Pn[j]=x+vx;Pn[j+1]=y+vy+g;Pn[j+2]=z+vz;}
+      Pn[0]=fruA.x;Pn[1]=fruA.y;Pn[2]=fruA.z;// il primo tratto continua il manico
+      Pn[3]=lerp(Pn[3],fruA.x+fruB.x*seg,.7);Pn[4]=lerp(Pn[4],fruA.y+fruB.y*seg,.7);Pn[5]=lerp(Pn[5],fruA.z+fruB.z*seg,.7);
+      for(let it=0;it<7;it++){for(let i=1;i<FRU_N;i++){const a=(i-1)*3,b=i*3,dx=Pn[b]-Pn[a],dy=Pn[b+1]-Pn[a+1],dz=Pn[b+2]-Pn[a+2],l=Math.hypot(dx,dy,dz)||1e-4,e=(l-seg)/l,w=i===1?0:.5,w2=i===1?1:.5;Pn[a]+=dx*e*w;Pn[a+1]+=dy*e*w;Pn[a+2]+=dz*e*w;Pn[b]-=dx*e*w2;Pn[b+1]-=dy*e*w2;Pn[b+2]-=dz*e*w2;}
+        for(let i=2;i<FRU_N;i++){const a=(i-2)*3,b=i*3,dx=Pn[b]-Pn[a],dy=Pn[b+1]-Pn[a+1],dz=Pn[b+2]-Pn[a+2],l=Math.hypot(dx,dy,dz)||1e-4,mi=seg*1.86;if(l<mi){const e=(l-mi)/l*.42,w=i===2?0:1;Pn[a]+=dx*e*w;Pn[a+1]+=dy*e*w;Pn[a+2]+=dz*e*w;Pn[b]-=dx*e;Pn[b+1]-=dy*e;Pn[b+2]-=dz*e;}}   // il cavo è rigido: fa curve larghe, non spigoli
+        for(let i=1;i<FRU_N;i++)if(Pn[i*3+1]<terra)Pn[i*3+1]=terra;}}
+    // i tratti
+    c.g.matrix.copy(fruI);c.g.matrixWorldNeedsUpdate=true;const M=F.M,T=F.T,n=Math.min(M,Math.max(4,Math.ceil(F.L/T.l))),pt=(s,o)=>{const u=s*(FRU_N-1),i=Math.min(FRU_N-2,Math.floor(u)),t=u-i,q=w=>{const p0=Pn[Math.max(0,i-1)*3+w],p1=Pn[i*3+w],p2=Pn[(i+1)*3+w],p3=Pn[Math.min(FRU_N-1,i+2)*3+w];return .5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t);};return o.set(q(0),q(1),q(2));};
+    pt(0,fruB);for(let i=0;i<n;i++){const s=(i+1)/n;pt(s,fruC);fruU.copy(fruC).sub(fruB);const l=fruU.length()||.001;fruQ.setFromUnitVectors(fruY,fruU.multiplyScalar(1/l));if(T.gira&&i%2)fruQ.multiply(fruQ2.setFromAxisAngle(fruY,Math.PI/2));const r=lerp(T.r[0],T.r[1],s)*Math.min(1.25,sc)*gr;fruM.compose(fruB,fruQ,fruS.set(r,l*(T.gira?1.15:1),r));c.a.setMatrixAt(i,fruM);fruM.compose(fruB,fruQ,fruS.set(r*1.02+.004*gr,l*(T.gira?1.15:1),r*1.02+.004*gr));c.h.setMatrixAt(i,T.s==='cavo'||T.s==='treccia'?fruM:fruM);fruB.copy(fruC);}
+    c.a.count=c.h.count=n;c.a.instanceMatrix.needsUpdate=c.h.instanceMatrix.needsUpdate=true;c.p.position.copy(fruC);c.p.quaternion.copy(fruQ);c.p.scale.setScalar(Math.min(1.3,sc)*(mostra?.8:1.15));});
+  // scia della punta, solo nel colpo
+  {const t=F.tr,c=F.code[0],Pn=c.P,e=(FRU_N-1)*3,h=(FRU_N-4)*3,v=t.v,on=fase===2;v.unshift([Pn[e],Pn[e+1],Pn[e+2],Pn[h],Pn[h+1],Pn[h+2],on?0:1]);if(v.length>t.n)v.pop();const p=t.m.geometry.attributes.position.array,ag=t.m.geometry.attributes.aAge.array;let vede=false;for(let i=0;i<t.n;i++){const q=v[Math.min(i,v.length-1)];if(i)q[6]=Math.min(1,q[6]+dt*(7/ t.n)*1.6);p.set([q[3],q[4],q[5],q[0],q[1],q[2]],i*6);ag[i*2]=ag[i*2+1]=q[6];if(q[6]<1)vede=true;}t.m.visible=vede&&!!(A||X);t.m.geometry.attributes.position.needsUpdate=t.m.geometry.attributes.aAge.needsUpdate=true;}}
+/* ---------- come si porta e come si colpisce ---------- */
+ATK_AMP.frusta=1.05;
+PORTA.frusta={m:15,osc:.12,g:{h:[-.06,-.40,.27],d:[-.10,.35,.93]},c:{h:[-.15,-.56,.05],d:[-.16,-.45,.86]},r:{h:[-.18,-.46,-.10],d:[-.30,-.20,-.92]},via:{h:[-.27,-.42,.10],d:[-.93,-.16,.10]}};
+{const p=PORTA.frusta;for(const s of ['g','c','r','via']){const o=p[s];o.H=scV(...o.h);o.Q=scQ0();}scBase(p.g.d,0,p.g.Q);scBase(p.c.d,0,p.c.Q);scBase(p.r.d,1,p.r.Q);p.via.Q.copy(PORTA.spada.via.Q);}
+COMBOS.frusta=[{kind:'arc',from:2.55,to:4.95},{kind:'arc',from:1.3,to:4.6,leanK:.8},{kind:'arc',from:2.3-TAU*.5,to:5.0,leanK:1.25}];
+COMBOS.frusta.forEach((sp,i)=>{const b=ANIM.frusta,a=Object.assign({},b,sp);delete a.flip;ANIM['c_frusta_'+i]=a;});
+STILE.filatrice={c:{lean:.12,tw:.8,cr:.03,sB:.22,eB:-.75},g:{hF:-.50,kF:.58,hB:.52,kB:.44,crouch:.115,lean:.06,head:-.08,shB:-.55,elB:-1.35},o:{f:1.3,a:.016,r:.05,m:.18},q:{lean:-.06,head:-.02,hF:-.10,hB:.18,kB:.30,shB:-.02,elB:-.95}};
+GEAR_PAL.filatrice={a:0x2a2036,b:0x565c6c,t:0xa02434};ABTHEME.filatrice='blade';CLASS_ROLE.filatrice='controllo';for(const c of CLASSES)if(c.id==='filatrice')c.role='controllo';
+SHOP_POSE.filatrice={crouch:.16,ff:.42,fb:-.38,lean:-.10,twist:.45,head:-.10,shF:-2.35,elF:-.55,wrF:-.3,shB:-.75,elB:-1.25,wrB:0,sB:.5,ry:.5};
+SHOWS.filatrice=o=>{const {p,at,snd,L,win,S,X,Y,Z,col,F,B,swing,rot}=o;      // tre schiocchi, poi si aprono le zampe e i cavi scattano
+  for(const k of [.5,.95,1.4])if(at(k)){swing('swing');}if(p>.4&&p<1.9)S.rot=rot;const g=win(1.9,3.0);if(g>0){L(g,{shF:-2.6,elF:-.2,shB:-2.5,elB:-.25,lean:-.16,head:-.22,crouch:.06});if(hero)hero.zamM='telaio';if(Math.random()<.7)B([X+rand(-1.3,1.3),Y+rand(.2,2.2),Z],0xdfe6f0,2,2,1,0);}else if(hero)hero.zamM=null;
+  if(at(1.9)){snd('ability');fxRing(X,Y+.04,Z,col,2.2,.6);}if(at(2.75)){snd('slam');fxRing(X,Y+1,Z,0xffffff,2.2,.35,true,rot);B([X,Y+1,Z],col,30,7,3,.4);}};
+/* ---------- le zampe meccaniche ---------- */
+// per ogni zampa: radice sul petto e tre direzioni (s = lato). Modi: ferma, corsa, colpo, telaio
+const ZAM=[[-.02,0],[-.19,1]],zaD=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],zaP=new THREE.Vector3(),ZAL=[.44,.47];
+const ZAP={ferma:[[[.60,.72,-.58],[.50,.12,-.62],[.06,-.95,-.16]],[[.74,.02,-.70],[.44,-.70,-.50],[.02,-1,.10]]],corsa:[[[.45,.62,-.72],[.30,.20,-.90],[.10,-.75,-.60]],[[.60,.10,-.78],[.36,-.45,-.80],[.10,-.96,-.28]]],colpo:[[[.55,.82,-.10],[.35,.35,.86],[-.06,-.55,.84]],[[.88,.30,-.30],[.62,-.10,.70],[.02,-.80,.62]]]};
+function zampeFai(R){if(R.zam||!avPezzo('filatrice.zampa1'))return;const pal=Object.assign({mt:{acciaio:.7,acciaio2:.5,oro:.6}},CV_PAL.filatrice),Z=R.zam=[];R.zamG=[];for(const [y,j] of ZAM)for(const s of [-1,1]){const L=[0,1,2].map(i=>{const g=evG(R.chest,0,0,0);g.scale.set(1.4,1,1.4);avMesh(avPezzo('filatrice.zampa'+(i+1)),pal,'zam',g);R.zamG.push(g);return g;});Z.push({s,j,L,r:[s*.10,y,-.16],d:ZAP.ferma[j].map(a=>new THREE.Vector3(a[0]*s,a[1],a[2]).normalize()),f:j*1.7+(s>0?.9:0)});}zampeMuovi(R,0,'ferma');}
+function zampeMuovi(R,dt,modo){const t=G.time;for(const z of R.zam){const s=z.s,T=ZAP[modo==='telaio'?'colpo':modo]||ZAP.ferma;T[z.j].forEach((a,i)=>zaD[i].set(a[0]*s,a[1],a[2]));
+    if(modo==='ferma'){const w=Math.sin(t*1.5+z.f),q=Math.max(0,Math.sin(t*.7+z.f*2.3)-.82)*5.5;zaD[0].y+=w*.07;zaD[1].y+=w*.10+q*.35;zaD[2].z+=Math.sin(t*1.5+z.f+.8)*.12+q*.7*Math.sin(t*16);}
+    else if(modo==='corsa'){const w=Math.sin(t*11+z.f);zaD[0].y+=w*.10;zaD[1].y+=w*.16;zaD[2].y+=Math.sin(t*11+z.f-.9)*.25;}
+    else if(modo==='telaio'){const u=(t*3.4+z.f*.37)%1,g=u<.35?eS(u/.35):1-eS((u-.35)/.65);zaD[0].y+=.5-g*.6;zaD[0].x*=1.1-g*.4;zaD[1].y+=.5-g*1.0;zaD[1].z+=g*.9;zaD[2].y+=-g*.4;zaD[2].z+=g*.5;zaD[2].x+=s*(1-g)*.6;}
+    const k=dt?Math.min(1,dt*(modo==='telaio'?26:modo==='colpo'?20:9)):1;zaP.set(...z.r);z.d.forEach((v,i)=>{v.lerp(zaD[i].normalize(),k).normalize();const g=z.L[i];g.position.copy(zaP);g.quaternion.setFromUnitVectors(fruY,v);if(i<2)zaP.addScaledVector(v,ZAL[i]);});}}
+const _evFl=evCrea;evCrea=function(cls,v,D){const R=_evFl.apply(this,arguments);if(SKINS[cls.id][v].zampe){if(avPezzo('filatrice.zampa1'))zampeFai(R);else cvCarica('filatrice').then(()=>{if(R.chest.parent)zampeFai(R);});}return R;};
+const eroeFerro=dt=>{const R=hero;if(!R)return;try{if(R.wpnF&&R.wpnF.userData.fru)fruTick(R,dt);if(R.zam&&dt>0){const sp=Math.abs(P.vx);zampeMuovi(R,dt,R.zamM||(P.atk||R.fruX?'colpo':sp>2&&P.onGround||P.dashT>0?'corsa':'ferma'));}}catch(e){console.warn('filatrice',e);}};
+const _uhFl=updHeroVisual;updHeroVisual=function(dt){const r=_uhFl.apply(this,arguments);eroeFerro(dt);return r;};
+const _evvF=eroeVivo;eroeVivo=function(dt){const r=_evvF.apply(this,arguments);eroeFerro(dt);return r;};
+/* ---------- le tre mosse ---------- */
+const FILA={reti:[]};
+function filaRete(x,r,d){const g=new THREE.Group();g.position.set(x,0,-.1);scene.add(g);const m=toon(0xd4dce8,{emissive:0x8a98b0,emissiveIntensity:.5}),ro=toon(0xff5a66,{emissive:0xc02030,emissiveIntensity:.7}),n=9,H=2.5,pt=(a,u)=>new THREE.Vector3(Math.cos(a)*r*Math.sin(u*Math.PI/2),H*Math.cos(u*Math.PI/2)*(1-.12*Math.sin(u*Math.PI))+.04,Math.sin(a)*r*.42*Math.sin(u*Math.PI/2));
+  const L=[];for(let i=0;i<n;i++){const a=i/n*TAU+.2;L.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(u=>pt(a,u))),10,.026,4,false));}
+  for(const u of [.22,.45,.70,.95]){const q=[];for(let i=0;i<n;i++){const a=i/n*TAU+.2;q.push(pt(a,u));const b=(i+.5)/n*TAU+.2,c=pt(b,u*.93);q.push(c);}L.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q,true),n*5,.019,4,true));}
+  for(const q of L){const k=new THREE.Mesh(q,m);k.userData.skipOl=true;g.add(k);}for(let i=0;i<n;i++){const a=i/n*TAU+.2,p=pt(a,1),b=new THREE.Mesh(new THREE.ConeGeometry(.07,.26,6),ro);b.position.set(p.x,.12,p.z);b.rotation.x=Math.PI;g.add(b);}
+  g.scale.set(.05,.05,.05);FILA.reti.push({g,x,r,t:0,d,gh:!!MP.ghost});}
+function filaTick(dt){for(let i=FILA.reti.length-1;i>=0;i--){const w=FILA.reti[i];w.t+=dt;const u=w.t,via=u>w.d,s=via?Math.max(.02,1-(u-w.d)/.22):u<.28?eB(u/.28):1;w.g.scale.set(s,s*(via?1:1+Math.sin(u*38)*.02*Math.max(0,1-(u%.4)*5)),s);
+    if(via&&u>w.d+.22||G.scene!=='tower'){scene.remove(w.g);disposeObj(w.g);FILA.reti.splice(i,1);continue;}
+    if(!via&&!w.gh)for(const e of foes())if(Math.abs(e.x-w.x)<w.r+e.w/2&&e.y<2.6){e.slowT=Math.max(e.slowT||0,.3);if(e.type!=='boss'){e.vx*=Math.pow(.004,dt);e.x+=clamp(w.x-e.x,-1,1)*dt*.5;if(e.fly)e.vy=Math.min(e.vy||0,0);}}}}
+Object.assign(NEWAB,{
+  laccio(){const f=P.face,R=hero,L=foes().filter(e=>(e.x-P.x)*f>.4&&Math.abs(e.x-P.x)<11.5&&Math.abs(e.y-P.y)<4).sort((a,b)=>Math.abs(b.x-P.x)-Math.abs(a.x-P.x)),e=L.find(e=>e.type==='boss')||L[0]||null;startAttack(true,'sl');sfx('thrust');
+    R.fruX={t:0,d:.62,su:.15,x:e?e.x:P.x+f*8.5,y:e?e.y+e.h*.55:P.y+1.3,e};if(!e){later(.15,()=>burst(P.x+f*8.5,P.y+1.3,0xfff4dc,8,5,1));return;}
+    // al volo taglia chi sta in mezzo
+    later(.12,()=>{for(const q of L)if(q!==e&&!q.dead)hitEnemy(q,weaponDamage()*.7,f,{kb:2,unblockable:true});});
+    later(.17,()=>{if(e.dead)return;fxRing(e.x,e.y+e.h*.5,.3,0xff4a5a,1.1,.3,true,0);sfx('block');shake(.12);const d=Math.abs(e.x-P.x);
+      if(e.type==='boss'){hitEnemy(e,weaponDamage()*2.2,f,{kb:0,crit:true,unblockable:true});P.invul=Math.max(P.invul,.5);const x0=P.x,x1=clamp(e.x-f*(e.w/2+1.0),G.bounds.left+.6,rightBound(P)-.6);for(let i=1;i<=11;i++)later(i*.018,()=>{P.x=lerp(x0,x1,eS(i/11));P.vx=0;if(i%3===0)spawnGhost(0xff4a5a);});}
+      else{hitEnemy(e,weaponDamage()*1.5,-f,{kb:Math.min(27,2+d*2.5),ky:6,hs:.25,stun:1.7,unblockable:true});for(let i=1;i<=12;i++)later(i*.02,()=>{if(!e.dead&&(e.x-P.x)*f>1.5&&!(MP.live()&&!MP.host))e.x=lerp(e.x,P.x+f*1.35,.24);else if((e.x-P.x)*f<1.2)e.vx=0;});}});},
+  ragnatela(){const f=P.face,V=foes().filter(e=>(e.x-P.x)*f>-1&&Math.abs(e.x-P.x)<9.5);let x=P.x+f*4.2,best=0;for(const e of V){const n=V.filter(q=>Math.abs(q.x-e.x)<3).length;if(n>best){best=n;x=e.x;}}x=clamp(x,G.bounds.left+2,rightBound(P)-1.5);const R=hero;startAttack(true,'ul');sfx('ability');R.fruX={t:0,d:.5,su:.16,x,y:P.y+2.6,e:null};
+    later(.16,()=>{filaRete(x,3.4,4);sfx('block');shake(.2);for(let i=0;i<9;i++)burst(x+Math.cos(i/9*TAU)*3.3,.2,0xdfe6f0,3,3,1.5);fxRing(x,.06,0,0xff4a5a,3.6,.5);aoe(x,1,3.4,.7,{stun:.8,kb:0});addZone({x,r:3.3,t:4,dmg:weaponDamage()*.34,col:0x6a7488,h:3});});},
+  telaio(){const R=hero,n=13;R.zamM='telaio';sfx('ability');fxRing(P.x,P.y+.06,0,0xff4a5a,4.4,.5);P.invul=Math.max(P.invul,.5);
+    for(let i=0;i<n;i++)later(.10+i*.16,()=>{if(P.dead)return;const c=foes().filter(e=>Math.hypot(e.x-P.x,(e.y+e.h/2)-(P.y+1))<5.2+e.w/2),a=i*2.4;sfx(i%2?'swing':'stab');aoe(P.x,P.y+1,4.4,.36,{kb:0,noCombo:i%2===1});for(const e of c){if(e.type!=='boss'&&!(MP.live()&&!MP.host)){const d=P.x-e.x;if(Math.abs(d)>1.3)e.x+=clamp(d,-.55,.55);e.stunT=Math.max(e.stunT||0,.22);}}
+      for(const s of [-1,1]){const x=P.x+s*rand(1,3.6),y=P.y+rand(.5,2.3);fxSlash(x,y,.3,i%2?0xffffff:0xff4a5a,1.1,s>0?0:Math.PI,rand(-1.2,1.2),.16);}burst(P.x+Math.cos(a)*2.4,P.y+1+Math.sin(a)*.8,0xdfe6f0,4,4,1);});
+    later(.10+n*.16+.06,()=>{R.zamM=null;if(P.dead)return;shake(.5);sfx('slam');sfx('boom');G.camPunch=.4;aoe(P.x,P.y+1,5,1.9,{kb:10,ky:8,hs:.4,stun:1});fxRing(P.x,P.y+1,.2,0xffffff,4.6,.3,true,0);fxRing(P.x,P.y+.06,0,0xff4a5a,5.2,.6);for(let i=0;i<14;i++){const a=i/14*TAU;burst(P.x+Math.cos(a)*1.5,P.y+1+Math.sin(a)*1.2,i%2?0xdfe6f0:0xff4a5a,4,8,1);}});}
+});
+// senza l'aspetto con le zampe, il telaio lo tessono i cavi: intorno a lei gira un cerchio di fili
+const _ufFl=updFloor;updFloor=function(dt){const r=_ufFl.apply(this,arguments);filaTick(dt);return r;};
+const _ecFl=enterCellar;enterCellar=function(){filaTick(0);if(hero){hero.fruX=null;hero.zamM=null;}return _ecFl.apply(this,arguments);};
+/* ---------- il Ragnetto a molla ---------- */
+FAMI.filatrice={n:'Ragnetto a molla',un:'Un ragnetto a molla',p:'rag',t:'ragno',h:[0,.10,.17],w:[.15,-.02,-.02],k:[0,.02,-.26],e:[.072,.065,.158,.050,'r'],sp:0xff6a6a,col:{pelo:0xc08a44,lana:0xe8dcc0,capelli:0x3c4048,stoffa:0xc02a34,gemma:0xff5a4a}};
+const _fpF=famPosa;famPosa=function(O,t,S){const r=_fpF.apply(this,arguments);if(O.D.t!=='ragno')return r;const so=S.so||0,w=1-so,mi=S.mi||0;   // la chiavetta gira, le zampe remano nell'aria, quando dorme si scarica
+  if(O.k)O.k.rotation.set(0,0,t*(3+mi*12+(S.fe?9:0))*w);for(const {q,s} of O.ali)q.rotation.set(Math.sin(t*(5+mi*9)+s)*.12*w,0,s*(Math.sin(t*(5+mi*9))*.14*w+.06-so*.5+mi*.25));return r;};
+const _fprF=famPronto;famPronto=function(){if(G.cls&&G.cls.ferro&&!CV_PAL.famiferro){cvCarica('famiferro');return false;}return _fprF.apply(this,arguments);};
+const _fpicF=famPic;famPic=function(cls){if(cls.ferro&&!CV_PAL.famiferro){cvCarica('famiferro');return '';}return _fpicF.apply(this,arguments);};
+/* ---------- i modelli si scaricano quando servono ---------- */
+const ferroPre=()=>{if(G.cls&&G.cls.id==='filatrice')for(const n of ['fruste','filatrice','famiferro'])cvCarica(n).then(()=>{if(n==='fruste')avArrivate('frusta');});};
+const _scFl=setClass;setClass=function(){const r=_scFl.apply(this,arguments);ferroPre();return r;};ferroPre();if(G.cls&&G.cls.id==='filatrice')setHero(G.cls);
+// chi sta per essere liberato deve essere già pronto nella cella
+const _sfFl=startFloor;startFloor=function(f){const r=_sfFl.apply(this,arguments);if(FERRO&&G.floor%10>=7||FERRO&&G.floor%10===0){const id=cageClassAt(Math.ceil(G.floor/10)*10),c=id&&CLASSES.find(c=>c.id===id);if(c&&!UNL.u[id]){evCarica(evNome(id,SKINPICK[id]||0));if(id==='filatrice')cvCarica('filatrice');}}return r;};
+/* =========================================================
+   OGGETTI DELLA TORRE DI FERRO: elmi, corazze e guanti dell'epoca delle macchine
+   Stesso montaggio dei pezzi della prima torre (file 70): qui ci sono solo i temi, i nomi e il regalo di chi viene liberato.
+   Forme: eroi/elmo|fregio|corazza|guanti<rarità>_<n>, con n da 11 in su (programma: modelli/oggetti/equip_ferro.py)
+   ========================================================= */
+// per rarità: [tema, n, carattere, nomi di elmo corazza guanti, colori]. Le altre rarità arrivano con le prossime zone
+const FOT=[
+ [['operaio',11,1,['Coppola da operaio','Grembiule da operaio','Guanti da lavoro'],{stoffa2:0x5a6a72,cuoio:0x7a5232,cuoio2:0x4a3222,oro:0xb08a4a,gemma:0xffb85a,acciaio:0xa2aab4,lana:0xd8ccb0,stoffa:0xa83a2c}]],
+ [['caldaia',11,-1,['Elmo a vapore','Corazza a vapore','Guanti a pistone'],{acciaio:0xa2644a,acciaio2:0x4a4e58,oro:0xd0a04a,gemma:0xff9a3a,cuoio:0x4a3226,cuoio2:0x33241c,lana:0xf0e6cc,stoffa:0xc03a2a}]],
+ [['filanda',11,1,['Pettine della Filanda','Corsetto della Filanda','Aghi della Filanda'],{acciaio:0x6f7a8c,acciaio2:0x3e4452,oro:0xc09a54,gemma:0xff4a52,stoffa:0xc02838,cuoio:0x3a2a30,cuoio2:0x2a1e24}]],[],[],[],[]];
+FOT.forEach((L,r)=>L.forEach(a=>{OG.T[a[0]]={k:a[0],r,i:a[1],b:a[2],n:a[3],c:a[4],fe:1};}));
+feVesti=(g,mod)=>{const L=FOT[g.rarity|0]||[];const t=typeof mod==='string'?OG.T[mod]:L.length?OG.T[pick(L)[0]]:null;if(!t||t.r!==(g.rarity|0))return g;const n=t.n[OGS.indexOf(g.slot)];ogVesti(g,t);g.name=n;if(EV.on&&G.scene==='tower'&&G.state!=='menu')ogCarica(g);return g;};
+const _uiFo=upgradeItem;upgradeItem=function(o){const r=_uiFo.apply(this,arguments);if(o&&o.fe&&o.slot){delete o.mod;const L=FOT[o.rarity|0]||[];if(L.length){const t=OG.T[L[0][0]];o.mod=t.k;o.name=t.n[OGS.indexOf(o.slot)];}else o.name=FE_GN[o.slot][o.rarity];}return r;};
+// nomi delle armi trovate qui
+const FE_SUF=[['di ghisa',"d'officina",'di recupero'],["d'acciaio",'del caposquadra','di bronzo'],['a vapore','del macchinista','di precisione'],['a scintille','del Barone nero','di mezzanotte'],['della Grande Esposizione',"dell'Inventore",'del Mastro'],['della Macchina','del Magnate',"dell'Altoforno"],['della Ciminiera','del Motore eterno','del Primo Vapore']];
+const _mwFo=makeWeapon;makeWeapon=function(){const w=_mwFo.apply(this,arguments);if(w&&w.fe&&!ogEx(w)){const m=wModel(w);if(m.n)w.name=m.n+' '+pick(FE_SUF[w.rarity|0]);}return w;};
+/* ---------- chi viene liberato porta il suo completo ---------- */
+const FE_DONO={filatrice:{r:2,mod:'filanda',arma:'Frusta della Filanda',v:0}};
+function feDono(id){const D=FE_DONO[id],c=CLASSES.find(c=>c.id===id);if(!D||!c||store.get('fe-dono-'+id,false)||TORRE!==2)return;store.set('fe-dono-'+id,true);const e=INV.eq[id]||(INV.eq[id]={});for(const k of OGS){const i=invAdd(makeGear(k,D.r,110,D.mod));e[k]=i.id;}const w=makeWeapon(c.weapon,D.r,110,D.v);w.name=D.arma;e.weapon=invAdd(w).id;store.set('inv',INV);}
+const _ucFo=unlockClass;unlockClass=function(id){const prima=UNL.u[id],r=_ucFo.apply(this,arguments);if(!prima&&FE_DONO[id]){feDono(id);setTimeout(()=>toast('Nel tuo armadio','Il completo di '+(CLASSES.find(c=>c.id===id)||{}).name+' è già pronto da indossare'),3400);}return r;};
 requestAnimationFrame(frame);
 })();
 </script>

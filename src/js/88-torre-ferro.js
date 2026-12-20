@@ -5,7 +5,7 @@
    I piani sono quelli veri, da 101 a 200; scelta della torre, oggetti, salvataggi e difficoltà stanno nel file 90.
    È completa la prima zona (piani 101-110): finché T2.pronta è false nel gioco pubblicato non si vede.
    ========================================================= */
-const T2={on:false,pronta:false,piani:110,anim:[],vap:[]};
+const T2={on:false,pronta:FERRO_OK,piani:110,anim:[],vap:[]};
 const T2_ZONE=[
   {name:'Filanda',             wall:'#80432f',mortar:'#24150f',floor:'#50545c',light:0xffb45a,accent:0x2f6a5c,sky:['#4a3a34','#d09a5a']},
   {name:'Fonderia',            wall:'#5c3a30',mortar:'#1a100c',floor:'#3e3a3a',light:0xff8a3a,accent:0x8a2a1a,sky:['#2a1a18','#c8602a']},

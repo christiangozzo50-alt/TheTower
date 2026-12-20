@@ -7,6 +7,7 @@ const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensa
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
+const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
 let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
@@ -114,6 +115,7 @@ const BOSS_INTRO={
 const bossIntro=f=>BOSS_INTRO[f]||['Guardiano della torre','Torna indietro, finché puoi.'];
 
 const ICONS={
+  whip:'<path d="M4 20l4-5M3 21l1-1"/><path d="M8 15c4-6 1-10 6-11 5-1 7 4 4 7-3 2-6 0-5-3"/><path d="M13 8l-2-1"/>',
   sword:'<path d="M19 4l-9 9M19 4h-4M19 4v4M10 13l-2 2M6 12l6 6M5 19l2-2"/>',
   axe:'<path d="M5 20L16 9"/><path d="M13 6c3-3 7-2 8 1-2 0-3 1-4 3l-3-1z"/><path d="M13 6l4 4"/>',
   spear:'<path d="M4 20L15 9"/><path d="M15 9l1.5-5.5L21 3l-.5 4.5z"/><path d="M8 13l3 3"/>',
@@ -246,16 +248,18 @@ const WTYPES={
   pugni:  {label:'Pugni',  anim:'stab',  dmg:9, cd:0.15,kb:4, cost:7, hit:[0.1,1.3,0.3,2.0],   blade:[0.0,0.2],icon:'fist',   names:['Fasce di stoffa','Pugni di ferro','Pugni runici','Artigli della tigre','Pugni del drago']},
   arco:   {label:'Arco',   anim:'shoot', dmg:14,cd:0.36,kb:3, cost:9, hit:[0.1,1.2,0.4,2.0],   blade:[0,0.6],  icon:'bow',    cast:{kind:'arrow',spd:30},names:['Arco corto','Arco lungo','Arco runico','Arco del falco','Arco delle stelle']},
   bastone:{label:'Catalizzatore',anim:'cast',dmg:18,cd:0.42,kb:4, cost:12,hit:[0.1,1.6,0.2,2.6],   blade:[0,0.3],icon:'orbit',  cast:{kind:'bolt',spd:19},names:['Sfera dell\'apprendista','Cristallo d\'argento','Sfera runica','Occhio arcano','Cuore dell\'Eternità']},
+  frusta: {label:'Frusta', anim:'frusta',dmg:21,cd:0.42,kb:5, cost:13,hit:[0.2,4.1,0.1,2.3],  blade:[0.10,0.30],icon:'whip', names:['Frusta di cavo','Frusta d\'acciaio','Frusta runica','Lingua d\'ombra','Coda della Macchina']},
   pugnali:{label:'Pugnali',anim:'stab',  dmg:11,cd:0.17,kb:3, cost:8, hit:[0.1,1.65,0.1,2.1],  blade:[0.12,0.62],icon:'daggers',critBonus:0.1,names:['Pugnali arrugginiti','Pugnali gemelli','Pugnali runici','Zanne d\'ombra','Sussurri della Notte']},
 };
 // Pose di riposo: braccio abbassato, arma tenuta in avanti (spalla, gomito, polso)
 const WREST={martello:{sh:-0.3,el:-0.45,wr:-1.3},falce:{sh:-0.25,el:-0.55,wr:-1.0},katana:{sh:-0.25,el:-0.5,wr:-1.5},pugni:{sh:-0.7,el:-1.7,wr:0},arco:{sh:-0.15,el:-0.25,wr:1.6},bastone:{sh:-0.5,el:-1.0,wr:0},
-  spada:{sh:-0.25,el:-0.5,wr:-1.53},ascia:{sh:-0.3,el:-0.45,wr:-1.35},lancia:{sh:-0.2,el:-0.6,wr:-1.02},pugnali:{sh:-0.35,el:-0.7,wr:-0.52}};
+  spada:{sh:-0.25,el:-0.5,wr:-1.53},ascia:{sh:-0.3,el:-0.45,wr:-1.35},lancia:{sh:-0.2,el:-0.6,wr:-1.02},frusta:{sh:-0.25,el:-0.6,wr:-1.3},pugnali:{sh:-0.35,el:-0.7,wr:-0.52}};
 const BREST_DEF={sh:-0.35,el:-0.6,wr:0};
 const BREST={monaco:{sh:-0.8,el:-1.8,wr:0},arciere:{sh:-0.5,el:-1.2,wr:0},cavaliere:{sh:-0.5,el:-1.35,wr:0},berserker:{sh:-0.35,el:-0.6,wr:0},lanciere:{sh:-0.1,el:-0.35,wr:0},assassino:{sh:-0.35,el:-0.7,wr:-0.52}};
 // Attacchi: carica → colpo → ritorno
 const ANIM={
   swing: {kind:'arc', wind:.07, act:.11,rec:.2, from:2.25,to:5.25,flip:[5.0,2.5],lunge:2.5,sfx:'swing'},
+  frusta:{kind:'arc', wind:.12, act:.14,rec:.22,from:2.5, to:4.95,flip:[5.0,2.6],lunge:1.6,sfx:'swing'},
   heavy: {kind:'arc', wind:.18, act:.15,rec:.28,from:1.5, to:5.5, lunge:4,sfx:'heavy'},
   thrust:{kind:'line',wind:.09, act:.1, rec:.18,w:{sh:-1.2,el:-1.4},a:{sh:-1.57,el:0},push:0.45,len:1.8,lunge:6,sfx:'thrust'},
   stab:  {kind:'line',wind:.045,act:.07,rec:.11,w:{sh:0.2,el:-1.5}, a:{sh:-1.45,el:-0.05},push:0,len:1.0,alt:'hand',lunge:1.5,sfx:'stab'},

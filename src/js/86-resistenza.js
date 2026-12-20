@@ -2,8 +2,8 @@
    ARMATURA CHIARA: accanto ai punti, in tutto il gioco, quanti colpi di una guardia reggi e quanto danno blocchi
    In scalata il paragone è il piano dove sei, nel seminterrato il tuo record.
    ========================================================= */
-const rgPiano=()=>G.scene==='tower'&&!G.pvp?G.floor:clamp(STATS.best||1,1,TOP_FLOOR);
-const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${f}${f>1?', il tuo record':''}`;};
+const rgPiano=()=>G.scene==='tower'&&!G.pvp?G.floor:TORRE===2?clamp(STATS.best||101,101,TOP_FLOOR):clamp(STATS.best||1,1,TOP_FLOOR);
+const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${f}${f>1&&f===STATS.best?', il tuo record':''}`;};
 function rgHTML(a,b,cls){const f=rgPiano(),x=reggi(a.maxHp,a.armor,f),y=b?reggi(b.maxHp,b.armor,f):x,d=y-x,c=b&&Math.abs(d)>.04,z=b||a;
   return `<div class="rg ${c&&d<0?'giu':''} ${cls||''}">${svg('shield')}<span>Reggi <b>${reggiN(x)}</b>${c?` → <strong>${reggiN(y)}</strong>`:''} colpi ${rgDove()}<small>Vita ${Math.round(z.maxHp)} · blocchi il ${blocca(z.armor)} del danno</small></span></div>`;}
 // statistiche complete nel seminterrato con quell'equipaggiamento

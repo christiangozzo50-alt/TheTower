@@ -60,7 +60,7 @@ for(const k in VERI){const old=SFX[k];SFX[k]=function(){if(sbOk())VERI[k]();else
 for(const k of ['magic','flip','heavy','crit'])SFX_RAW.add(k);
 /* fendenti: ogni arma ha peso e lama suoi */
 const SWV={spada(){S_('swM',.75);S_('ring',.16);},katana(){S_('swL',.8,{rate:.95});S_('ring',.3,{rate:1.1});},ascia(){S_('swH',.9);S_('swM',.3,{rate:.75});},martello(){S_('swH',1.05,{rate:.82});S_('cloth',.3);},
-  lancia(){S_('swM',.6,{rate:1.22});S_('swL',.35);},falce(){S_('swH',.75,{rate:1.12});S_('ring',.14,{rate:.8});},pugnali(){S_('swL',.75,{rate:1.12});},pugni(){S_('swL',.4,{rate:.85});S_('cloth',.7);},
+  lancia(){S_('swM',.6,{rate:1.22});S_('swL',.35);},falce(){S_('swH',.75,{rate:1.12});S_('ring',.14,{rate:.8});},pugnali(){S_('swL',.75,{rate:1.12});},frusta(){S_('swL',.6,{rate:.8});S_('clash',.28,{rate:1.9,at:.10,dur:.08});hiss({at:AU.ctx.currentTime+.10,dur:.045,vol:.42,f:5200,f2:1500,q:.7});},pugni(){S_('swL',.4,{rate:.85});S_('cloth',.7);},
   arco(){S_('bow',.8);S_('arrow',.5,{at:.02});},bastone(){S_('swL',.35,{rate:.9});S_('magic',.34,{rate:1.35,dur:.45});}};
 const _wsV=wsfx;wsfx=function(fin){if(!sbOk()||!audioOk())return _wsV(fin);AU.pv=rand(.95,1.06);try{(SWV[G.weapon.type]||SWV.spada)();if(fin){S_('swH',.5,{rate:.8});S_('thud',.28,{rate:.8});}if(heavyC()&&Math.random()<.6)S_('plate',.14);}catch(e){}AU.pv=1;};
 /* abilità: il gesto sopra, la magia sotto */

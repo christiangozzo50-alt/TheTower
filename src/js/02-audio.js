@@ -75,6 +75,7 @@ const WSND={
   martello:{sw(){hiss({dur:.34,vol:.3,f:150,f2:650,q:.6});note(80,{dur:.26,vol:.14,f2:48});},hit:'blunt'},
   lancia:{sw(){hiss({dur:.12,vol:.22,f:1500,f2:4000,q:2.2});note(640,{type:'triangle',dur:.05,vol:.03});},hit:'pierce'},
   falce:{sw(){hiss({dur:.38,vol:.22,f:480,f2:2600,q:.9});note(210,{dur:.32,vol:.04,f2:430});},hit:'slash'},
+  frusta:{sw(){hiss({dur:.16,vol:.16,f:700,f2:3400,q:1.6});hiss({at:AU.ctx.currentTime+.11,dur:.05,vol:.5,f:5200,f2:1800,q:.7});note(1900,{at:AU.ctx.currentTime+.11,type:'square',dur:.03,vol:.05,f2:500});},hit:'slash'},
   pugnali:{sw(){hiss({dur:.07,vol:.18,f:3200,f2:5600,q:1.7});},hit:'stabhit'},
   pugni:{sw(){hiss({dur:.08,vol:.16,f:700,f2:1500,q:.8,type:'lowpass'});},hit:'blunt'},
   arco:{sw(){note(170,{type:'triangle',dur:.14,vol:.12,f2:330});hiss({dur:.09,vol:.1,f:2600,f2:1200,q:3});},hit:'pierce'},
