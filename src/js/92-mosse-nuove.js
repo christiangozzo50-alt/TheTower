@@ -382,4 +382,4 @@ const msPrepara=()=>{try{msCarica('fuoco');msCarica('eroi');}catch(e){}};
 const _scMs=setClass;setClass=function(i){const r=_scMs.apply(this,arguments);msPrepara();return r;};
 const _srMs=startRun;startRun=function(){msPrepara();return _srMs.apply(this,arguments);};
 const _ufMs=updFloor;updFloor=function(dt){_ufMs(dt);if(!MS.pronti.has('eroi')||!MS.pronti.has('fuoco'))msPrepara();else msLameNuove();};
-if(window.__T)Object.assign(window.__T,{msCarica,fxMossa:(...a)=>fxMossa(...a),MS,doAbility:id=>doAbility(id),colpisci:(...a)=>hitEnemy(...a),uccidi:e=>killEnemy(e)});
+if(window.__T)Object.assign(window.__T,{msCarica,fxMossa:(...a)=>fxMossa(...a),MS,doAbility:id=>doAbility(id),colpisci:(...a)=>hitEnemy(...a),uccidi:e=>killEnemy(e),eroe:()=>hero,ren:()=>renderer});

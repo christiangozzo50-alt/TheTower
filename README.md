@@ -89,3 +89,6 @@ Gli effetti delle mosse speciali e delle carte sono forme modellate in Blender (
 `eroi.py` per tutti gli altri, attrezzi in `fx_lib.py`). `python3 modelli/mosse/cuoci.py fuoco eroi/fx_fuoco-1.bin` (e lo stesso con `eroi`)
 le scrive nei file che usa il gioco; se si cambiano, alzare il numero nel nome del file e `MS.ver` in `src/js/92-mosse-nuove.js`.
 Il codice che le colora e le anima, una tavolozza e un sigillo per classe, è in `src/js/92-mosse-nuove.js`.
+
+I suoni delle mosse sono in `audio/mosse-1.mp3`, costruiti da `modelli/suoni/mosse_suoni.py` (registrazioni CC0 di OpenGameArt e Kenney più strati sintetizzati).
+Pose, suoni e aspetto nuovo degli attacchi di nemici e guardiani: `src/js/93-mosse-vive.js`. Niente ricompilazioni a metà combattimento: `src/js/94-senza-scatti.js`.

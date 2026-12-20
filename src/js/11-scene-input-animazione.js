@@ -796,6 +796,7 @@ function updHeroVisual(dt){
   if(P.chargeT>0){t.lean=0.6;t.hF=-0.9;t.kF=0.9;t.hB=0.8;t.kB=0.5;t.crouch=0.14;t.shB=-1.5;t.elB=-0.3;t.shF=-0.2;t.elF=-0.6;}
   if(P.spinT>0){t.shF=-1.57;t.elF=0;t.wrF=0;t.shB=-1.57;t.elB=-0.2;t.crouch=0.1;t.hF=-0.3;t.kF=0.4;t.hB=0.3;t.kB=0.4;rotY+=(1.4-P.spinT)*TAU*2.5;m.rotation.y=rotY;}
   if(P.throwT>0){const k=P.throwT/0.32;t.shF=lerp(-1.3,-2.9,k);t.elF=lerp(0,-0.5,k);t.wrF=lerp(-0.3,0,k);t.lean=lerp(0.35,-0.2,k);t.hF=-0.5;t.kF=0.4;t.hB=0.5;t.kB=0.3;}
+  if(typeof msPosa==='function')msPosa(t);   // posa propria della mossa speciale (93-mosse-vive.js)
   if(P.dead&&window.__ANIMV!==1)deathPose(t,dt);else if(P.dead){t.kF=0.9;t.kB=0.6;t.shF=-2.2;t.shB=-2.6;t.elF=-0.5;t.elB=-0.4;t.head=-0.3;}
   let ap=null;
   if(A&&special!=='sleep'){ap=atkPose(A);t.lean+=ap.lean;t.twist=ap.tw;t.hF=lerp(t.hF,-0.5,ap.st);t.kF=lerp(t.kF,0.45,ap.st);t.hB=lerp(t.hB,0.5,ap.st);t.kB=lerp(t.kB,0.22,ap.st);t.crouch=Math.max(t.crouch,(0.08+ap.cr)*ap.st);
