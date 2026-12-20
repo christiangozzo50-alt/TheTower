@@ -1324,3 +1324,6 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 .rg{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;background:rgba(127,200,255,.08);border:1px solid rgba(127,200,255,.3);font-size:14px;color:var(--ink);text-align:left}.rg svg{width:20px;height:20px;flex:none;color:#8fd0ff}.rg b{color:#cfeaff;font-size:15px}.rg strong{font-size:16px;color:#7fe08a}.rg.giu strong{color:#ff8f86}.rg small{display:block;font-size:12px;color:var(--ink-2)}
 #wrDetail .rg{margin-top:6px}.cs-rg{margin-top:6px}
 @media (max-height:500px){.rg{padding:4px 8px;font-size:12.5px;gap:6px}.rg b,.rg strong{font-size:13.5px}.rg svg{width:16px;height:16px}.rg small{font-size:11px}}
+/* punti aura della skin Falena */
+.dmg.aura{color:#ff3a44;font-size:20px;letter-spacing:.04em;text-shadow:0 0 10px rgba(255,30,40,.75),0 2px 0 #1a0406}
+.dmg.aura.giu{color:#9a9aa8;text-shadow:0 2px 0 #0c0c10}

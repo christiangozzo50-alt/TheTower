@@ -427,7 +427,7 @@ function openBoard(tab){if(G.state!=='cellar')return;G.state='board';clearInput(
 function closeBoard(){$('board').hidden=true;if(G.state==='board'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 function renderBoard(){for(const b of document.querySelectorAll('#board .tab'))b.setAttribute('aria-selected',b.dataset.tab===bdTab);const box=$('bdBody');
   if(bdTab==='tro'){const c=G.cls,sk=SKINS[c.id]||[],cur=skinOf(c.id);
-    const skins=sk.map((s,i)=>{const ok=skinUnlocked(c.id,i);return `<button class="sk${i===cur?' on':''}${ok?'':' lock'}" data-sk="${i}" ${ok?'':'disabled'}><b>${esc(s.name||('Skin '+(i+1)))}</b><small>${ok?(i===cur?'Indossata':'Indossa'):i===altSkins(c.id)[0]?'Piano 15 con questa classe':'4 guardiani con questa classe'}</small></button>`;}).join('');
+    const skins=sk.map((s,i)=>{const ok=skinUnlocked(c.id,i);return s.riservata&&!ok?'':`<button class="sk${i===cur?' on':''}${ok?'':' lock'}" data-sk="${i}" ${ok?'':'disabled'}><b>${esc(s.name||('Skin '+(i+1)))}</b><small>${ok?(i===cur?'Indossata':'Indossa'):i===altSkins(c.id)[0]?'Piano 15 con questa classe':'4 guardiani con questa classe'}</small></button>`;}).join('');
     const tl=trophyList(),done=tl.filter(t=>t.ok).length;
     box.innerHTML=`<div class="bd-h">Aspetto di ${esc(c.name)}</div><div class="sk-row">${skins}</div>
       <div class="bd-h">Trofei · ${done} di ${tl.length}</div><div class="tro-list">${tl.filter(t=>!t.cls||t.cls===c.id).concat(tl.filter(t=>t.cls&&t.cls!==c.id)).map(t=>`<div class="tro${t.ok?' ok':''}"><b>${t.ok?'🏆':'🔒'} ${esc(t.n)}</b><span>${esc(t.d)}</span><small>${esc(t.r)}</small><i style="--p:${Math.round(t.p*100)}%"></i></div>`).join('')}</div>`;}

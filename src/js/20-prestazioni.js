@@ -71,7 +71,7 @@ setQuality(SETTINGS.q==null?'auto':SETTINGS.q);
   canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(tm);box.hidden=true;resize();renderer.shadowMap.needsUpdate=true;});}
 
 /* ---------- armadio: le skin che possiedi del personaggio equipaggiato ---------- */
-function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:'Aspetto base'});});
+function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:s.riservata?'Esclusiva':'Aspetto base',col:s.col});});
   for(const k of OWNS){const o=sParse(k);if(o.cid===c.id&&SKINS[c.id]&&SKINS[c.id][o.sk]&&VARS[o.v])out.push({id:'s'+k,k,sk:o.sk,name:skinName(k),sub:'Dal negozio',col:VARS[o.v].c});}return out;}
 const wrSkinOn=x=>x.k?SSEL[G.cls.id]===x.k&&ownsS(x.k):(!shopSel(G.cls.id)&&skinOf(G.cls.id)===x.sk);
 function skinThumb(x){if(x.k)return thumbOf(x.k);const key='b.'+G.cls.id+'.'+x.sk;if(THUMB[key]!=null)return THUMB[key];
