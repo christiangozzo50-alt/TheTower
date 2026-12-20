@@ -290,7 +290,7 @@ const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d
 function dailySkins(){let s=(dayNo()*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
-    out.push(sKey(cid,Math.floor(rnd()*SKINS[cid].length),v));}
+    out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;}
 const skinPrice=k=>{const o=sParse(k);return VARS[o.v].p+(o.sk!==(SKINPICK[o.cid]||0)?500:0);};
 const skinName=k=>{const o=sParse(k),sk=SKINS[o.cid][o.sk];if(o.v==='venom')return 'Venom';return (sk&&sk.name||'Skin')+' · '+VARS[o.v].n;};
@@ -469,7 +469,7 @@ startBossIntro=function(){const f=G.floor;
   G.furyF=!G.horde&&!G.pvp&&(!MP.live()||MP.host)&&(BEAT[f]||0)>0&&Math.random()<0.4;
   const r=_sbiM.apply(this,arguments);
   if(G.furyF&&G.bi){G.bi.line=FURY_LINES[Math.floor(Math.random()*FURY_LINES.length)];G.bi.col='#ff2a1a';
-    $('bossCard').style.setProperty('--bc','#ff2a1a');$('bcTag').textContent='Guardiano furioso · piano '+f;$('bcName').textContent=G.bi.d.name;$('bcTitle').textContent='Più forte, più veloce, più arrabbiato';}
+    $('bossCard').style.setProperty('--bc','#ff2a1a');$('bcTag').textContent='Guardiano furioso · piano '+PN(f);$('bcName').textContent=G.bi.d.name;$('bcTitle').textContent='Più forte, più veloce, più arrabbiato';}
   return r;};
 const _bsnM=bossSpawnNow;
 bossSpawnNow=function(){const B=G.bi;const had=B&&B.e;const r=_bsnM.apply(this,arguments);const e=B&&B.e;

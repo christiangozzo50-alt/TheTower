@@ -17,7 +17,7 @@ function resumeRun(sv){
   attachWeapon();refreshGearVisual();
   Object.assign(G,{kills:sv.kills||0,runTime:sv.runTime||0,runXp:sv.runXp||0,upKills:sv.upKills||0,upNeed:sv.upNeed||14});
   P.hp=S.maxHp;P.stam=S.stamMax;setupAbilUi();startFloor(sv.f);
-  toast('Bentornato nel Santuario',`Riprendi dal piano ${sv.f}`);}
+  toast('Bentornato nel Santuario',`Riprendi dal piano ${PN(sv.f)}`);}
 let RESUMING=false;
 const _pdSave=playerDie;
 playerDie=function(){if(!G.pvp&&!G.tutorial)clearSave();return _pdSave();};
@@ -27,8 +27,8 @@ function openClimbAsk(){if(G.state!=='cellar')return;G.state='climbask';clearInp
   const sv=getSave(),solo=!MP.live();
   $('caResume').hidden=!(sv&&solo);$('caNew').textContent=sv&&solo?'Nuova scalata':'Inizia la scalata';
   $('caText').innerHTML=MP.live()?(MP.host?`Partite tutti insieme (${MP.count()} giocatori).`:'La scalata parte quando chi ha creato la partita è pronto.')
-    :sv?`Hai un salvataggio al <b>piano ${sv.f}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Se muori ricominci dal piano 1.`;
-  if(sv&&solo)$('caResume').textContent=`Riprendi dal piano ${sv.f}`;
+    :sv?`Hai un salvataggio al <b>piano ${PN(sv.f)}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Se muori ricominci dal piano ${PN(TORRE===2?101:1)}.`;
+  if(sv&&solo)$('caResume').textContent=`Riprendi dal piano ${PN(sv.f)}`;
   $('climbAsk').hidden=false;setTimeout(()=>{const b=sv&&solo?$('caResume'):$('caNew');if(b&&(PAD.on||!isTouch))b.focus();},60);}
 function closeClimbAsk(){$('climbAsk').hidden=true;if(G.state==='climbask'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 $('caCancel').onclick=()=>{sfx('ui');closeClimbAsk();};

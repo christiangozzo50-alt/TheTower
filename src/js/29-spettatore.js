@@ -261,7 +261,7 @@ setInterval(specFlush,25);
 function specMsg(m){
   if(m.t==='full'){specExit('Troppi spettatori',`${SPEC.name} ha già ${SPEC_MAX} persone che lo guardano`);return;}
   if(m.t==='si'){SPEC.seed=m.seed;if(m.n)SPEC.name=m.n;$('sbName').textContent=SPEC.name;
-    if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${SPEC.fl}`:'');return;}
+    if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${PN(SPEC.fl)}`:'');return;}
     if(m.lv)specSetLv(m.lv);if(typeof t2Metti==='function')t2Metti(!!m.tf);
     if(m.fl!==SPEC.fl){const f=m.fl;if(!SPEC.built||!SPEC.ready){clearTimeout(SPEC.tm);specFloor(f);if(SPEC.ready)G.fadeTarget=0;}else fadeThen(()=>{if(SPEC.on){specFloor(f);G.fadeTarget=0;}});SPEC.fl=f;}
     return;}
@@ -283,7 +283,7 @@ function specFloor(f){
   G.queue=[];G.spawnT=1e9;G.cleared=G.safe;G.gateY=0;G.gateOpen=false;G.gateMsg=true;bars.position.y=0;lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;
   MUS.mood=G.safe?'safe':'tower';SPEC.built=true;G.snapCam=true;if(SPEC.R)SPEC.R.seen=false;
   if(hero)hero.root.visible=false;$('bossVig').classList.remove('on');
-  SPEC.flInfo=G.safe?`Santuario · piano ${f}`:`${isBossFloor(f)?'Guardiano':'Piano'} ${f} · ${ZONES[zoneIndex(f)].name}`;SPEC.upShown=false;specSetInfo(SPEC.flInfo);}
+  SPEC.flInfo=G.safe?`Santuario · piano ${PN(f)}`:`${isBossFloor(f)?'Guardiano':'Piano'} ${PN(f)} · ${ZONES[zoneIndex(f)].name}`;SPEC.upShown=false;specSetInfo(SPEC.flInfo);}
 // vita e stamina dell'amico, con i numeri
 function specBars(R){$('sbBars').hidden=false;const hp=R.dead?0:Math.max(0,R.hp||0),mh=R.mh||100,sa=Math.max(0,R.sa||0),sx=R.sx||100;
   const k=Math.round(hp)+'/'+mh+'|'+sa+'/'+sx;if(k===SPEC.barKey)return;SPEC.barKey=k;
@@ -343,9 +343,9 @@ updHeroVisual=function(dt){if(!SPEC.on)return _uhvSp(dt);specFlush();
   P.x=R.x;P.y=R.y;P.vx=0;P.vy=0;P.dead=false;P.atk=null;
   specBars(R);
   if(!R.dead&&!SPEC.endT){const up=R.st==='upgrade';if(up!==SPEC.upShown){SPEC.upShown=up;specSetInfo(up?'Sta scegliendo un potenziamento…':SPEC.flInfo||'');}}
-  if(R.st==='over'||R.dead){if(!SPEC.endT){SPEC.endT=1;specSetInfo(`È caduto al piano ${G.floor}`);}}
+  if(R.st==='over'||R.dead){if(!SPEC.endT){SPEC.endT=1;specSetInfo(`È caduto al piano ${PN(G.floor)}`);}}
   // partita finita (in co-op solo quando cadono tutti): dopo un attimo si torna al seminterrato
-  if(R.st==='over'&&!SPEC.outT){const nm=SPEC.name,fl=G.floor;SPEC.outT=setTimeout(()=>{SPEC.outT=0;if(SPEC.on)specExit(`${nm} è caduto al piano ${fl}`,'La scalata è finita');},2500);}};
+  if(R.st==='over'&&!SPEC.outT){const nm=SPEC.name,fl=G.floor;SPEC.outT=setTimeout(()=>{SPEC.outT=0;if(SPEC.on)specExit(`${nm} è caduto al piano ${PN(fl)}`,'La scalata è finita');},2500);}};
 function specDraw(R,dt){
   const vis=!!R.hero&&R.sc==='tower'&&R.fl===G.floor&&!['intro','waking','cine','select'].includes(R.st)&&!(R.st==='climb'&&R.tz<-3.5);
   if(R.hero)R.hero.root.visible=vis;if(!vis){if(R.tag)R.tag.hidden=true;return;}
@@ -388,7 +388,7 @@ setInterval(()=>{if(!RL.on||RL.busy||!fbOn())return;
 
 /* ---------- l'occhio nella lista amici, aggiornato mentre la lista è aperta ---------- */
 function specEyeHtml(k,p){if(!specCan(p))return '';const n=esc(p.n||k);
-  return `<button class="eye" data-spec="${esc(k)}" data-n="${n}" aria-label="Guarda la scalata di ${n}" title="Guarda la scalata">${EYE_SVG}</button><span class="fr-live">Piano ${p.fl||1}</span>`;}
+  return `<button class="eye" data-spec="${esc(k)}" data-n="${n}" aria-label="Guarda la scalata di ${n}" title="Guarda la scalata">${EYE_SVG}</button><span class="fr-live">Piano ${PN(p.fl||1)}</span>`;}
 setInterval(async()=>{if(G.state!=='friends'||frTab!=='amici'||!fbOn())return;
   for(const row of document.querySelectorAll('#frBody .fr-r')){const rm=row.querySelector('[data-rm]'),slot=row.querySelector('.fr-n');if(!rm||!slot)continue;const k=rm.dataset.rm;
     let p=null;try{p=await fbGet('players/'+encodeURIComponent(k));}catch(e){continue;}
@@ -396,5 +396,5 @@ setInterval(async()=>{if(G.state!=='friends'||frTab!=='amici'||!fbOn())return;
     const html=specEyeHtml(k,p),cur=slot.querySelector('.eye'),lv=slot.querySelector('.fr-live');
     if(!html){cur&&cur.remove();lv&&lv.remove();}
     else if(!cur){slot.insertAdjacentHTML('beforeend',html);}
-    else if(lv)lv.textContent='Piano '+(p.fl||1);}},10000);
+    else if(lv)lv.textContent='Piano '+PN(p.fl||1);}},10000);
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{specStart,specExit,specMsg,SPEC:()=>SPEC,SPB:()=>SPB,G:()=>G,P:()=>P,run:()=>fadeThen(()=>{startRun();G.fadeTarget=0;}),key:()=>nameKey(MP.name())});

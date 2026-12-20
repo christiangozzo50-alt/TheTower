@@ -71,7 +71,7 @@ setQuality(SETTINGS.q==null?'auto':SETTINGS.q);
   canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(tm);box.hidden=true;resize();renderer.shadowMap.needsUpdate=true;});}
 
 /* ---------- armadio: le skin che possiedi del personaggio equipaggiato ---------- */
-function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:'Aspetto base'});});
+function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:s.riservata?'Esclusiva':'Aspetto base',col:s.col});});
   for(const k of OWNS){const o=sParse(k);if(o.cid===c.id&&SKINS[c.id]&&SKINS[c.id][o.sk]&&VARS[o.v])out.push({id:'s'+k,k,sk:o.sk,name:skinName(k),sub:'Dal negozio',col:VARS[o.v].c});}return out;}
 const wrSkinOn=x=>x.k?SSEL[G.cls.id]===x.k&&ownsS(x.k):(!shopSel(G.cls.id)&&skinOf(G.cls.id)===x.sk);
 function skinThumb(x){if(x.k)return thumbOf(x.k);const key='b.'+G.cls.id+'.'+x.sk;if(THUMB[key]!=null)return THUMB[key];
@@ -262,13 +262,13 @@ function askRevive(die){P.hp=0;P.atk=null;P.vx=0;G.state='ask';showMeds(false);
 var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.03,saveWarp=()=>store.set('warp',WARP);
 G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
-  if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
+  if(WARP.n>0&&!(TORRE===2&&T2.piani<WARP_F+100)&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
     const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
+    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${PN(WARP_F+(TORRE===2?100:0))}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${PN(WARP_F+(TORRE===2?100:0))}`,no:`Parti dal piano ${PN(TORRE===2?101:1)}`,onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
 const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){G.warpPick=0;openUpgrade();$('upEyebrow').textContent='Sigillo del Santuario';$('upNext').textContent='Scegli un potenziamento: vale fino alla fine della scalata.';}}};
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
-  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+WARP_F),1400);}
+  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+PN(WARP_F+(TORRE===2?100:0))),1400);}
   return r;};
 /* ---------- negozio: un frammento alla volta, a caro prezzo ---------- */
 function heroThumb(c){const key='h.'+c.id;if(THUMB[key]!=null)return THUMB[key];try{const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);R.root.rotation.y=R.root.userData.ry||0.5;const fr=psFrame(R.root,1.12,0.75);fr.cy-=0.06;const u=psURL(psShot(R.root,72,96,fr,true));disposeObj(R.root);return THUMB[key]=u;}catch(e){return THUMB[key]='';}}

@@ -30,12 +30,12 @@ function coopCanResume(sv){if(!sv||!sv.coop||!MP.live()||!MP.host)return {ok:fal
 const _ocaCs=openClimbAsk;openClimbAsk=function(){_ocaCs.apply(this,arguments);if(G.state!=='climbask')return;const sv=getSave();if(!sv||!sv.coop)return;
   const mates=crewNames(sv.crew||[],sv.crewN).join(', ')||'i tuoi compagni';
   if(!MP.live()){$('caResume').hidden=true;$('caNew').textContent='Nuova scalata';
-    $('caText').innerHTML=`Hai una scalata salvata <b>in co-op</b> al <b>piano ${sv.f}</b> con <b>${esc(mates)}</b>: si riprende solo insieme a loro, dalla porta online. Una nuova scalata da solo la cancella.`;return;}
-  if(!MP.host){$('caText').innerHTML+=`<br>Salvataggio in co-op al piano ${sv.f}: può riprenderlo chi ha creato la partita.`;return;}
+    $('caText').innerHTML=`Hai una scalata salvata <b>in co-op</b> al <b>piano ${PN(sv.f)}</b> con <b>${esc(mates)}</b>: si riprende solo insieme a loro, dalla porta online. Una nuova scalata da solo la cancella.`;return;}
+  if(!MP.host){$('caText').innerHTML+=`<br>Salvataggio in co-op al piano ${PN(sv.f)}: può riprenderlo chi ha creato la partita.`;return;}
   const c=coopCanResume(sv);
-  if(c.ok){$('caResume').hidden=false;$('caResume').textContent=`Riprendete dal piano ${sv.f}`;$('caNew').textContent='Nuova scalata';$('caText').innerHTML=`Scalata salvata in co-op al <b>piano ${sv.f}</b>: potete riprenderla tutti insieme.`;}
-  else $('caText').innerHTML+=c.why==='crew'?`<br>La scalata salvata al piano ${sv.f} era con <b>${esc(mates)}</b>: per riprenderla servono gli stessi compagni.`
-    :`<br>Per riprendere dal piano ${sv.f} tutti devono avere salvato al letto del santuario${c.who?' (manca '+esc(c.who)+')':''}.`;};
+  if(c.ok){$('caResume').hidden=false;$('caResume').textContent=`Riprendete dal piano ${PN(sv.f)}`;$('caNew').textContent='Nuova scalata';$('caText').innerHTML=`Scalata salvata in co-op al <b>piano ${PN(sv.f)}</b>: potete riprenderla tutti insieme.`;}
+  else $('caText').innerHTML+=c.why==='crew'?`<br>La scalata salvata al piano ${PN(sv.f)} era con <b>${esc(mates)}</b>: per riprenderla servono gli stessi compagni.`
+    :`<br>Per riprendere dal piano ${PN(sv.f)} tutti devono avere salvato al letto del santuario${c.who?' (manca '+esc(c.who)+')':''}.`;};
 // «Riprendi»: in gruppo parte per tutti dal piano salvato
 $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;
   if(sv.coop&&!MP.live())return;

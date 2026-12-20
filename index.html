@@ -53,6 +53,7 @@ kbd{font-family:var(--f-body);font-weight:700;font-size:11px;color:var(--ink);ba
 .hud-center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .floor-label{display:flex;align-items:baseline;gap:8px;text-shadow:0 2px 0 #000}
 .floor-label span{font-size:12px;letter-spacing:.3em;color:var(--ink-2);font-weight:700}
+.floor-label b small{font-size:.56em;color:var(--ink-2);margin-left:1px}
 .floor-label time{font-size:12px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:34px}
 .floor-label b{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4vw,38px);line-height:1;color:var(--ember);font-variant-numeric:tabular-nums}
 .zone{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
@@ -1332,6 +1333,9 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 .rg{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;background:rgba(127,200,255,.08);border:1px solid rgba(127,200,255,.3);font-size:14px;color:var(--ink);text-align:left}.rg svg{width:20px;height:20px;flex:none;color:#8fd0ff}.rg b{color:#cfeaff;font-size:15px}.rg strong{font-size:16px;color:#7fe08a}.rg.giu strong{color:#ff8f86}.rg small{display:block;font-size:12px;color:var(--ink-2)}
 #wrDetail .rg{margin-top:6px}.cs-rg{margin-top:6px}
 @media (max-height:500px){.rg{padding:4px 8px;font-size:12.5px;gap:6px}.rg b,.rg strong{font-size:13.5px}.rg svg{width:16px;height:16px}.rg small{font-size:11px}}
+/* punti aura della skin Falena */
+.dmg.aura{color:#ff3a44;font-size:20px;letter-spacing:.04em;text-shadow:0 0 10px rgba(255,30,40,.75),0 2px 0 #1a0406}
+.dmg.aura.giu{color:#9a9aa8;text-shadow:0 2px 0 #0c0c10}
 </style>
 
 <canvas id="game" tabindex="0" aria-label="Area di gioco"></canvas>
@@ -2175,7 +2179,9 @@ const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove co
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
 const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
-let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
+let TORRE=1,FERRO=false;
+// come si scrive un piano mentre si gioca: 5/1 è il quinto della Torre dei Re, 5/2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
+const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'/2':f+'/1',PNh=f=>PN(f).replace(/\/\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
       crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
@@ -2512,9 +2518,9 @@ UNL.best=Math.max(UNL.best,STATS.best||0);UNL.kills=Math.max(UNL.kills,STATS.kil
 const saveUnl=()=>store.set('unlock',UNL);
 const isUnlocked=c=>!!UNL.u[c.id]||(!UNL.starter&&c.id==='cavaliere');
 function unlockReq(c){const u=UNLOCK[c.id];if(!u)return {txt:'',p:1};
-  if(u.t==='floor')return {txt:`Raggiungi il piano ${u.n}`,p:Math.min(1,UNL.best/u.n),num:`${Math.min(UNL.best,u.n)}/${u.n}`};
-  if(u.t==='cage'||u.t==='starter'){const n=cageFloorOf(c.id);return {txt:`Sconfiggi il boss del piano ${n} e liberalo dalla cella`,p:Math.min(1,UNL.best/n),num:`piano ${Math.min(UNL.best,n)}/${n}`};}
-  if(u.t==='feat')return {txt:'Uccidi 30.000 nemici in totale e sconfiggi un guardiano dal piano 75 in su senza farti colpire',p:(Math.min(1,UNL.kills/u.k)+(UNL.nohit75?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · guardiano ${UNL.nohit75?'fatto':'da fare'}`};
+  if(u.t==='floor')return {txt:`Raggiungi il piano ${PN(u.n)}`,p:Math.min(1,UNL.best/u.n),num:`${Math.min(UNL.best,u.n)}/${u.n}`};
+  if(u.t==='cage'||u.t==='starter'){const n=cageFloorOf(c.id);return {txt:`Sconfiggi il boss del piano ${PN(n)} e liberalo dalla cella`,p:Math.min(1,UNL.best/n),num:`piano ${Math.min(UNL.best,n)}/${n}`.replace(/.*/,t=>FERRO_OK?`sei al ${PN(Math.max(1,Math.min(UNL.best,n)))}`:t)};}
+  if(u.t==='feat')return {txt:`Uccidi 30.000 nemici in totale e sconfiggi un guardiano dal piano ${PN(75)} in su senza farti colpire`,p:(Math.min(1,UNL.kills/u.k)+(UNL.nohit75?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · guardiano ${UNL.nohit75?'fatto':'da fare'}`};
   if(u.t==='win'){const w=(STATS.wins||0)>0;return {txt:'Conquista la torre sconfiggendo il Drago e uccidi 15.000 nemici in totale',p:(Math.min(1,UNL.kills/u.k)+(w?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · drago ${w?'sconfitto':'da sconfiggere'}`};}
   return {txt:'',p:1};}
 function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const c=CLASSES.find(c=>c.id===id);if(!c)return;
@@ -2522,7 +2528,7 @@ function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const 
   $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('lvl');
   clearTimeout(unlockClass.tm);unlockClass.tm=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.hidden=true,400);},3000);}
 function checkUnlocks(){for(const c of CLASSES){const u=UNLOCK[c.id];if(!u||UNL.u[c.id])continue;
-  if(u.t==='floor'&&UNL.best>=u.n)unlockClass(c.id,`Hai raggiunto il piano ${u.n}`);
+  if(u.t==='floor'&&UNL.best>=u.n)unlockClass(c.id,`Hai raggiunto il piano ${PN(u.n)}`);
   if(u.t==='feat'&&UNL.kills>=u.k&&UNL.nohit75)unlockClass(c.id,'30.000 nemici e un guardiano sconfitto senza un graffio');
   if(u.t==='win'&&UNL.kills>=u.k&&(STATS.wins||0)>0)unlockClass(c.id,'La torre è tua');}}
 const fragNeed=c=>(c.tier||0)>=2?20:10;
@@ -2710,7 +2716,7 @@ for(const x of WIN_X){const m=new THREE.MeshBasicMaterial({transparent:true});wi
 const [numCanvas]=cv(512,256);const numTex=new THREE.CanvasTexture(numCanvas);
 mesh(new THREE.PlaneGeometry(7,3.5),new THREE.MeshBasicMaterial({map:numTex,transparent:true,depthWrite:false}),-7.9,10.2,-3.14,towerG,true);
 function drawFloorNumber(f){const g=numCanvas.getContext('2d');g.clearRect(0,0,512,256);g.textAlign='center';g.fillStyle='rgba(255,214,160,0.16)';
-  g.font='700 34px "Chakra Petch", sans-serif';g.fillText('P I A N O',256,52);g.font='170px Bungee, Impact, sans-serif';g.fillText(String(f),256,224);numTex.needsUpdate=true;}
+  g.font='700 34px "Chakra Petch", sans-serif';g.fillText('P I A N O',256,52);const t=PN(f);g.font=(t.length>5?120:t.length>3?142:170)+'px Bungee, Impact, sans-serif';g.fillText(t,256,224);numTex.needsUpdate=true;}
 const torches=[];
 function addTorch(parent,x,y,z,withLight,color,lz){
   mesh(cap3(0.07,0.45,10),mat(0x2b221b),x,y,z,parent);
@@ -7159,11 +7165,11 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
   else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(f===3||f===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
-  const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
+  const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').innerHTML=PNh(f);$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
   if(G.safe){$('b1').textContent='Santuario';$('b2').textContent='Piano sicuro: potenzia la classe e cambia equipaggiamento';MUS.mood='safe';}
   else if(boss){MUS.mood='bossintro';}
-  else{const nt=newTypeAt(f);$('b1').textContent=(f-1)%10===0?'Piano '+f+' · nuova zona':'Piano '+f;$('b2').textContent=(f-1)%10===0?z.name:nt?'Nuovo nemico: '+TYPE_NAMES[nt]:(G.queue.length+' nemici');MUS.mood='tower';}
+  else{const nt=newTypeAt(f);$('b1').textContent=(f-1)%10===0?'Piano '+PN(f)+' · nuova zona':'Piano '+PN(f);$('b2').textContent=(f-1)%10===0?z.name:nt?'Nuovo nemico: '+TYPE_NAMES[nt]:(G.queue.length+' nemici');MUS.mood='tower';}
   if(!boss||G.safe)ban.classList.add('show');
   setHint('',0);
   G.state='enter';G.enterT=0;G.snapCam=true;
@@ -7213,7 +7219,7 @@ function startBossIntro(){
   clearTimeout(startBossIntro.tm);const ci=$('cine');ci.hidden=false;ci.classList.add('boss');void ci.offsetWidth;ci.classList.add('on');
   $('cineSkip').hidden=false;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');
   const bc=$('bossCard');bc.hidden=true;bc.classList.remove('on');bc.style.setProperty('--bc',G.bi.col);
-  $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+f:'Guardiano · piano '+f;$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
+  $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+PN(f):'Guardiano · piano '+PN(f);$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
   MUS.mood='bossintro';roomLight.intensity=0.12;}
 function updBossIntro(dt){const B=G.bi;if(!B)return;B.t+=dt;const t=B.t,dist=24*(isTouch?0.66:1);
   if(t>=1.35&&!B.e){bossSpawnNow();const c=$('cineCut');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');G.snapCam=true;}
@@ -7369,7 +7375,7 @@ function endRun(){
 function gameOver(){
   const prevBest=STATS.best;endRun();G.state='over';clearInput();$('touch').hidden=true;showMeds(false);setHint('',0);
   $('overClass').textContent=`${G.cls.name} · ${G.weapon.name} · ${fmtTime(G.runTime)}`;
-  $('overTitle').textContent='Sei morto';$('overSub').textContent=`Caduto al piano ${G.floor}`;
+  $('overTitle').textContent='Sei morto';$('overSub').textContent=`Caduto al piano ${PN(G.floor)}`;
   $('stFloor').textContent=G.floor;$('stKills').textContent=G.kills;$('stXp').textContent=Math.round(G.runXp);$('stBest').textContent=STATS.best;
   $('newRecord').hidden=!(G.floor>prevBest);const ov=$('over');ov.classList.remove('reveal');ov.classList.add('dying');
   const dr=$('drips');dr.innerHTML='';for(let i=0;i<22;i++){const d=document.createElement('i');d.style.left=(i/22*100+rand(-2,2))+'%';d.style.setProperty('--w',rand(0.6,2).toFixed(2)+'vw');
@@ -8778,7 +8784,7 @@ setInterval(()=>{if(!MP.live()||G.scene!=='tower')return;
   if(H&&H.sc==='tower'&&H.fl>G.floor&&(MP.ready||P.dead||G.cleared)){mpGoNext(H.fl);return;}
   // chi è rientrato dopo una caduta può trovarsi a un piano diverso: se la differenza dura, raggiunge chi ospita (prima restavano bloccati tutti e due)
   const ora=performance.now();if(!H||H.sc!=='tower'||!H.fl||H.fl===G.floor||G.pvp||ora-(MP.rx||0)>900)MP.divT=0;
-  else{MP.divT=MP.divT||ora;if(ora-MP.divT>(H.fl>G.floor?2500:6000)){MP.divT=0;MP.goF=0;toast('Raggiungi il gruppo','Piano '+H.fl);mpGoNext(H.fl);return;}}
+  else{MP.divT=MP.divT||ora;if(ora-MP.divT>(H.fl>G.floor?2500:6000)){MP.divT=0;MP.goF=0;toast('Raggiungi il gruppo','Piano '+PN(H.fl));mpGoNext(H.fl);return;}}
   if(MP.ready&&performance.now()-(MP.readyT||0)>3000){MP.readyT=performance.now();MP.send({t:'ready',pid:MP.myPid,f:G.floor});}},500);
 function mpRevive(){P.dead=false;P.hp=Math.max(1,Math.round(S.maxHp*0.5));P.dot=null;$('deathFx').classList.remove('on');G.deathSlow=0;G.overT=1.5;if(hero)hero.root.rotation.z=0;}
 function mpGoNext(f){if(MP.goF===f&&performance.now()-(MP.goT||0)<6000)return;MP.goF=f;MP.goT=performance.now();   // mai due volte per lo stesso piano
@@ -9012,7 +9018,7 @@ function resumeRun(sv){
   attachWeapon();refreshGearVisual();
   Object.assign(G,{kills:sv.kills||0,runTime:sv.runTime||0,runXp:sv.runXp||0,upKills:sv.upKills||0,upNeed:sv.upNeed||14});
   P.hp=S.maxHp;P.stam=S.stamMax;setupAbilUi();startFloor(sv.f);
-  toast('Bentornato nel Santuario',`Riprendi dal piano ${sv.f}`);}
+  toast('Bentornato nel Santuario',`Riprendi dal piano ${PN(sv.f)}`);}
 let RESUMING=false;
 const _pdSave=playerDie;
 playerDie=function(){if(!G.pvp&&!G.tutorial)clearSave();return _pdSave();};
@@ -9022,8 +9028,8 @@ function openClimbAsk(){if(G.state!=='cellar')return;G.state='climbask';clearInp
   const sv=getSave(),solo=!MP.live();
   $('caResume').hidden=!(sv&&solo);$('caNew').textContent=sv&&solo?'Nuova scalata':'Inizia la scalata';
   $('caText').innerHTML=MP.live()?(MP.host?`Partite tutti insieme (${MP.count()} giocatori).`:'La scalata parte quando chi ha creato la partita è pronto.')
-    :sv?`Hai un salvataggio al <b>piano ${sv.f}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Se muori ricominci dal piano 1.`;
-  if(sv&&solo)$('caResume').textContent=`Riprendi dal piano ${sv.f}`;
+    :sv?`Hai un salvataggio al <b>piano ${PN(sv.f)}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Se muori ricominci dal piano ${PN(TORRE===2?101:1)}.`;
+  if(sv&&solo)$('caResume').textContent=`Riprendi dal piano ${PN(sv.f)}`;
   $('climbAsk').hidden=false;setTimeout(()=>{const b=sv&&solo?$('caResume'):$('caNew');if(b&&(PAD.on||!isTouch))b.focus();},60);}
 function closeClimbAsk(){$('climbAsk').hidden=true;if(G.state==='climbask'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 $('caCancel').onclick=()=>{sfx('ui');closeClimbAsk();};
@@ -9729,7 +9735,7 @@ function openBoard(tab){if(G.state!=='cellar')return;G.state='board';clearInput(
 function closeBoard(){$('board').hidden=true;if(G.state==='board'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 function renderBoard(){for(const b of document.querySelectorAll('#board .tab'))b.setAttribute('aria-selected',b.dataset.tab===bdTab);const box=$('bdBody');
   if(bdTab==='tro'){const c=G.cls,sk=SKINS[c.id]||[],cur=skinOf(c.id);
-    const skins=sk.map((s,i)=>{const ok=skinUnlocked(c.id,i);return `<button class="sk${i===cur?' on':''}${ok?'':' lock'}" data-sk="${i}" ${ok?'':'disabled'}><b>${esc(s.name||('Skin '+(i+1)))}</b><small>${ok?(i===cur?'Indossata':'Indossa'):i===altSkins(c.id)[0]?'Piano 15 con questa classe':'4 guardiani con questa classe'}</small></button>`;}).join('');
+    const skins=sk.map((s,i)=>{const ok=skinUnlocked(c.id,i);return s.riservata&&!ok?'':`<button class="sk${i===cur?' on':''}${ok?'':' lock'}" data-sk="${i}" ${ok?'':'disabled'}><b>${esc(s.name||('Skin '+(i+1)))}</b><small>${ok?(i===cur?'Indossata':'Indossa'):i===altSkins(c.id)[0]?'Piano 15 con questa classe':'4 guardiani con questa classe'}</small></button>`;}).join('');
     const tl=trophyList(),done=tl.filter(t=>t.ok).length;
     box.innerHTML=`<div class="bd-h">Aspetto di ${esc(c.name)}</div><div class="sk-row">${skins}</div>
       <div class="bd-h">Trofei · ${done} di ${tl.length}</div><div class="tro-list">${tl.filter(t=>!t.cls||t.cls===c.id).concat(tl.filter(t=>t.cls&&t.cls!==c.id)).map(t=>`<div class="tro${t.ok?' ok':''}"><b>${t.ok?'🏆':'🔒'} ${esc(t.n)}</b><span>${esc(t.d)}</span><small>${esc(t.r)}</small><i style="--p:${Math.round(t.p*100)}%"></i></div>`).join('')}</div>`;}
@@ -10076,7 +10082,7 @@ const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d
 function dailySkins(){let s=(dayNo()*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
-    out.push(sKey(cid,Math.floor(rnd()*SKINS[cid].length),v));}
+    out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;}
 const skinPrice=k=>{const o=sParse(k);return VARS[o.v].p+(o.sk!==(SKINPICK[o.cid]||0)?500:0);};
 const skinName=k=>{const o=sParse(k),sk=SKINS[o.cid][o.sk];if(o.v==='venom')return 'Venom';return (sk&&sk.name||'Skin')+' · '+VARS[o.v].n;};
@@ -10255,7 +10261,7 @@ startBossIntro=function(){const f=G.floor;
   G.furyF=!G.horde&&!G.pvp&&(!MP.live()||MP.host)&&(BEAT[f]||0)>0&&Math.random()<0.4;
   const r=_sbiM.apply(this,arguments);
   if(G.furyF&&G.bi){G.bi.line=FURY_LINES[Math.floor(Math.random()*FURY_LINES.length)];G.bi.col='#ff2a1a';
-    $('bossCard').style.setProperty('--bc','#ff2a1a');$('bcTag').textContent='Guardiano furioso · piano '+f;$('bcName').textContent=G.bi.d.name;$('bcTitle').textContent='Più forte, più veloce, più arrabbiato';}
+    $('bossCard').style.setProperty('--bc','#ff2a1a');$('bcTag').textContent='Guardiano furioso · piano '+PN(f);$('bcName').textContent=G.bi.d.name;$('bcTitle').textContent='Più forte, più veloce, più arrabbiato';}
   return r;};
 const _bsnM=bossSpawnNow;
 bossSpawnNow=function(){const B=G.bi;const had=B&&B.e;const r=_bsnM.apply(this,arguments);const e=B&&B.e;
@@ -10954,7 +10960,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1797725508';
+const BUILD_ID='1797758562';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -11302,7 +11308,7 @@ setQuality(SETTINGS.q==null?'auto':SETTINGS.q);
   canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(tm);box.hidden=true;resize();renderer.shadowMap.needsUpdate=true;});}
 
 /* ---------- armadio: le skin che possiedi del personaggio equipaggiato ---------- */
-function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:'Aspetto base'});});
+function wrSkins(){const c=G.cls,out=[];(SKINS[c.id]||[]).forEach((s,i)=>{if(skinUnlocked(c.id,i))out.push({id:'b'+i,sk:i,k:null,name:s.name||('Skin '+(i+1)),sub:s.riservata?'Esclusiva':'Aspetto base',col:s.col});});
   for(const k of OWNS){const o=sParse(k);if(o.cid===c.id&&SKINS[c.id]&&SKINS[c.id][o.sk]&&VARS[o.v])out.push({id:'s'+k,k,sk:o.sk,name:skinName(k),sub:'Dal negozio',col:VARS[o.v].c});}return out;}
 const wrSkinOn=x=>x.k?SSEL[G.cls.id]===x.k&&ownsS(x.k):(!shopSel(G.cls.id)&&skinOf(G.cls.id)===x.sk);
 function skinThumb(x){if(x.k)return thumbOf(x.k);const key='b.'+G.cls.id+'.'+x.sk;if(THUMB[key]!=null)return THUMB[key];
@@ -11493,13 +11499,13 @@ function askRevive(die){P.hp=0;P.atk=null;P.vx=0;G.state='ask';showMeds(false);
 var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.03,saveWarp=()=>store.set('warp',WARP);
 G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
-  if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
+  if(WARP.n>0&&!(TORRE===2&&T2.piani<WARP_F+100)&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
     const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
+    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${PN(WARP_F+(TORRE===2?100:0))}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${PN(WARP_F+(TORRE===2?100:0))}`,no:`Parti dal piano ${PN(TORRE===2?101:1)}`,onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
 const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){G.warpPick=0;openUpgrade();$('upEyebrow').textContent='Sigillo del Santuario';$('upNext').textContent='Scegli un potenziamento: vale fino alla fine della scalata.';}}};
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
-  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+WARP_F),1400);}
+  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+PN(WARP_F+(TORRE===2?100:0))),1400);}
   return r;};
 /* ---------- negozio: un frammento alla volta, a caro prezzo ---------- */
 function heroThumb(c){const key='h.'+c.id;if(THUMB[key]!=null)return THUMB[key];try{const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);R.root.rotation.y=R.root.userData.ry||0.5;const fr=psFrame(R.root,1.12,0.75);fr.cy-=0.06;const u=psURL(psShot(R.root,72,96,fr,true));disposeObj(R.root);return THUMB[key]=u;}catch(e){return THUMB[key]='';}}
@@ -13355,7 +13361,7 @@ setInterval(specFlush,25);
 function specMsg(m){
   if(m.t==='full'){specExit('Troppi spettatori',`${SPEC.name} ha già ${SPEC_MAX} persone che lo guardano`);return;}
   if(m.t==='si'){SPEC.seed=m.seed;if(m.n)SPEC.name=m.n;$('sbName').textContent=SPEC.name;
-    if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${SPEC.fl}`:'');return;}
+    if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${PN(SPEC.fl)}`:'');return;}
     if(m.lv)specSetLv(m.lv);if(typeof t2Metti==='function')t2Metti(!!m.tf);
     if(m.fl!==SPEC.fl){const f=m.fl;if(!SPEC.built||!SPEC.ready){clearTimeout(SPEC.tm);specFloor(f);if(SPEC.ready)G.fadeTarget=0;}else fadeThen(()=>{if(SPEC.on){specFloor(f);G.fadeTarget=0;}});SPEC.fl=f;}
     return;}
@@ -13377,7 +13383,7 @@ function specFloor(f){
   G.queue=[];G.spawnT=1e9;G.cleared=G.safe;G.gateY=0;G.gateOpen=false;G.gateMsg=true;bars.position.y=0;lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;
   MUS.mood=G.safe?'safe':'tower';SPEC.built=true;G.snapCam=true;if(SPEC.R)SPEC.R.seen=false;
   if(hero)hero.root.visible=false;$('bossVig').classList.remove('on');
-  SPEC.flInfo=G.safe?`Santuario · piano ${f}`:`${isBossFloor(f)?'Guardiano':'Piano'} ${f} · ${ZONES[zoneIndex(f)].name}`;SPEC.upShown=false;specSetInfo(SPEC.flInfo);}
+  SPEC.flInfo=G.safe?`Santuario · piano ${PN(f)}`:`${isBossFloor(f)?'Guardiano':'Piano'} ${PN(f)} · ${ZONES[zoneIndex(f)].name}`;SPEC.upShown=false;specSetInfo(SPEC.flInfo);}
 // vita e stamina dell'amico, con i numeri
 function specBars(R){$('sbBars').hidden=false;const hp=R.dead?0:Math.max(0,R.hp||0),mh=R.mh||100,sa=Math.max(0,R.sa||0),sx=R.sx||100;
   const k=Math.round(hp)+'/'+mh+'|'+sa+'/'+sx;if(k===SPEC.barKey)return;SPEC.barKey=k;
@@ -13437,9 +13443,9 @@ updHeroVisual=function(dt){if(!SPEC.on)return _uhvSp(dt);specFlush();
   P.x=R.x;P.y=R.y;P.vx=0;P.vy=0;P.dead=false;P.atk=null;
   specBars(R);
   if(!R.dead&&!SPEC.endT){const up=R.st==='upgrade';if(up!==SPEC.upShown){SPEC.upShown=up;specSetInfo(up?'Sta scegliendo un potenziamento…':SPEC.flInfo||'');}}
-  if(R.st==='over'||R.dead){if(!SPEC.endT){SPEC.endT=1;specSetInfo(`È caduto al piano ${G.floor}`);}}
+  if(R.st==='over'||R.dead){if(!SPEC.endT){SPEC.endT=1;specSetInfo(`È caduto al piano ${PN(G.floor)}`);}}
   // partita finita (in co-op solo quando cadono tutti): dopo un attimo si torna al seminterrato
-  if(R.st==='over'&&!SPEC.outT){const nm=SPEC.name,fl=G.floor;SPEC.outT=setTimeout(()=>{SPEC.outT=0;if(SPEC.on)specExit(`${nm} è caduto al piano ${fl}`,'La scalata è finita');},2500);}};
+  if(R.st==='over'&&!SPEC.outT){const nm=SPEC.name,fl=G.floor;SPEC.outT=setTimeout(()=>{SPEC.outT=0;if(SPEC.on)specExit(`${nm} è caduto al piano ${PN(fl)}`,'La scalata è finita');},2500);}};
 function specDraw(R,dt){
   const vis=!!R.hero&&R.sc==='tower'&&R.fl===G.floor&&!['intro','waking','cine','select'].includes(R.st)&&!(R.st==='climb'&&R.tz<-3.5);
   if(R.hero)R.hero.root.visible=vis;if(!vis){if(R.tag)R.tag.hidden=true;return;}
@@ -13482,7 +13488,7 @@ setInterval(()=>{if(!RL.on||RL.busy||!fbOn())return;
 
 /* ---------- l'occhio nella lista amici, aggiornato mentre la lista è aperta ---------- */
 function specEyeHtml(k,p){if(!specCan(p))return '';const n=esc(p.n||k);
-  return `<button class="eye" data-spec="${esc(k)}" data-n="${n}" aria-label="Guarda la scalata di ${n}" title="Guarda la scalata">${EYE_SVG}</button><span class="fr-live">Piano ${p.fl||1}</span>`;}
+  return `<button class="eye" data-spec="${esc(k)}" data-n="${n}" aria-label="Guarda la scalata di ${n}" title="Guarda la scalata">${EYE_SVG}</button><span class="fr-live">Piano ${PN(p.fl||1)}</span>`;}
 setInterval(async()=>{if(G.state!=='friends'||frTab!=='amici'||!fbOn())return;
   for(const row of document.querySelectorAll('#frBody .fr-r')){const rm=row.querySelector('[data-rm]'),slot=row.querySelector('.fr-n');if(!rm||!slot)continue;const k=rm.dataset.rm;
     let p=null;try{p=await fbGet('players/'+encodeURIComponent(k));}catch(e){continue;}
@@ -13490,7 +13496,7 @@ setInterval(async()=>{if(G.state!=='friends'||frTab!=='amici'||!fbOn())return;
     const html=specEyeHtml(k,p),cur=slot.querySelector('.eye'),lv=slot.querySelector('.fr-live');
     if(!html){cur&&cur.remove();lv&&lv.remove();}
     else if(!cur){slot.insertAdjacentHTML('beforeend',html);}
-    else if(lv)lv.textContent='Piano '+(p.fl||1);}},10000);
+    else if(lv)lv.textContent='Piano '+PN(p.fl||1);}},10000);
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{specStart,specExit,specMsg,SPEC:()=>SPEC,SPB:()=>SPB,G:()=>G,P:()=>P,run:()=>fadeThen(()=>{startRun();G.fadeTarget=0;}),key:()=>nameKey(MP.name())});
 
 /* =========================================================
@@ -13566,7 +13572,7 @@ const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=
 dailySkins=function(){let s=((dayNo()*2654435761)+skrrN()*0x9E3779B1)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
-    out.push(sKey(cid,Math.floor(rnd()*SKINS[cid].length),v));}
+    out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;};
 // le casse: la leggendaria è sicura dopo 9 senza
 function crateRoll(cr){const f=Math.max(5,STATS.best||1);let r=Math.max(cr.min,rollRarity(f,0));if(cr.leg&&Math.random()<cr.leg)r=4;
@@ -13880,12 +13886,12 @@ function coopCanResume(sv){if(!sv||!sv.coop||!MP.live()||!MP.host)return {ok:fal
 const _ocaCs=openClimbAsk;openClimbAsk=function(){_ocaCs.apply(this,arguments);if(G.state!=='climbask')return;const sv=getSave();if(!sv||!sv.coop)return;
   const mates=crewNames(sv.crew||[],sv.crewN).join(', ')||'i tuoi compagni';
   if(!MP.live()){$('caResume').hidden=true;$('caNew').textContent='Nuova scalata';
-    $('caText').innerHTML=`Hai una scalata salvata <b>in co-op</b> al <b>piano ${sv.f}</b> con <b>${esc(mates)}</b>: si riprende solo insieme a loro, dalla porta online. Una nuova scalata da solo la cancella.`;return;}
-  if(!MP.host){$('caText').innerHTML+=`<br>Salvataggio in co-op al piano ${sv.f}: può riprenderlo chi ha creato la partita.`;return;}
+    $('caText').innerHTML=`Hai una scalata salvata <b>in co-op</b> al <b>piano ${PN(sv.f)}</b> con <b>${esc(mates)}</b>: si riprende solo insieme a loro, dalla porta online. Una nuova scalata da solo la cancella.`;return;}
+  if(!MP.host){$('caText').innerHTML+=`<br>Salvataggio in co-op al piano ${PN(sv.f)}: può riprenderlo chi ha creato la partita.`;return;}
   const c=coopCanResume(sv);
-  if(c.ok){$('caResume').hidden=false;$('caResume').textContent=`Riprendete dal piano ${sv.f}`;$('caNew').textContent='Nuova scalata';$('caText').innerHTML=`Scalata salvata in co-op al <b>piano ${sv.f}</b>: potete riprenderla tutti insieme.`;}
-  else $('caText').innerHTML+=c.why==='crew'?`<br>La scalata salvata al piano ${sv.f} era con <b>${esc(mates)}</b>: per riprenderla servono gli stessi compagni.`
-    :`<br>Per riprendere dal piano ${sv.f} tutti devono avere salvato al letto del santuario${c.who?' (manca '+esc(c.who)+')':''}.`;};
+  if(c.ok){$('caResume').hidden=false;$('caResume').textContent=`Riprendete dal piano ${PN(sv.f)}`;$('caNew').textContent='Nuova scalata';$('caText').innerHTML=`Scalata salvata in co-op al <b>piano ${PN(sv.f)}</b>: potete riprenderla tutti insieme.`;}
+  else $('caText').innerHTML+=c.why==='crew'?`<br>La scalata salvata al piano ${PN(sv.f)} era con <b>${esc(mates)}</b>: per riprenderla servono gli stessi compagni.`
+    :`<br>Per riprendere dal piano ${PN(sv.f)} tutti devono avere salvato al letto del santuario${c.who?' (manca '+esc(c.who)+')':''}.`;};
 // «Riprendi»: in gruppo parte per tutti dal piano salvato
 $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;
   if(sv.coop&&!MP.live())return;
@@ -14198,7 +14204,7 @@ renderBoard=function(){_rbBest.apply(this,arguments);if(bdTab!=='best')return;co
     const pic=`<i class="bs-pic${url?' ok':''}" data-k="${esc(k)}"${url?` style="background-image:url(${url})"`:''}></i>`;
     if(!seen)return `<div class="bs unk${boss?' boss':''}">${pic}<div class="bs-tx"><b>???</b><small>${boss?'Guardiano':'Mostro'} non ancora incontrato${fl?` · si trova più in alto`:''}</small><p>Continua a salire per scoprire chi è.</p></div></div>`;
     return `<div class="bs${boss?' boss':''}">${pic}<div class="bs-tx"><b>${esc(name)}</b>
-      <small>${boss?`Guardiano del piano ${fl}`:`Dal piano ${fl}`} · Sconfitti: <em>${b.k||0}</em></small>
+      <small>${boss?`Guardiano del piano ${PN(fl)}`:`Dal piano ${PN(fl)}`} · Sconfitti: <em>${b.k||0}</em></small>
       <p>${esc(BEST_LORE[k]||'')}</p>${BEST_TIPS[k]?`<p class="bs-tip"><span>Come batterlo</span>${esc(BEST_TIPS[k])}</p>`:''}</div></div>`;};
   const ks=bestKeys(),mons=ks.filter(k=>!k.startsWith('boss:')).sort((a,c)=>(bestFrom(a)||0)-(bestFrom(c)||0)),boss=ks.filter(k=>k.startsWith('boss:')).sort((a,c)=>(bestFrom(a)||0)-(bestFrom(c)||0));
   const pc=Math.round(bc.seen/Math.max(1,bc.tot)*100);
@@ -16263,7 +16269,7 @@ function boTutto(){const T=shTab,out=[],paga=(attr,p,t)=>`<button class="wr-go" 
       out.push({id:'r:'+o.id,img:boPic(o.id,m[0],m[1]),n:o.n,css:o.col,hex:parseInt(o.col.slice(1),16),r:'Si consuma entrando nella torre',p:full?0:o.p,cnt:n+'/'+RI_MAX,on,rib:on?'Pronto':'',d:o.d+'.',x:`<span class="bo-hai">Ne hai <b>${n}</b> su ${RI_MAX}</span>${full?'':manca(o.p)}${n?`<button class="bo-prep${on?' on':''}" data-riprep="${o.id}" aria-pressed="${on}">${on?'Pronto per la prossima scalata':'Prepara per la prossima scalata'}</button>`:''}`,act:full?'<button class="wr-go" disabled><b>Pieno</b></button>':paga(`data-ribuy="${o.id}"`,o.p),mod:()=>boModello(m[0],m[1]),h:1.05,k:1.25});}
     {const tot=RUN_ITEMS.reduce((s,o)=>s+o.p,0),ok=RUN_ITEMS.every(o=>riN(o.id)<RI_MAX);out.push({id:'r:pack',img:boPic('pack','merce.pacco',{}),n:'Pacchetto della scalata',css:'#ffd27a',hex:0xffd27a,r:'Uno di ognuno, già preparati',p:RUN_PACK_P,was:tot,rib:'−25%',d:'Amuleto, Chiave d\'oro, Pergamena e Tonico insieme, pronti per la prossima scalata.',x:manca(RUN_PACK_P),act:ok?paga('data-bundle="run"',RUN_PACK_P):'<button class="wr-go" disabled><b>Ne hai già troppi</b></button>',mod:()=>boModello('merce.pacco',{}),h:1.0,k:1.35});}
     {const full=STONES.n>=STONE_MAX,p=priceOf('o:stone');out.push({id:'o:stone',img:boPic('stone',...BO_M.stone),n:'Pietra della rinascita',css:'#ff6a80',hex:0xff4a64,r:'Resta finché non la usi',p:full?0:p,cnt:STONES.n+'/'+STONE_MAX,d:'Quando muori puoi scegliere se usarla: rinasci sul posto con metà vita. Una volta per scalata.',x:`<span class="bo-hai">Ne hai <b>${STONES.n}</b> su ${STONE_MAX}</span>${full?'':manca(p)}`,act:full?`<button class="wr-go" disabled><b>Ne hai già ${STONE_MAX}</b></button>`:paga('data-buy="o:stone"',p),mod:()=>boModello(...BO_M.stone),h:1.0,k:1.2});}
-    out.push({id:'o:seal',img:boPic('seal',...BO_M.seal),n:'Sigillo del Santuario',css:'#7fd0ff',hex:0x7fd0ff,r:'Solo dai guardiani',p:0,cnt:String(WARP.n),d:`A inizio scalata puoi usarlo per partire dal piano ${WARP_F} con un potenziamento a scelta. Lo lasciano, molto di rado, i guardiani dal piano 15 in su.`,x:`<span class="bo-hai">Ne hai <b>${WARP.n}</b></span>`,act:'<button class="wr-go" disabled><b>Non in vendita</b></button>',mod:()=>boModello(...BO_M.seal),h:1.05,k:1.3});}
+    out.push({id:'o:seal',img:boPic('seal',...BO_M.seal),n:'Sigillo del Santuario',css:'#7fd0ff',hex:0x7fd0ff,r:'Solo dai guardiani',p:0,cnt:String(WARP.n),d:`A inizio scalata puoi usarlo per partire dal piano ${PN(WARP_F)} con un potenziamento a scelta. Lo lasciano, molto di rado, i guardiani dal piano 15 in su.`,x:`<span class="bo-hai">Ne hai <b>${WARP.n}</b></span>`,act:'<button class="wr-go" disabled><b>Non in vendita</b></button>',mod:()=>boModello(...BO_M.seal),h:1.05,k:1.3});}
   else for(const c of CLASSES.filter(c=>!isUnlocked(c)&&UNLOCK[c.id]&&c.tier<3).sort((a,b)=>a.tier-b.tier)){const need=fragNeed(c),n=Math.min(need,UNL.frag[c.id]||0),k='o:frag:'+c.id,p=priceOf(k),hx=c.fx||0x7fd0ff;
       out.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:n>=need?0:p,cnt:n+'/'+need,d:`Con ${need} frammenti sblocchi ${esc(c.name)}. Si trovano anche nei forzieri, più spesso in quelli dei guardiani.`,x:`<div class="bo-fr"><i style="width:${n/need*100}%"></i><b>${n} / ${need}</b></div>${n>=need?'':manca(p)}`,act:n>=need?'<button class="wr-go" disabled><b>Completo</b></button>':paga(`data-buy="${k}"`,p,'Un frammento'),mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
   return out;}
@@ -17085,7 +17091,7 @@ function trBestie(){const box=$('bdBody'),ks=bestKeys(),ord=(a,c)=>(bestFrom(a)|
   const card=k=>{const v=vis(k),u=BEST_IMG[k];if(u==null&&!bestImgQ.includes(k))bestImgQ.push(k);return `<button class="bo-c${v?'':' unk'}" data-bk="${esc(k)}" aria-pressed="${k===s}" style="--rc:${v?css(k):'#4a4658'}"><span class="bo-im"><i class="bs-pic${u?' ok':''}" data-k="${esc(k)}"${u?` style="background-image:url(${u})"`:''}></i>${v&&BEST[k].k?`<u>${BEST[k].k}</u>`:''}</span><b>${v?esc(trNome(k)):'???'}</b></button>`;};
   const nv=L=>L.filter(vis).length;
   box.innerHTML=`<div class="bo-list"><div class="bo-h"><b>Mostri</b><span>${nv(mo)} di ${mo.length}</span></div>${mo.map(card).join('')}<div class="bo-h"><b>Guardiani</b><span>${nv(bo)} di ${bo.length}</span></div>${bo.map(card).join('')}</div>
-    <div class="wr-detail"><b class="n" style="--rc:${seen?css(s):'#9a96a4'}">${seen?esc(trNome(s)):'???'}</b>${seen?`<span class="bs-fatto"><span>${boss?`Guardiano del piano ${fl}`:`Dal piano ${fl}`}</span><span>Sconfitti <b>${b.k||0}</b></span></span><span class="bo-d">${esc(BEST_LORE[s]||'')}</span>${BEST_TIPS[s]?`<span class="fg-nota"><b>Come batterlo.</b> ${esc(BEST_TIPS[s])}</span>`:''}`:`<span class="fg-nota">${boss?'Un guardiano':'Un mostro'} che non hai ancora incontrato. Continua a salire per scoprire chi è.</span>`}</div>`;
+    <div class="wr-detail"><b class="n" style="--rc:${seen?css(s):'#9a96a4'}">${seen?esc(trNome(s)):'???'}</b>${seen?`<span class="bs-fatto"><span>${boss?`Guardiano del piano ${PN(fl)}`:`Dal piano ${PN(fl)}`}</span><span>Sconfitti <b>${b.k||0}</b></span></span><span class="bo-d">${esc(BEST_LORE[s]||'')}</span>${BEST_TIPS[s]?`<span class="fg-nota"><b>Come batterlo.</b> ${esc(BEST_TIPS[s])}</span>`:''}`:`<span class="fg-nota">${boss?'Un guardiano':'Un mostro'} che non hai ancora incontrato. Continua a salire per scoprire chi è.</span>`}</div>`;
   const q=box.querySelector('.bo-list');q.scrollTop=y;q.scrollLeft=x;const t=$('bdTag');t.hidden=false;t.style.setProperty('--rc',seen?boCol(col):'#9a96a4');t.innerHTML=`<small>${boss?'Guardiano':'Mostro'}</small><b>${seen?esc(trNome(s)):'???'}</b>`;bestPump();trMostro(s);}
 const _rbTr=renderBoard;renderBoard=function(){const box=$('bdBody'),best=bdTab==='best';for(const b of document.querySelectorAll('#bdTabs .tab'))b.setAttribute('aria-selected',b.dataset.tab===bdTab);box.classList.toggle('bestie',best);const sala=SALA.on==='trofei';if(bdTab!==TR.tab){TR.tab=bdTab;box.scrollTop=0;if(sala)SALA.lampo=.4;}
   if(best){trBestie();return;}TR.k=TR.k==='coppa'?TR.k:null;_rbTr.apply(this,arguments);const t=$('bdTag');if(bdTab==='tro'){if(sala)trCoppa();const n=troToClaim().length,tl=trophyList(),f=tl.filter(t=>t.ok).length;t.hidden=false;t.style.setProperty('--rc','#ffd27a');t.innerHTML=`<small>${n?(n===1?'Un premio da ritirare':n+' premi da ritirare'):'Missioni'}</small><b>${f} su ${tl.length}</b>`;}
@@ -17892,7 +17898,7 @@ const _evOg=eroeVivo;eroeVivo=function(dt){if(OGG.on&&SALA.gesto){const q=SALA.g
    In scalata il paragone è il piano dove sei, nel seminterrato il tuo record.
    ========================================================= */
 const rgPiano=()=>G.scene==='tower'&&!G.pvp?G.floor:TORRE===2?clamp(STATS.best||101,101,TOP_FLOOR):clamp(STATS.best||1,1,TOP_FLOOR);
-const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${f}${f>1&&f===STATS.best?', il tuo record':''}`;};
+const rgDove=()=>{const f=rgPiano();return G.scene==='tower'?'di una guardia a questo piano':`di una guardia al piano ${PN(f)}${f>1&&f===STATS.best?', il tuo record':''}`;};
 function rgHTML(a,b,cls){const f=rgPiano(),x=reggi(a.maxHp,a.armor,f),y=b?reggi(b.maxHp,b.armor,f):x,d=y-x,c=b&&Math.abs(d)>.04,z=b||a;
   return `<div class="rg ${c&&d<0?'giu':''} ${cls||''}">${svg('shield')}<span>Reggi <b>${reggiN(x)}</b>${c?` → <strong>${reggiN(y)}</strong>`:''} colpi ${rgDove()}<small>Vita ${Math.round(z.maxHp)} · blocchi il ${blocca(z.armor)} del danno</small></span></div>`;}
 // statistiche complete nel seminterrato con quell'equipaggiamento
@@ -18109,6 +18115,111 @@ CANT.scegli=()=>TORRE===2?'ferro':'pietra';
 const _ecCt=enterCellar;enterCellar=function(){cantinaStile(CANT.scegli());return _ecCt.apply(this,arguments);};
 cantinaStile(CANT.scegli());
 if(EV.on)cvCarica('cantina');
+
+/* =========================================================
+   FALENA: skin esclusiva dell'Assassino
+   Un supereroe mascherato tutto nostro: tuta nera, occhi e ali rosse, antenne piumate, mantello ad ali di falena. Convintissimo della propria aura, ma non resiste a una fiamma accesa.
+   Ce l'hanno solo i giocatori in FAL.chi (nome registrato): non si vende e non esce dalle casse. Gli altri la vedono addosso a loro in co-op, nelle sfide, nel santuario e da spettatori, con pose, frasi ed effetti (in fondo al file).
+   Forma: modelli/eroi/falena.py → eroi/assassino3-4.bin. Qui ci sono battute, punti aura (solo per scena), pose, ali e polvere di luce; niente cambia danni o tempi dei colpi.
+   ========================================================= */
+const FAL={sk:3,chi:['zero','lilk00'],col:0xff2a34,aura:0,auT:0,t:0,pausa:6,fermo:0,vit:0,prec:'',S:[],ult:{},att:[],ev:[],evN:0,hp0:0,ht0:0};
+SKINS.assassino[FAL.sk]={name:'Falena',desc:'Il paladino della notte, con un\'aura spaventosa. Nessuno sa chi c\'è sotto la maschera. Tenere lontano dalle candele.',riservata:true,col:'#ff2a34',
+ body:{skin:0xd8b090,shirt:0x25252d,sleeve:0x25252d,fore:0x17171d,pants:0x25252d,boot:0x17171d,glove:0x17171d,eyeGlow:0xff2a34},
+ // finché la figura scolpita non è scaricata
+ make(R,K){const main=K.ds(0x25252d),av=K.m(0x3a3a45),ram=K.m(0x8e1620);SP.hood(R,main,{depth:0.76});SP.lowMask(R,av);SP.belt(R,ram,null,{t:0.035});SP.capelet(R,av,{len:0.1,r1:0.25});SP.cape(R,K.ds(0xb0141e),{len:0.28,n:3,w0:0.4,w1:0.6});
+  for(const s of [-1,1])M(R.head,G3.tube([[s*0.06,0.16,0.08],[s*0.14,0.32,0.1],[s*0.27,0.4,0.04]],0.014,0.006,14,8),ram,null);}};
+/* ---------- di chi è ---------- */
+const falMia=()=>{try{return !!store.get('nameok',false)&&FAL.chi.includes(nameKey(MP.name()));}catch(e){return false;}};
+const _suFa=skinUnlocked;skinUnlocked=function(id,v){const s=SKINS[id]&&SKINS[id][v];if(s&&s.riservata)return id==='assassino'&&falMia();return _suFa(id,v);};
+const falOn=()=>!!hero&&!!G.cls&&G.cls.id==='assassino'&&hero.skin===SKINS.assassino[FAL.sk];
+setInterval(()=>{if(store.get('falena',0)||!falMia()||G.state!=='cellar')return;store.set('falena',1);toast('Skin Falena','È tua: la trovi nell\'armadio, tra le skin dell\'Assassino');},5000);
+// il fregio dell'elmo si posa sulla fronte, non sulle antenne
+{const _ff=evFronte;evFronte=function(R){const D=R.evD;if(D&&D.nome==='assassino3'&&!D.fronte)D.fronte={y:.095,rx:.142,zf:.150,zb:.178};return _ff(R);};}
+/* ---------- colore dei poteri: rosso quando la si indossa ---------- */
+{const base=CLS_COL.assassino,_sh=setHero;setHero=function(){const r=_sh.apply(this,arguments);CLS_COL.assassino=falOn()?FAL.col:base;FAL.S.length=0;FAL.vit=0;FAL.fermo=0;return r;};if(falOn())CLS_COL.assassino=FAL.col;}
+/* ---------- cosa è appena successo, da raccontare agli altri (vedi in fondo) ---------- */
+const falEv=(...a)=>{const t=performance.now();FAL.ev=FAL.ev.filter(e=>t-e.t<1600).slice(-9);FAL.ev.push({t,a:[++FAL.evN,...a]});};
+/* ---------- battute ---------- */
+const FA_B={
+ piano:['Niente paura, cittadini! È arrivata la mia aura. Ci sono anch\'io, dietro.','Altro piano, altra aura. La mia, ovviamente.','+1000 aura solo per l\'ingresso. Vi è piaciuto l\'ingresso?','Scale a piedi, con delle ali così: -200 aura. Nessuno dica niente.','Nessuno conosce il mio volto. Solo la mia aura. Qui dentro non si vede niente.','Sento un\'aura oscura. Ah no, è il mantello.'],
+ boss:['Sei grosso, ma la tua aura entra in un ditale.','Facciamo così: ti arrendi e ti lascio un po\' di aura per il viaggio.','Questa posa vale 10.000 aura. L\'ho provata allo specchio.','Guardiano contro Falena. Aura contro… che cos\'è quell\'odore?'],
+ torcia:['Quella torcia ha un\'aura… LUMINOSA. No! Prima il dovere.','Se fisso la fiamma perdo aura. Solo un\'occhiatina.','Ciao, bella. Che aura calda che hai.'],
+ combo:['Contate i colpi, io conto l\'aura!','Combo infinita, aura infinita!','Sentite? È la mia aura che applaude!'],
+ male:['Ahi! Quella era aura nuova!','Sto perdendo sangue. E, peggio, aura.','Le ali no! Metà della mia aura è lì!'],
+ vitt:['La notte è salva e la mia aura pure. Niente autografi.','Aura alle stelle. Prego, potete applaudire.','Fatto. Ora dov\'era quella torcia con la bella aura?','Pulito, elegante, pieno di aura. Parlo di me.'],
+ morte:['Dite alla lampada… che aveva una bella aura…','Aura… a zero…']};
+/* ---------- punti aura: solo per scena, non cambiano niente ---------- */
+const falAuraN=(n,x,y)=>popNum(x,y,(n>0?'+':'')+n+' aura',n>0?'aura':'aura giu');
+const falAura=(n,x,y)=>{FAL.aura+=n;falAuraN(n,x,y);falEv('a',n,r2(x),r2(y));};
+const falDi=(k,p,forza)=>{if(!falOn()||G.scene!=='tower'||!(Math.random()<p)||!forza&&(FAL.pausa>0||AVV_BU.length))return;const L=FA_B[k];let i=Math.floor(Math.random()*L.length);if(i===FAL.ult[k])i=(i+1)%L.length;FAL.ult[k]=i;FAL.pausa=rand(16,26);avvDi(P,L[i]);falEv('d',k,i);};
+const _sfFa=startFloor;startFloor=function(f){avvZitto(P);for(const R of MP.players.values())avvZitto(R);const r=_sfFa.apply(this,arguments);FAL.vit=0;FAL.vinto=false;FAL.auT=0;if(falOn()&&!G.tutorial)later(isBossFloor(G.floor)?1.6:1.1,()=>{if(G.state==='play')falDi(isBossFloor(G.floor)?'boss':'piano',isBossFloor(G.floor)?.9:.4);});return r;};
+function falPreso(){const h=P.hp,t=P.hurtT;if(falOn()&&h<FAL.hp0&&t>FAL.ht0+.01){falAura(-50,P.x,P.y+2.7);if(P.dead||h<=0)falDi('morte',1,true);else if(h<S.maxHp*.35)falDi('male',.6);}FAL.hp0=h;FAL.ht0=t;}
+/* ---------- colpi: polvere luminosa, e sui colpi forti una falena di luce ---------- */
+const falSagoma=(()=>{let g;return()=>{if(g)return g;const s=new THREE.Shape();s.moveTo(0,-.42);for(const q of [1,-1]){const P_=[[.10,-.20,.30,-.52,.42,-.34],[.52,-.16,.34,.02,.22,.04],[.56,.08,.82,.36,.74,.54],[.50,.60,.16,.40,0,.16]];if(q>0)for(const c of P_)s.bezierCurveTo(c[0],c[1],c[2],c[3],c[4],c[5]);else{s.bezierCurveTo(-.16,.40,-.50,.60,-.74,.54);s.bezierCurveTo(-.82,.36,-.56,.08,-.22,.04);s.bezierCurveTo(-.34,.02,-.52,-.16,-.42,-.34);s.bezierCurveTo(-.30,-.52,-.10,-.20,0,-.42);}}g=new THREE.ShapeGeometry(s,6);g.userData.keep=true;return g;};})();
+const FA_V=[];
+const falVola=(x,y,dir,gr)=>{falVolaN(x,y,dir,gr);falEv('v',r2(x),r2(y),dir,gr);};
+function falVolaN(x,y,dir,gr){if(FA_V.length>=6)return;const m=new THREE.MeshBasicMaterial({color:FAL.col,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),q=new THREE.Mesh(falSagoma(),m);q.position.set(x,y,.9);q.userData.skipOl=true;scene.add(q);FA_V.push({q,m,t:0,d:.55,vx:dir*rand(.6,1.6),vy:rand(1.6,2.6),gr:gr||.55,f:Math.random()*6});}
+function falVoli(dt){for(let i=FA_V.length-1;i>=0;i--){const v=FA_V[i];v.t+=dt;const k=v.t/v.d;if(k>=1){scene.remove(v.q);v.m.dispose();FA_V.splice(i,1);continue;}v.q.position.x+=v.vx*dt;v.q.position.y+=v.vy*dt;const b=.55+.45*Math.abs(Math.sin(v.t*22+v.f)),s=v.gr*(.6+.9*easeOutCubic(k));v.q.scale.set(s*b,s,s);v.q.rotation.z=Math.sin(v.t*9+v.f)*.18;v.m.opacity=.95*(1-k*k);}}
+function falPolvere(x,y,dir){burst(x-dir*.2,y,FAL.col,5,3.2,2.4,.12,.5);burst(x,y,0xff9c90,3,1.8,2.2,-.05,.6);}
+const _heFa=hitEnemy;hitEnemy=function(e,base,dir,o){const h=e&&e.hp,r=_heFa.apply(this,arguments);if(r&&o&&o.melee&&!COMP.redir&&falOn()&&e.hp<h){const y=e.y+e.h*.55;falPolvere(e.x,y,dir);falEv('p',r2(e.x),r2(y),dir);if(e.critKill||h-e.hp>base*1.7){falVola(e.x,y+.3,dir,.42);if(G.time-FAL.auT>.45||G.time<FAL.auT){FAL.auT=G.time;falAura(100,e.x,e.y+e.h+1.0);}}if(G.cmb&&G.cmb%15===0)falDi('combo',.7);}return r;};
+/* ---------- pose: si aggiungono sopra a quelle del gioco e si tolgono al fotogramma dopo ---------- */
+// mani sui fianchi e petto in fuori · rapita da una fiamma che vede solo lei
+const FA_P={eroe:{torso:[-.10,0,0],head:[-.16,.10,0],shF:[.30,0,-.62],elF:[-.95,0,.75],shB:[.30,0,.62],elB:[-.95,0,-.75],sp:.12,gira:.72},
+ fiamma:{torso:[.30,0,0],head:[-.42,0,.14],shF:[-.75,0,-.10],elF:[-.45,0,0],shB:[-1.45,0,.10],elB:[-.25,0,0],sp:0},
+ vitt:{torso:[-.16,0,0],head:[-.30,0,0],shF:[-2.55,0,-.55],elF:[-.15,0,0],shB:[-2.55,0,.55],elB:[-.15,0,0],sp:.16,gira:.86},
+ inchino:{torso:[.72,0,0],head:[.20,0,0],shF:[-.9,0,.45],elF:[-1.35,0,0],shB:[.75,0,.60],elB:[-.10,0,0],sp:.06,gira:.80}};
+const falQ=new THREE.Quaternion(),falE=new THREE.Euler(),FA_N={};
+function falSalva(F,o){F.S.push(o,o.quaternion.clone());}
+// le pose delle braccia sono intere (sostituiscono), busto e testa si sommano
+function falPosa(F,R,p,k,rip){if(!(k>.004))return;if(!rip)F.att.push(p,k);if(p.gira)R.model.rotation.y*=1-p.gira*k;const [a,b]=R.arms;for(const [o,v,som] of [[R.torso,p.torso,1],[R.head,p.head,1],[a.sh,p.shF],[a.el,p.elF],[b.sh,p.shB],[b.el,p.elB]]){falSalva(F,o);falQ.setFromEuler(falE.set(v[0],v[1],v[2],'XYZ'));if(som)falQ.premultiply(o.quaternion);o.quaternion.slerp(falQ,k);}
+  for(const [i,l] of R.legs.entries()){falSalva(F,l.hip);l.hip.rotation.z+=(i?1:-1)*p.sp*k;}}
+const falK=(t,d,i,f)=>Math.min(1,t/i)*Math.min(1,Math.max(0,(d-t)/f)),falS=k=>k*k*(3-2*k);
+// alone rosso alle spalle: la tuta è nera, e senza questo di profilo si perderebbe contro i muri scuri
+const falLuce=(()=>{let t;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return t=new THREE.CanvasTexture(c);};})();
+function falAlone(F,R){const on=!P.dead&&/^(play|cellar|climb|enter|bossintro)$/.test(G.state);let m=F.alo;if(m&&m.parent!==R.root){if(m.parent)m.parent.remove(m);m=F.alo=null;}if(!on){if(m)m.visible=false;return;}
+  if(!m){m=F.alo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:falLuce(),color:0xd01420,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));m.userData.skipOl=true;m.renderOrder=-1;R.root.add(m);}
+  const b=Math.sin(G.time*2.3),v=F.vit>0?1:0;m.visible=R.model.visible;m.position.set(0,1.02,-.55);m.scale.set(2.3+b*.10+v*.9,3.0+b*.14+v*.9,1);m.material.opacity=.40+b*.05+v*.18;}
+const falTogli=F=>{for(let i=F.S.length-2;i>=0;i-=2)F.S[i].quaternion.copy(F.S[i+1]);F.S.length=0;};
+// mio: è il proprio eroe (decide lui quando mettersi in posa e parla); gli altri ricevono i tempi dalla rete
+function falAnima(F,R,dt,mio){falAlone(F,R);
+  if(!(dt>0)){for(let i=0;i<F.att.length;i+=2)falPosa(F,R,F.att[i],F.att[i+1],true);return;}F.att.length=0;      // a gioco fermo (pausa) la posa resta
+  const st=G.state,gioco=st==='play'||st==='cellar',quieto=gioco&&P.onGround&&Math.abs(P.vx)<.3&&!P.atk&&!P.dead&&!(P.hurtT>0)&&!(P.dashT>0)&&!P.rebirth&&!(P.chargeT>0)&&!(P.throwT>0);
+  // ali: chiuse a terra, si aprono nei salti e nelle pose
+  const v=F.vit>0&&quieto,al=!P.onGround&&gioco?1.42:v?1.6:P.dashT>0?.86:st==='select'||st==='wardrobe'?1.12+Math.sin(G.time*1.7)*.05:1+Math.sin(G.time*1.4)*.02;F.ali=(F.ali==null?1:F.ali)+(al-(F.ali||1))*Math.min(1,dt*(al>1.3?16:7));const ba=!P.onGround&&gioco?Math.sin(G.time*26)*.07:0;R.cape.scale.x=F.ali+ba;
+  // in volo e in corsa il mantello si alza e si gira verso chi guarda: di profilo si vede il disegno delle ali
+  {const s0=R.flows[0]&&R.flows[0].segs[0],aria=!P.onGround&&gioco,co=gioco&&P.onGround?Math.min(1,Math.abs(P.vx)/7):0,tr=aria?.95:co*.55;F.rol=(F.rol||0)+(tr-(F.rol||0))*Math.min(1,dt*(aria?13:6));if(s0){s0.rotation.y=F.rol;if(aria)s0.rotation.x=Math.max(s0.rotation.x,.75*Math.min(1,F.rol));}}
+  if(!P.onGround&&gioco&&!SPEC.on&&Math.random()<dt*14)burst(P.x-P.face*.3,P.y+1.0,FAL.col,1,.5,.2,.10,-.2);      // allo spettatore arriva già con gli altri effetti
+  // vittoria: braccia al cielo, poi l'inchino
+  if(v){const t=2.6-F.vit;F.vit-=dt;falPosa(F,R,FA_P.vitt,falS(falK(t,1.35,.16,.22)));falPosa(F,R,FA_P.inchino,falS(falK(t-1.3>0?t-1.3:0,1.3,.24,.35)));F.fermo=0;return;}
+  if(F.vit>0)F.vit=0;
+  // da fermo: prima la posa da eroe, poi la fiamma lo distrae e deve scuotere la testa
+  const nem=mio&&G.scene==='tower'&&!G.cleared&&vvNear(P.x,P.y,9);F.fermo=quieto&&!nem&&(mio||F.fermo>0)?F.fermo+dt:0;const f=F.fermo;
+  if(f>2.6){const c=(f-2.6)%13;if(c<5.2)falPosa(F,R,FA_P.eroe,falS(falK(c,5.2,.35,.4)));else if(c<10){const u=c-5.2,k=falS(falK(u,4.8,.9,.25));falPosa(F,R,FA_P.fiamma,k);R.head.rotation.z+=Math.sin(G.time*1.6)*.10*k;if(mio&&!F.det&&u>.8){F.det=1;falDi('torcia',.6);}}
+    else{F.det=0;const u=c-10;if(u<.9){falSalva(F,R.head);R.head.rotation.y+=Math.sin(u*22)*.42*Math.sin(Math.PI*u/.9);}}}else F.det=0;}
+const _uhFa=updHeroVisual;
+updHeroVisual=function(dt){falTogli(FAL);_uhFa(dt);if(hero&&hero.vero&&falOn())falAnima(FAL,hero,dt,true);else if(FAL.alo){if(FAL.alo.parent)FAL.alo.parent.remove(FAL.alo);FAL.alo=null;}};
+const _ufFa=updFloor;updFloor=function(dt){_ufFa.apply(this,arguments);FAL.pausa-=dt;if(FAL.vinto||!G.cleared||G.safe||G.tutorial||!falOn())return;FAL.vinto=true;FAL.vit=2.6;falVola(P.x-.9,P.y+1.7,-1,.42);falVola(P.x+.9,P.y+1.7,1,.42);burst(P.x,P.y+1.6,FAL.col,22,4,4,.25);falAura(isBossFloor(G.floor)?1000:500,P.x,P.y+3.2);falDi('vitt',.65);};
+const _upFa=update;update=function(dt){const r=_upFa.apply(this,arguments);falPreso();return r;};
+const _ptFa=updParticles;updParticles=function(dt){_ptFa.apply(this,arguments);if(FA_V.length)falVoli(dt);};
+/* ---------- anche gli altri la vedono: co-op, sfide, santuario, spettatori ----------
+   Con lo stato dell'eroe (13-coop-santuario.js, 20 volte al secondo) viaggiano i tempi delle pose e le ultime cose successe, ognuna con il suo numero.
+   Chi riceve fa solo quelle nuove. Delle frasi passa solo il numero nell'elenco, mai il testo. Le versioni vecchie del gioco ignorano tutto questo. */
+const _msFa=mpMyState;mpMyState=function(){const m=_msFa.apply(this,arguments);if(falOn()){const t=performance.now();m.fa=[r2(FAL.vit),r2(FAL.fermo),FAL.evN];const L=FAL.ev.filter(e=>t-e.t<1600).map(e=>e.a);if(L.length)m.fe=L;}return m;};
+const falStato=R=>R.fal||(R.fal={S:[],att:[],vit:0,fermo:0});
+const falNum=(v,a,b)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):0;
+const _riFa=mpRecvInto;mpRecvInto=function(R,m){_riFa.apply(this,arguments);if(!Array.isArray(m.fa)||m.c!=='assassino'||m.sk!==FAL.sk){R.faN=null;return;}
+  const F=falStato(R),v=falNum(m.fa[0],0,2.6),q=falNum(m.fa[1],0,1e6),n=falNum(m.fa[2],0,1e9);if(Math.abs(v-F.vit)>.3||v<=0)F.vit=v;if(Math.abs(q-F.fermo)>.3)F.fermo=q;
+  if(R.faN==null||n<R.faN){R.faN=n;return;}                       // appena arrivato: si parte da adesso
+  const N0=R.faN,qui=G.scene==='tower'&&m.sc==='tower'&&m.fl===G.floor&&R.hero&&(SPEC.on?SPEC.built&&G.state==='spec':true);R.faN=n;if(!qui||!Array.isArray(m.fe))return;
+  for(const e of m.fe.slice(-10)){if(!Array.isArray(e)||!(e[0]>N0))continue;const x=falNum(e[2],-60,60),y=falNum(e[3],-2,30);
+    if(e[1]==='d'){const L=Object.prototype.hasOwnProperty.call(FA_B,e[2])&&FA_B[e[2]],t=L&&L[e[3]|0];if(t&&!AVV_BU.some(b=>b.o!==R)){R.alt=3.85;avvDi(R,t);}}      // sopra al nome
+    else if(e[1]==='v')falVolaN(x,y,e[4]<0?-1:1,falNum(e[5],.2,.6)||.42);
+    else if(SPEC.on)continue;                                      // numeri e polvere: allo spettatore arrivano già con gli altri effetti
+    else if(e[1]==='a'){const a=Math.round(falNum(e[2],-50,1000));const ax=falNum(e[3],-60,60);if(a)falAuraN(a,Math.abs(ax-R.x)<.8?ax+1.9:ax,falNum(e[4],-2,30));}
+    else if(e[1]==='p')falPolvere(x,y,e[4]<0?-1:1);}};
+const _evFa=eroeVivo;eroeVivo=function(dt){const R=hero,F=R&&(R.fal||(R.fal={S:[],att:[],vit:0,fermo:0})),mia=R&&R.vero&&falOn();if(F)falTogli(F);_evFa(dt);if(mia){const g=falGioc(R);if(g){F.vit=g.vit;F.fermo=g.fermo;}falAnima(F,R,dt,false);if(g){g.vit=F.vit;g.fermo=F.fermo;}}};
+// di quale giocatore è questo eroe (i tempi delle pose stanno con il giocatore, perché l'eroe si rifà quando cambia arma)
+function falGioc(H){for(const M of [MP.players,HUB.players,SPEC.mates])if(M)for(const R of M.values())if(R.hero===H)return falStato(R);return SPEC.R&&SPEC.R.hero===H?falStato(SPEC.R):null;}
 /* =========================================================
    LE DUE TORRI: quale si sale, e tutto ciò che cambia con lei
    - Torre dei Re: piani 1-100. Torre di Ferro: piani 101-200, si apre battendo il piano 100 e ogni scalata riparte dal 101.
@@ -18152,7 +18263,7 @@ const _sfFe=startFloor;startFloor=function(f){if(FERRO&&!G.tutorial&&f<=100)f+=1
 const _srFe=startRun;startRun=function(){if(!MP.live()||MP.host)FE.ospite=TORRE===2&&!t2Aperta()&&!FE.prova;t2Metti(TORRE===2&&!G.hordeNext&&!G.pvp);return _srFe.apply(this,arguments);};
 const _rrFe=resumeRun;resumeRun=function(sv){const n=sv&&sv.f>100?2:1;if(n!==TORRE)torreVai(n);t2Metti(n===2);return _rrFe.apply(this,arguments);};
 const _ecFe=enterCellar;enterCellar=function(){const r=_ecFe.apply(this,arguments);t2Metti(false);FE.ospite=false;if(FE.torna!=null){const n=FE.torna;FE.torna=null;torreVai(n,true);}torreScritte();return r;};
-const _nfFe=nextFloor;nextFloor=function(){if(FERRO&&G.floor>=T2.piani&&T2.piani<200){if(!FE.ospite){endRun();submitRun();}enterCellar();G.fadeTarget=0;toast('Torre di Ferro','Per ora si sale fino al piano '+T2.piani+': il resto è in costruzione');return;}return _nfFe.apply(this,arguments);};
+const _nfFe=nextFloor;nextFloor=function(){if(FERRO&&G.floor>=T2.piani&&T2.piani<200){if(!FE.ospite){endRun();submitRun();}enterCellar();G.fadeTarget=0;toast('Torre di Ferro','Per ora si sale fino al piano '+PN(T2.piani)+': il resto è in costruzione');return;}return _nfFe.apply(this,arguments);};
 // un ospite non segna record, classifica o sblocchi
 const _erFe=endRun;endRun=function(){if(!FE.ospite)return _erFe.apply(this,arguments);const b=STATS.best,k=G.cls.id,c=STATS.byClass[k];STATS.best=1e9;STATS.byClass[k]=1e9;try{return _erFe.apply(this,arguments);}finally{STATS.best=b;if(c==null)delete STATS.byClass[k];else STATS.byClass[k]=c;saveStats();}};
 const _suFe=submitRun;submitRun=function(){if(FE.ospite)return;return _suFe.apply(this,arguments);};
@@ -18168,15 +18279,16 @@ const _mmFe=mpMsg;mpMsg=function(m,from){if(m&&m.t==='start'&&!MP.host){const n=
 const torBox=document.createElement('div');torBox.id='torri';torBox.setAttribute('role','group');torBox.setAttribute('aria-label','Scegli la torre');$('caText').before(torBox);
 const TOR_DIS=[`<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#1a1430"/><rect x="56" y="8" width="10" height="10" fill="#f4e6b8"/><path d="M0 64V50h14v-6h10v8h32v-6h12v6h12v12z" fill="#0f0c1c"/><path d="M28 62V24h24v38z" fill="#5c5878"/><path d="M26 24v-6h6v4h5v-4h6v4h5v-4h6v6z" fill="#726d92"/><path d="M34 62V50h12v12z" fill="#1a1020"/><path d="M33 30h5v7h-5zM43 38h5v7h-5z" fill="#ffc56b"/><path d="M39 18V4h2v14zM41 5h11v6H41z" fill="#c84a32"/></svg>`,
   `<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#2a1a18"/><path d="M0 0h80v26H0z" fill="#4a2a20"/><path d="M48 2h20v6H48zM56 8h20v6H56zM8 6h18v6H8z" fill="#6a4a40"/><path d="M0 64V48l10-8v8l10-8v24zM60 64V48l10-8v8l10-8v24z" fill="#150e10"/><path d="M27 62V26h26v36z" fill="#80432f"/><path d="M27 34h26v3H27zM27 48h26v3H27z" fill="#3c4048"/><path d="M30 26V10h7v16zM42 26V14h7v12z" fill="#4a4e58"/><path d="M29 8h9v3h-9zM41 12h9v3h-9z" fill="#d9a13a"/><path d="M33 39h5v6h-5zM43 39h5v6h-5z" fill="#ffb45a"/><path d="M35 62v-8h10v8z" fill="#1a0e0c"/></svg>`];
+const TOR_LUC='<svg class="luc" viewBox="0 0 16 18" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 8V4h2V2h4v2h2v4" fill="none" stroke="#d8dbe4" stroke-width="2"/><path d="M2 8h12v9H2z" fill="#ffb347"/><path d="M2 15h12v2H2z" fill="#b8741e"/><path d="M7 10h2v4H7z" fill="#2a1608"/></svg>';
 function torriDisegna(){const q=T2.pronta&&(!MP.live()||MP.host);torBox.hidden=!q;if(!q)return;const ap=t2Aperta();
-  torBox.innerHTML=[[1,'Torre dei Re','Piani 1-100',true],[2,'Torre di Ferro',ap?'Piani 101-200':'Batti il piano 100 per aprirla',ap]].map(([n,t,s,ok],i)=>`<button type="button" class="tor${ok?'':' no'}" data-torre="${n}" aria-pressed="${TORRE===n}" ${ok?'':'aria-disabled="true"'}>${TOR_DIS[i]}<b>${t}</b><small>${s}</small></button>`).join('');}
-const _ocFe=openClimbAsk;openClimbAsk=function(){const r=_ocFe.apply(this,arguments);if(G.state!=='climbask')return r;torriDisegna();if(TORRE===2){$('caHorde').hidden=true;$('caText').innerHTML=$('caText').innerHTML.replace('ricominci dal piano 1.','ricominci dal piano 101.');}return r;};
+  torBox.innerHTML=[[1,'Torre dei Re','Dal piano 1/1 al 100/1',true],[2,'Torre di Ferro',ap?'Dal piano 1/2 al 100/2':'Bloccata: prima finisci la Torre dei Re',ap]].map(([n,t,s,ok],i)=>`<button type="button" class="tor${ok?'':' no'}" data-torre="${n}" aria-pressed="${TORRE===n}" ${ok?'':'aria-disabled="true"'}>${TOR_DIS[i]}${ok?'':TOR_LUC}<b>${t}</b><small>${s}</small></button>`).join('');}
+const _ocFe=openClimbAsk;openClimbAsk=function(){const r=_ocFe.apply(this,arguments);if(G.state!=='climbask')return r;torriDisegna();if(TORRE===2){$('caHorde').hidden=true;}return r;};
 torBox.addEventListener('click',e=>{const b=e.target.closest('[data-torre]');if(!b)return;const n=+b.dataset.torre;if(b.classList.contains('no')){sfx('block');b.classList.remove('scuoti');void b.offsetWidth;b.classList.add('scuoti');return;}if(n===TORRE)return;sfx('gate');
   fadeThen(()=>{torreVai(n);G.state='cellar';openClimbAsk();G.fadeTarget=0;const k=torBox.querySelector(`[data-torre="${n}"]`);if(k&&(PAD.on||!isTouch))k.focus();});});
 {const st=document.createElement('style');st.textContent=`#torri{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}#torri[hidden]{display:none}
-.tor{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 12px;padding:8px 10px;text-align:left;background:rgba(0,0,0,.32);border:2px solid #4a4658;color:inherit;cursor:pointer}.tor svg{grid-row:1/3;width:76px;display:block}.tor b{align-self:end;font-family:var(--f-display,monospace);font-weight:400;font-size:17px;line-height:1.1}.tor small{align-self:start;opacity:.8;font-size:12.5px;line-height:1.25}
-.tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.6}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torri{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
+.tor{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 12px;padding:8px 10px;text-align:left;background:rgba(0,0,0,.32);border:2px solid #4a4658;color:inherit;cursor:pointer}.tor svg{grid-area:1/1/3/2;width:76px;display:block}.tor b{align-self:end;font-family:var(--f-display,monospace);font-weight:400;font-size:17px;line-height:1.1}.tor small{align-self:start;opacity:.8;font-size:12.5px;line-height:1.25}
+.tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.75}.tor .luc{grid-area:1/1/3/2;place-self:center;width:30px;filter:none!important;z-index:1}.tor.no small{opacity:1;color:#ffcf8a}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor .luc{width:24px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torri{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
 // chi vince la prima torre scopre che non è finita
 const _swFe=showWin;showWin=function(){const prima=!t2Aperta(),r=_swFe.apply(this,arguments);if(G.state==='win'&&TORRE===2)$('winText').textContent=`${G.cls.name} ha sconfitto ${bossFor(200).name} in cima alla Torre di Ferro. Cento piani di fumo e vapore, ${G.kills} nemici, e adesso le sirene tacciono.`;
   else if(G.state==='win'&&T2.pronta&&prima)$('winText').textContent+=' Ma oltre le mura si alza del fumo: si è aperta la Torre di Ferro. La scegli dalla scala del seminterrato.';return r;};

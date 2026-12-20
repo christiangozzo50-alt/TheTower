@@ -58,7 +58,7 @@ renderBoard=function(){_rbBest.apply(this,arguments);if(bdTab!=='best')return;co
     const pic=`<i class="bs-pic${url?' ok':''}" data-k="${esc(k)}"${url?` style="background-image:url(${url})"`:''}></i>`;
     if(!seen)return `<div class="bs unk${boss?' boss':''}">${pic}<div class="bs-tx"><b>???</b><small>${boss?'Guardiano':'Mostro'} non ancora incontrato${fl?` · si trova più in alto`:''}</small><p>Continua a salire per scoprire chi è.</p></div></div>`;
     return `<div class="bs${boss?' boss':''}">${pic}<div class="bs-tx"><b>${esc(name)}</b>
-      <small>${boss?`Guardiano del piano ${fl}`:`Dal piano ${fl}`} · Sconfitti: <em>${b.k||0}</em></small>
+      <small>${boss?`Guardiano del piano ${PN(fl)}`:`Dal piano ${PN(fl)}`} · Sconfitti: <em>${b.k||0}</em></small>
       <p>${esc(BEST_LORE[k]||'')}</p>${BEST_TIPS[k]?`<p class="bs-tip"><span>Come batterlo</span>${esc(BEST_TIPS[k])}</p>`:''}</div></div>`;};
   const ks=bestKeys(),mons=ks.filter(k=>!k.startsWith('boss:')).sort((a,c)=>(bestFrom(a)||0)-(bestFrom(c)||0)),boss=ks.filter(k=>k.startsWith('boss:')).sort((a,c)=>(bestFrom(a)||0)-(bestFrom(c)||0));
   const pc=Math.round(bc.seen/Math.max(1,bc.tot)*100);

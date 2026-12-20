@@ -121,7 +121,7 @@ for(const x of WIN_X){const m=new THREE.MeshBasicMaterial({transparent:true});wi
 const [numCanvas]=cv(512,256);const numTex=new THREE.CanvasTexture(numCanvas);
 mesh(new THREE.PlaneGeometry(7,3.5),new THREE.MeshBasicMaterial({map:numTex,transparent:true,depthWrite:false}),-7.9,10.2,-3.14,towerG,true);
 function drawFloorNumber(f){const g=numCanvas.getContext('2d');g.clearRect(0,0,512,256);g.textAlign='center';g.fillStyle='rgba(255,214,160,0.16)';
-  g.font='700 34px "Chakra Petch", sans-serif';g.fillText('P I A N O',256,52);g.font='170px Bungee, Impact, sans-serif';g.fillText(String(f),256,224);numTex.needsUpdate=true;}
+  g.font='700 34px "Chakra Petch", sans-serif';g.fillText('P I A N O',256,52);const t=PN(f);g.font=(t.length>5?120:t.length>3?142:170)+'px Bungee, Impact, sans-serif';g.fillText(t,256,224);numTex.needsUpdate=true;}
 const torches=[];
 function addTorch(parent,x,y,z,withLight,color,lz){
   mesh(cap3(0.07,0.45,10),mat(0x2b221b),x,y,z,parent);

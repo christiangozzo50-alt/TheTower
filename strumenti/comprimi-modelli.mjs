@@ -15,9 +15,12 @@ function riordina(d){const a=d.idx.slice(0,d.no),b=d.idx.slice(d.no),cache=x=>x.
   const I=new Uint32Array(d.ni);I.set(uno(a),0);I.set(uno(b),d.no);const map=new Uint32Array(d.n).fill(0xffffffff);let k=0;const J=I.map(v=>map[v]===0xffffffff?map[v]=k++:map[v]);
   const sp=(s,c)=>{if(!s)return null;const r=new s.constructor(k*c);for(let v=0;v<d.n;v++){const w=map[v];if(w!==0xffffffff)for(let j=0;j<c;j++)r[w*c+j]=s[v*c+j];}return r;};
   return {n:k,ni:d.ni,no:d.no,q:sp(d.q,3),nr:sp(d.nr,3),slot:sp(d.slot,1),sh:sp(d.sh,1),bi:sp(d.bi,3),bw:sp(d.bw,3),idx:J};}
-function riduci(d,idx,err,pes,scala){if(!idx.length)return idx;const P=Float32Array.from(d.q,x=>x/12000*scala),T=new Float32Array(d.n*4);for(let i=0;i<d.n;i++){for(let k=0;k<3;k++)T[i*4+k]=d.nr[i*3+k]/127;T[i*4+3]=d.sh[i]/200;}
+function riduci(d,idx,err,pes,scala){if(!idx.length)return idx;const P=Float32Array.from(d.q,x=>x/12000*scala);if(d.col)return riduciDis(d,idx,err,P);const T=new Float32Array(d.n*4);for(let i=0;i<d.n;i++){for(let k=0;k<3;k++)T[i*4+k]=d.nr[i*3+k]/127;T[i*4+3]=d.sh[i]/200;}
   const r=pes?S.simplifyWithAttributes(idx,P,3,T,4,[pes,pes,pes,pes],null,0,err,['ErrorAbsolute','Permissive','Prune'])[0]:S.simplify(idx,P,3,0,err,['ErrorAbsolute','Permissive','Prune'])[0];
   if(r.length<3)return idx.slice(0,0);const y=Uint32Array.from(r);const [rm]=E.reorderMesh(y,true,true),inv=new Uint32Array(d.n);rm.forEach((v,i)=>{if(v!==0xffffffff)inv[v]=i;});return y.map(v=>inv[v]);}
+// figure con un disegno sopra la stoffa ("disegno":1 nel json): nella riduzione contano anche i colori, così macchie e bordi non si sciolgono
+function riduciDis(d,idx,err,P){const T=new Float32Array(d.n*6);for(let i=0;i<d.n;i++){for(let k=0;k<3;k++){T[i*6+k]=d.nr[i*3+k]/127;T[i*6+3+k]=(d.col[d.slot[i]]>>(16-8*k)&255)/255;}}
+  const p=.008,c=.06,r=S.simplifyWithAttributes(idx,P,3,T,6,[p,p,p,c,c,c],null,0,err,['ErrorAbsolute','Prune'])[0];const y=Uint32Array.from(r);const [rm]=E.reorderMesh(y,true,true),inv=new Uint32Array(d.n);rm.forEach((v,i)=>{if(v!==0xffffffff)inv[v]=i;});return y.map(v=>inv[v]);}
 const zz=x=>(x<<1)^(x>>31);
 /* Triangoli: quasi sempre uno nuovo tocca un lato di uno appena visto, quindi basta dire quale lato e quale terzo vertice.
    1 byte per triangolo: lato (0-14 dei 16 più recenti, 15 = nessuno) e vertice (0 nuovo, 1-13 recente, 15 scritto a parte). */
@@ -33,7 +36,7 @@ function triangoli(I,nuovi){const C=[],X=[],LA=[],VR=[],rif=[];let top=0,ul=0;
 function prevedi(q,I,n){const N=new Float64Array(n*3);for(let i=0;i<I.length;i+=3)for(let k=0;k<3;k++){const a=I[i+k]*3,b=I[i+(k+1)%3]*3,c=I[i+(k+2)%3]*3,x=q[b]-q[a],y=q[b+1]-q[a+1],z=q[b+2]-q[a+2],u=q[c]-q[a],v=q[c+1]-q[a+1],w=q[c+2]-q[a+2],l=(x*x+y*y+z*z)*(u*u+v*v+w*w);if(!l)continue;
     N[a]+=(y*w-z*v)/l;N[a+1]+=(z*u-x*w)/l;N[a+2]+=(x*v-y*u)/l;}
   const R=new Int8Array(n*3);for(let i=0;i<n*3;i+=3){const l=Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2]);if(l)for(let k=0;k<3;k++)R[i+k]=Math.round(N[i+k]/l*127);}return R;}
-function scrivi(d0,scala,K){const d=riordina(d0),co=new Uint8Array(d.n);for(let i=0;i<d.no;i++)co[d.idx[i]]=1;
+function scrivi(d0,scala,K){const d=riordina(d0);d.col=d0.col;const co=new Uint8Array(d.n);for(let i=0;i<d.no;i++)co[d.idx[i]]=1;
   // ridotto: prima i triangoli che hanno il contorno, così il contorno resta un pezzo iniziale dell'elenco anche qui
   const no=new Uint32Array(0),R=K?riduci(d,d.idx,ERR.piccolo*K,.008,scala):no,A=[],B=[];for(let i=0;i<R.length;i+=3)(co[R[i]]&&co[R[i+1]]&&co[R[i+2]]?A:B).push(R[i],R[i+1],R[i+2]);
   const L=[d.idx,Uint32Array.from(A.concat(B)),K?riduci(d,d.idx,ERR.ombra*K,0,scala):no],n=d.n,out=[],T=L.map((x,i)=>triangoli(x,i===0)),rif=T[0].rif;
@@ -53,9 +56,10 @@ if(DA.endsWith('.js')){   // i modelli dentro la pagina (51a-dati-scolpiti.js): 
     return `'${zlib.deflateRawSync(scrivi(d,1,0).b,{level:9}).toString('base64')}'`;});fs.writeFileSync(A,t);console.log(q,'pezzi,',(t.length/1e3).toFixed(0),'kB');process.exit();}
 // i guardiani sono più grandi a schermo: per loro la riduzione è più prudente
 const grande=f=>/^b_|^c_(drago|melma|pipistrello|fungo|gargoyle|scorpione|salamandra|occhio)-/.test(f)?.55:1;
+const COL=c=>['pelle','capelli','stoffa','stoffa2','stoffa3','cuoio','cuoio2','acciaio','acciaio2','oro','scuro','bianco','iride','bocca','pelo','gemma','lana','osso'].map(k=>c[k]||0);
 const tot={a:0,b:0,g:0},F=fs.readdirSync(DA).filter(f=>/-3\.json$/.test(f)&&(!FIL||new RegExp(FIL).test(f)));
-for(const f of F){const raw=fs.readFileSync(path.join(DA,f)),j=JSON.parse(raw),pez=[],T={};let o=0;const add=(nome,v,pelle)=>{const r=scrivi(leggi(v.m,pelle),v.s||1,grande(f));pez.push(r.b);const q={o,l:r.b.length};for(const k in v)if(k!=='m'&&k!=='c')q[k]=v[k];if(v.c)q.c=v.c;T[nome]=q;o+=r.b.length;return r;};
-  let info='';const testa={};for(const k in j)if(k!=='r'&&k!=='m')testa[k]=j[k];
+for(const f of F){const raw=fs.readFileSync(path.join(DA,f)),j=JSON.parse(raw),pez=[],T={};let o=0;const add=(nome,v,pelle)=>{const g=leggi(v.m,pelle);if(j.disegno)g.col=COL(j.c);const r=scrivi(g,v.s||1,grande(f)*(j.disegno?.8:1));pez.push(r.b);const q={o,l:r.b.length};for(const k in v)if(k!=='m'&&k!=='c')q[k]=v[k];if(v.c)q.c=v.c;T[nome]=q;o+=r.b.length;return r;};
+  let info='';const testa={};for(const k in j)if(k!=='r'&&k!=='m'&&k!=='disegno')testa[k]=j[k];
   if(j.r){for(const k in j.r)add(k,j.r[k],false);testa.r=T;}else{const r=add('m',j,true);delete T.m.t;delete T.m.c;testa.m=T.m;info=r.t.join('/');}
   const h=Buffer.from(JSON.stringify(testa)),H=Buffer.alloc(4);H.writeUInt32LE(h.length);const z=zlib.deflateRawSync(Buffer.concat([H,h,...pez]),{level:9,memLevel:9});
   fs.writeFileSync(path.join(A,f.replace('-3.json','-4.bin')),z);tot.a+=raw.length;tot.g+=zlib.gzipSync(raw).length;tot.b+=z.length;if(FIL)console.log(f,(raw.length/1e3).toFixed(0),'→',(z.length/1e3).toFixed(0),info);}

@@ -45,6 +45,7 @@ kbd{font-family:var(--f-body);font-weight:700;font-size:11px;color:var(--ink);ba
 .hud-center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .floor-label{display:flex;align-items:baseline;gap:8px;text-shadow:0 2px 0 #000}
 .floor-label span{font-size:12px;letter-spacing:.3em;color:var(--ink-2);font-weight:700}
+.floor-label b small{font-size:.56em;color:var(--ink-2);margin-left:1px}
 .floor-label time{font-size:12px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:34px}
 .floor-label b{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4vw,38px);line-height:1;color:var(--ember);font-variant-numeric:tabular-nums}
 .zone{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
@@ -1324,3 +1325,6 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 .rg{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;background:rgba(127,200,255,.08);border:1px solid rgba(127,200,255,.3);font-size:14px;color:var(--ink);text-align:left}.rg svg{width:20px;height:20px;flex:none;color:#8fd0ff}.rg b{color:#cfeaff;font-size:15px}.rg strong{font-size:16px;color:#7fe08a}.rg.giu strong{color:#ff8f86}.rg small{display:block;font-size:12px;color:var(--ink-2)}
 #wrDetail .rg{margin-top:6px}.cs-rg{margin-top:6px}
 @media (max-height:500px){.rg{padding:4px 8px;font-size:12.5px;gap:6px}.rg b,.rg strong{font-size:13.5px}.rg svg{width:16px;height:16px}.rg small{font-size:11px}}
+/* punti aura della skin Falena */
+.dmg.aura{color:#ff3a44;font-size:20px;letter-spacing:.04em;text-shadow:0 0 10px rgba(255,30,40,.75),0 2px 0 #1a0406}
+.dmg.aura.giu{color:#9a9aa8;text-shadow:0 2px 0 #0c0c10}

@@ -34,7 +34,7 @@ function endRun(){
 function gameOver(){
   const prevBest=STATS.best;endRun();G.state='over';clearInput();$('touch').hidden=true;showMeds(false);setHint('',0);
   $('overClass').textContent=`${G.cls.name} · ${G.weapon.name} · ${fmtTime(G.runTime)}`;
-  $('overTitle').textContent='Sei morto';$('overSub').textContent=`Caduto al piano ${G.floor}`;
+  $('overTitle').textContent='Sei morto';$('overSub').textContent=`Caduto al piano ${PN(G.floor)}`;
   $('stFloor').textContent=G.floor;$('stKills').textContent=G.kills;$('stXp').textContent=Math.round(G.runXp);$('stBest').textContent=STATS.best;
   $('newRecord').hidden=!(G.floor>prevBest);const ov=$('over');ov.classList.remove('reveal');ov.classList.add('dying');
   const dr=$('drips');dr.innerHTML='';for(let i=0;i<22;i++){const d=document.createElement('i');d.style.left=(i/22*100+rand(-2,2))+'%';d.style.setProperty('--w',rand(0.6,2).toFixed(2)+'vw');

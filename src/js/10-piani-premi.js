@@ -327,11 +327,11 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
   else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(f===3||f===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
-  const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
+  const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').innerHTML=PNh(f);$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
   if(G.safe){$('b1').textContent='Santuario';$('b2').textContent='Piano sicuro: potenzia la classe e cambia equipaggiamento';MUS.mood='safe';}
   else if(boss){MUS.mood='bossintro';}
-  else{const nt=newTypeAt(f);$('b1').textContent=(f-1)%10===0?'Piano '+f+' · nuova zona':'Piano '+f;$('b2').textContent=(f-1)%10===0?z.name:nt?'Nuovo nemico: '+TYPE_NAMES[nt]:(G.queue.length+' nemici');MUS.mood='tower';}
+  else{const nt=newTypeAt(f);$('b1').textContent=(f-1)%10===0?'Piano '+PN(f)+' · nuova zona':'Piano '+PN(f);$('b2').textContent=(f-1)%10===0?z.name:nt?'Nuovo nemico: '+TYPE_NAMES[nt]:(G.queue.length+' nemici');MUS.mood='tower';}
   if(!boss||G.safe)ban.classList.add('show');
   setHint('',0);
   G.state='enter';G.enterT=0;G.snapCam=true;
@@ -381,7 +381,7 @@ function startBossIntro(){
   clearTimeout(startBossIntro.tm);const ci=$('cine');ci.hidden=false;ci.classList.add('boss');void ci.offsetWidth;ci.classList.add('on');
   $('cineSkip').hidden=false;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');
   const bc=$('bossCard');bc.hidden=true;bc.classList.remove('on');bc.style.setProperty('--bc',G.bi.col);
-  $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+f:'Guardiano · piano '+f;$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
+  $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+PN(f):'Guardiano · piano '+PN(f);$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
   MUS.mood='bossintro';roomLight.intensity=0.12;}
 function updBossIntro(dt){const B=G.bi;if(!B)return;B.t+=dt;const t=B.t,dist=24*(isTouch?0.66:1);
   if(t>=1.35&&!B.e){bossSpawnNow();const c=$('cineCut');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');G.snapCam=true;}

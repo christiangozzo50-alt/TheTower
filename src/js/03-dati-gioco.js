@@ -8,7 +8,9 @@ const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove co
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
 const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
-let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
+let TORRE=1,FERRO=false;
+// come si scrive un piano mentre si gioca: 5/1 è il quinto della Torre dei Re, 5/2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
+const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'/2':f+'/1',PNh=f=>PN(f).replace(/\/\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
       crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
@@ -345,9 +347,9 @@ UNL.best=Math.max(UNL.best,STATS.best||0);UNL.kills=Math.max(UNL.kills,STATS.kil
 const saveUnl=()=>store.set('unlock',UNL);
 const isUnlocked=c=>!!UNL.u[c.id]||(!UNL.starter&&c.id==='cavaliere');
 function unlockReq(c){const u=UNLOCK[c.id];if(!u)return {txt:'',p:1};
-  if(u.t==='floor')return {txt:`Raggiungi il piano ${u.n}`,p:Math.min(1,UNL.best/u.n),num:`${Math.min(UNL.best,u.n)}/${u.n}`};
-  if(u.t==='cage'||u.t==='starter'){const n=cageFloorOf(c.id);return {txt:`Sconfiggi il boss del piano ${n} e liberalo dalla cella`,p:Math.min(1,UNL.best/n),num:`piano ${Math.min(UNL.best,n)}/${n}`};}
-  if(u.t==='feat')return {txt:'Uccidi 30.000 nemici in totale e sconfiggi un guardiano dal piano 75 in su senza farti colpire',p:(Math.min(1,UNL.kills/u.k)+(UNL.nohit75?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · guardiano ${UNL.nohit75?'fatto':'da fare'}`};
+  if(u.t==='floor')return {txt:`Raggiungi il piano ${PN(u.n)}`,p:Math.min(1,UNL.best/u.n),num:`${Math.min(UNL.best,u.n)}/${u.n}`};
+  if(u.t==='cage'||u.t==='starter'){const n=cageFloorOf(c.id);return {txt:`Sconfiggi il boss del piano ${PN(n)} e liberalo dalla cella`,p:Math.min(1,UNL.best/n),num:`piano ${Math.min(UNL.best,n)}/${n}`.replace(/.*/,t=>FERRO_OK?`sei al ${PN(Math.max(1,Math.min(UNL.best,n)))}`:t)};}
+  if(u.t==='feat')return {txt:`Uccidi 30.000 nemici in totale e sconfiggi un guardiano dal piano ${PN(75)} in su senza farti colpire`,p:(Math.min(1,UNL.kills/u.k)+(UNL.nohit75?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · guardiano ${UNL.nohit75?'fatto':'da fare'}`};
   if(u.t==='win'){const w=(STATS.wins||0)>0;return {txt:'Conquista la torre sconfiggendo il Drago e uccidi 15.000 nemici in totale',p:(Math.min(1,UNL.kills/u.k)+(w?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · drago ${w?'sconfitto':'da sconfiggere'}`};}
   return {txt:'',p:1};}
 function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const c=CLASSES.find(c=>c.id===id);if(!c)return;
@@ -355,7 +357,7 @@ function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const 
   $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('lvl');
   clearTimeout(unlockClass.tm);unlockClass.tm=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.hidden=true,400);},3000);}
 function checkUnlocks(){for(const c of CLASSES){const u=UNLOCK[c.id];if(!u||UNL.u[c.id])continue;
-  if(u.t==='floor'&&UNL.best>=u.n)unlockClass(c.id,`Hai raggiunto il piano ${u.n}`);
+  if(u.t==='floor'&&UNL.best>=u.n)unlockClass(c.id,`Hai raggiunto il piano ${PN(u.n)}`);
   if(u.t==='feat'&&UNL.kills>=u.k&&UNL.nohit75)unlockClass(c.id,'30.000 nemici e un guardiano sconfitto senza un graffio');
   if(u.t==='win'&&UNL.kills>=u.k&&(STATS.wins||0)>0)unlockClass(c.id,'La torre è tua');}}
 const fragNeed=c=>(c.tier||0)>=2?20:10;

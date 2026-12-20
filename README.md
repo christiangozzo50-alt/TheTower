@@ -71,3 +71,7 @@ Forme: `modelli/oggetti/famigli.py` → `eroi/c_famigli-4.bin`. Danno e ritmo de
 ## Seminterrato
 Ha due abiti con le stesse postazioni: la cantina del castello in pietra (`src/js/89-cantina.js`, gruppo `cellarMe`, forme `modelli/oggetti/cantina.py` → `eroi/c_cantina-4.bin`) e la fucina di ferro di prima (gruppo `cellarFe`), conservata per la Torre di Ferro.
 `cantinaStile('pietra'|'ferro')` li scambia. Quale si vede lo decide `CANT.scegli()`: per la seconda torre basta che risponda `'ferro'`. Anche la stanza delle impostazioni segue lo stile.
+
+## Skin esclusiva: Falena
+Skin dell'Assassino riservata ai nomi in `FAL.chi`, in cima a `src/js/90-falena.js` (frasi, punti aura, pose, alone e polvere dei colpi sono lì).
+Forma: `modelli/eroi/falena.py` → `eroi/assassino3-4.bin`. I punti aura sono solo per scena.
