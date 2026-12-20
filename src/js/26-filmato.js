@@ -568,7 +568,7 @@ function fmSkip(){const C=G.cine;if(!C||C.done||!C.replay)return;
   fadeThen(()=>{C.tm=[];C.si=C.script.length;C.stop=0;G.abilSlow=0;C.mem=null;C.heroes.forEach(h=>{h.on=true;});fmTitle(null);$('cineBlack').classList.remove('on');cineCard(null);cineSay('');
     {const op=$('opener');if(op.classList.contains('cineview')){op.hidden=true;op.classList.remove('cineview');}}
     fmPrison(C,true);C.t=C.D.tChoice;G.fadeTarget=0;});}
-$('cineSkip').onclick=()=>{if(G.bi){finishBossIntro();return;}const C=G.cine;if(!C||C.done)return;if(C.v2){fmSkip();return;}C.done=true;cineCard(null);fadeThen(cineEnd);};
+$('cineSkip').onclick=()=>{if(G.bi)return;const C=G.cine;if(!C||C.done)return;if(C.v2){fmSkip();return;}C.done=true;cineCard(null);fadeThen(cineEnd);};
 const _cineEndOld=cineEnd;
 cineEnd=function(){const C=G.cine;if(!C||!C.v2)return _cineEndOld();
   $('cine').hidden=true;$('cine').classList.remove('on','v2');cineSub('');cineCard(null);fmTitle(null);fmGrade(null);$('cineFlash').style.opacity=0;$('cineBlack').classList.remove('on');

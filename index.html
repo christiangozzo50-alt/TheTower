@@ -7136,11 +7136,11 @@ function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.lengt
     for(let i=0;i<7;i++){const m=new THREE.Mesh(chunkGeo,chunkMat(i%3?0x7a5a3a:0x55443a));m.scale.set(0.5,rand(0.6,1.3),0.25);m.position.set(bx+rand(-.3,.3),0.6,b.g.position.z);scene.add(m);
       G.chunks.push({m,vx:rand(-5,5)+P.face*3,vy:rand(4,9),vz:rand(-1.5,2),rx:rand(-10,10),rz:rand(-10,10),t:0});}
     barrelLoot(bx);}}
-// cosa c'è dentro un barile: 1,5% oggetto, 35% benda, 60,5% esperienza, 3% niente
+// cosa c'è dentro un barile: 1,5% oggetto, 20% benda, 60,5% esperienza, 18% niente
 function barrelLoot(bx){const r=Math.random(),f=G.floor;
   if(r<0.015){popNum(bx,2.2,'Oggetto!','xp');openLoot(Math.random()<0.5?{weapon:makeWeapon(G.cls.weapon,rollRarity(f,0),f)}:{gear:makeGear(pick(Object.keys(GEAR)),rollRarity(f,0),f)});}
-  else if(r<0.365){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
-  else if(r<0.97)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
+  else if(r<0.215){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
+  else if(r<0.82)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
 function updSafe(){nearSafe=null;if(!G.safe||G.state!=='play')return;for(const it of G.safeInter)if(Math.abs(P.x-it.x)<1.8&&P.y<1.6){nearSafe=it;break;}
   const pr=$('prompt');if(nearSafe){pr.hidden=false;$('promptName').textContent=nearSafe.name;$('promptSub').textContent=nearSafe.sub();$('promptKey').textContent=inputLabel('use');$('promptKey').hidden=touchUI();
     const [sx,sy]=toScreen(nearSafe.x,nearSafe.y,-1.2);pr.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;if(isTouch){$('bUse').hidden=false;$('bUse').textContent='Usa: '+nearSafe.name;}
@@ -7217,7 +7217,7 @@ function startBossIntro(){
   G.state='bossintro';clearInput();['hud','touch','prompt','bUse'].forEach(id=>$(id).hidden=true);showMeds(false);setHint('',0);
   G.bi={t:0,f,d,title,line,bx:GATE_X-5,by:0,e:null,cp:camPos.clone(),cl:camLook.clone(),rl:roomLight.intensity,roared:false,said:false,back:false,col:'#'+d.color.toString(16).padStart(6,'0')};
   clearTimeout(startBossIntro.tm);const ci=$('cine');ci.hidden=false;ci.classList.add('boss');void ci.offsetWidth;ci.classList.add('on');
-  $('cineSkip').hidden=false;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');
+  $('cineSkip').hidden=true;$('cineChoice').hidden=true;$('cineCard').hidden=true;cineSub('');   // l'entrata del guardiano non si salta
   const bc=$('bossCard');bc.hidden=true;bc.classList.remove('on');bc.style.setProperty('--bc',G.bi.col);
   $('bcTag').textContent=f===TOP_FLOOR?'Battaglia finale · piano '+PN(f):'Guardiano · piano '+PN(f);$('bcName').textContent=d.name;$('bcTitle').textContent=G.bi.title;
   MUS.mood='bossintro';roomLight.intensity=0.12;}
@@ -7774,7 +7774,7 @@ $('cineChoice').addEventListener('click',e=>{const b=e.target.closest('.cc');if(
 $('cineChoice').addEventListener('focusin',e=>{const b=e.target.closest('.cc');if(b&&G.cine)G.cine.hover=+b.dataset.i;});
 $('cineChoice').addEventListener('mouseover',e=>{const b=e.target.closest('.cc');if(b&&G.cine)G.cine.hover=+b.dataset.i;});
 $('cineChoice').addEventListener('keydown',e=>{if(!G.cine)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=(G.cine.hover+(e.key==='ArrowRight'?1:2))%3;const b=$('cineChoice').querySelector(`.cc[data-i="${n}"]`);if(b)b.focus();e.preventDefault();}});
-$('cineSkip').onclick=()=>{if(G.bi){finishBossIntro();return;}if(G.cine&&!G.cine.done){G.cine.done=true;cineCard(null);fadeThen(cineEnd);}};
+$('cineSkip').onclick=()=>{if(G.bi)return;if(G.cine&&!G.cine.done){G.cine.done=true;cineCard(null);fadeThen(cineEnd);}};
 
 /* ---------- Tutorial delle prigioni ---------- */
 const kl=a=>touchUI()?'':`<kbd>${inputLabel(a)}</kbd>`;
@@ -7862,7 +7862,7 @@ addEventListener('keydown',e=>{
   if(G.state==='upgrade'&&/^Digit[1-3]$/.test(e.code)){pickCard(+e.code.slice(5)-1);return;}
   if(G.state==='select'&&/^Digit[1-4]$/.test(e.code)){const b=$('clist').querySelector(`.cl[data-i="${+e.code.slice(5)-1}"]`);if(b)b.click();return;}
   const a=actionFor(e.code);
-  if(G.state==='bossintro'){e.preventDefault();if(!e.repeat&&G.bi&&G.bi.t>0.4&&(a==='atk'||a==='jump'||a==='use'||a==='pause'||e.code==='Escape'||e.code==='Enter'||e.code==='Space'))finishBossIntro();return;}
+  if(G.state==='bossintro'){e.preventDefault();return;}
   if(G.state==='tip'||G.state==='enter'){e.preventDefault();return;}
   if(a==='pause'||e.code==='Escape'){
     if(!$('settings').hidden)closeSettings();else if(G.state==='select')closeSelect(false);else if(G.state==='wardrobe')closeWardrobe();
@@ -7874,7 +7874,7 @@ addEventListener('keydown',e=>{
   else if(G.state==='climb'&&(a==='left'||a==='right')){e.preventDefault();if(!e.repeat)press(a,true);}   // sulle scale: indietro annulla la salita
 });
 addEventListener('keyup',e=>{const a=actionFor(e.code);if(a)press(a,false);});
-canvas.addEventListener('pointerdown',e=>{audioInit();if(G.state==='intro'||G.state==='waking')return;if(G.state==='bossintro'){if(G.bi&&G.bi.t>0.4)finishBossIntro();return;}
+canvas.addEventListener('pointerdown',e=>{audioInit();if(G.state==='intro'||G.state==='waking')return;if(G.state==='bossintro')return;
   if(e.pointerType==='mouse'&&e.button===0&&(G.state==='play'||G.state==='cellar'))press('atk',true);});
 addEventListener('pointerup',e=>{if(e.pointerType==='mouse')press('atk',false);});
 addEventListener('blur',()=>{clearInput();pause();});
@@ -8404,7 +8404,7 @@ function pollPad(){const gp=padGet();
   if(G.state==='climb'){for(const a of PAD_ACTS){const v=a==='left'?L:a==='right'?R:false;if(v!==!!PAD.prev['g_'+a]){PAD.prev['g_'+a]=v;press(a,v);}}return;}   // sulle scale conta solo la direzione: indietro annulla la salita
   padRelease();
   if(G.state==='cine'&&!$('cineSkip').hidden&&edge('st',B(9))){$('cineSkip').click();return;}
-  if(G.state==='bossintro'){if(edge('a',B(0))|edge('st',B(9))){if(G.bi&&G.bi.t>0.4)finishBossIntro();}return;}
+  if(G.state==='bossintro')return;
   // menu: il cursore parte da solo sul tasto principale e un tasto premuto appena prima non conferma per sbaglio
   {const root=[...document.querySelectorAll('.screen:not([hidden]),#cineChoice:not([hidden]),#nameGate:not([hidden])')].pop()||null;
     if(root!==PAD.root){PAD.root=root;PAD.menuAt=performance.now();}
@@ -10960,7 +10960,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1797761153';
+const BUILD_ID='1797778295';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -11755,9 +11755,10 @@ function gradeTick(){if(!novOn()||G.safe)return;G.stMax=Math.max(G.stMax||0,G.cm
 const HZ={barrelG:null};
 function hzMats(){if(HZ.m)return HZ.m;const k=m=>{m.userData.keep=true;return m;};
   HZ.m={red:k(toon(0xb8322a)),redD:k(toon(0x6e1c18)),band:k(toon(0xe8c34a,{emissive:0x5a3a00,emissiveIntensity:0.3})),iron:k(toon(0x3c3c44)),
-    wax:k(toon(0xf3e7c9)),flame:k(new THREE.MeshBasicMaterial({color:0xffc35a})),spike:k(toon(0x9aa0aa)),base:k(toon(0x2e2e34)),
+    wax:k(toon(0xf3e7c9)),flame:k(new THREE.MeshBasicMaterial({color:0xffc35a})),spike:k(toon(0xc4ccd8,{emissive:0x39404c,emissiveIntensity:.5})),base:k(toon(0x2e2e34)),
     glow:k(new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending})),
-    dark:k(new THREE.MeshBasicMaterial({color:0x07060a})),crack:k(new THREE.MeshBasicMaterial({color:0x14121a}))};return HZ.m;}
+    dark:k(new THREE.MeshBasicMaterial({color:0x07060a})),crack:k(new THREE.MeshBasicMaterial({color:0x0a080e})),
+    spikeB:k(toon(0xc2301e,{emissive:0x5a1008,emissiveIntensity:.55})),punta:k(new THREE.MeshBasicMaterial({color:0xfff0dc}))};return HZ.m;}
 function buildBarrelHz(x){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,-0.7);levelGroup.add(g);
   if(scBarile(g))return {k:'barile',x,g,state:0,t:0};      // quello scolpito (80-scoppio.js)
   mesh(new THREE.LatheGeometry(BARREL_PTS,18),M.red,0,0,0,g);for(const y of [0.2,0.85]){const r=mesh(new THREE.TorusGeometry(0.43,0.03,6,24),M.iron,0,y,0,g);r.rotation.x=Math.PI/2;}
@@ -11772,17 +11773,31 @@ function buildChandHz(x){const M=hzMats(),g=new THREE.Group(),y=6.4;g.position.s
   for(let i=0;i<6;i++){const a=i/6*TAU,cx=Math.cos(a)*0.95,cz=Math.sin(a)*0.95;mesh(new THREE.CylinderGeometry(0.06,0.06,0.28,8),M.wax,cx,0.2,cz,g,true);const f=mesh(new THREE.ConeGeometry(0.05,0.16,6),M.flame,cx,0.42,cz,g,true);f.userData.fl=1;}
   mesh(sph(0.6,12,8),M.glow,0,0.3,0,g,true);
   return {k:'lampadario',x,g,y,state:0,vy:0,t:0};}
+// spuntoni: piastra di ferro col bordo rosso, i fori si arroventano prima dell'uscita e le punte si vedono sempre un po'
 function buildSpikeHz(x){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,0);levelGroup.add(g);
-  mesh(rbox(2.7,0.12,1.9,0.04),M.base,0,0.03,-0.1,g,true);const sp=new THREE.Group();g.add(sp);
-  for(let i=0;i<7;i++)for(let j=0;j<3;j++)mesh(new THREE.ConeGeometry(0.1,0.55,5),M.spike,-1.15+i*0.383+(j%2)*0.19,0.27,-0.7+j*0.6,sp,true);
-  sp.position.y=-0.5;return {k:'spuntoni',x,g,sp,hit:new Map()};}
+  mesh(rbox(2.95,0.14,2.1,0.04),M.spikeB,0,0.04,-0.1,g,true);const pl=mesh(rbox(2.62,0.14,1.78,0.03),M.base,0,0.065,-0.1,g,true);
+  for(const [cx,cz] of [[-1.38,-1.05],[1.38,-1.05],[-1.38,.85],[1.38,.85]])mesh(sph(0.10,10,7),M.band,cx,0.13,cz,g,true);
+  // strisce oblique d'allarme sul bordo davanti
+  for(let i=0;i<9;i++){const q=mesh(new THREE.BoxGeometry(0.15,0.10,0.02),M.band,-1.26+i*0.315,0.045,0.962,g,true);q.rotation.z=-0.5;}
+  const caldo=new THREE.MeshBasicMaterial({color:0xff4a1e,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),fori=new THREE.Group();g.add(fori);
+  const sp=new THREE.Group();g.add(sp);for(let i=0;i<7;i++)for(let j=0;j<3;j++){const a=-1.15+i*0.383-(j%2?0:0)+(j%2)*0.0,z=-0.7+j*0.6,f=mesh(new THREE.CircleGeometry(0.155,12),M.dark,a,0.137,z,g,true);f.rotation.x=-Math.PI/2;const h=mesh(new THREE.RingGeometry(0.10,0.175,14),caldo,a,0.142,z,fori,true);h.rotation.x=-Math.PI/2;
+    mesh(new THREE.ConeGeometry(0.125,0.78,6),M.spike,a,0.39,z,sp,true);mesh(new THREE.ConeGeometry(0.052,0.26,6),M.punta,a,0.665,z,sp,true);}
+  const al=new THREE.Mesh(new THREE.PlaneGeometry(3.5,1.5),new THREE.MeshBasicMaterial({map:hzSfuma(),color:0xff3a1a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));al.position.set(0,.72,-.95);al.userData.skipOl=true;g.add(al);
+  sp.position.y=-0.60;return {k:'spuntoni',x,g,sp,caldo,al,hit:new Map()};}
+// sfumatura morbida dal basso verso l'alto
+function hzSfuma(){if(HZ.sf)return HZ.sf;const [c,q]=cv(64,64),a=q.createRadialGradient(32,60,2,32,60,34);a.addColorStop(0,'rgba(255,255,255,1)');a.addColorStop(.5,'rgba(255,255,255,.35)');a.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=a;q.fillRect(0,0,64,64);HZ.sf=new THREE.CanvasTexture(c);HZ.sf.userData=HZ.sf.userData||{};HZ.sf.userData.keep=true;return HZ.sf;}
+// muro crepato: pietre più chiare e sporgenti in una cornice di buio, crepe larghe da cui filtra la luce della stanza nascosta
 function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x,0,-3.05);levelGroup.add(g);
   const niche=mesh(new THREE.PlaneGeometry(2.0,2.8),M.dark,0,1.45,-0.08,g,true);
-  const slab=new THREE.Group();g.add(slab);const zc=new THREE.Color(ZONES[zoneIndex(G.floor)].wall),stone=toon(zc.clone().multiplyScalar(0.92)),stoneL=toon(zc.clone().multiplyScalar(1.08));
-  const pcs=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const p=mesh(rbox(0.78,0.72,0.28,0.06),(i+j)%2?stone:stoneL,-0.8+i*0.8,0.38+j*0.74,0.05,slab);p.rotation.z=rand(-0.04,0.04);pcs.push(p);}
-  for(const [cx,cy,l,a] of [[-0.3,1.6,1.4,0.9],[0.25,1.2,1.2,-0.7],[0.0,2.2,0.9,0.2],[0.5,0.7,0.8,1.2]])mesh(new THREE.BoxGeometry(0.08,l,0.06),M.crack,cx,cy,0.22,slab,true).rotation.z=a;
-  for(let i=0;i<5;i++)mesh(rbox(rand(0.15,0.3),rand(0.1,0.2),0.2,0.04),stone,rand(-1,1),0.08,0.45+rand(0,0.3),g,true);
-  return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0};}
+  const slab=new THREE.Group();g.add(slab);mesh(new THREE.PlaneGeometry(2.62,3.16),M.dark,0,1.52,0.0,slab,true);
+  const zc=new THREE.Color(ZONES[zoneIndex(G.floor)].wall),hs={};zc.getHSL(hs);const tono=k=>new THREE.Color().setHSL(hs.h,hs.s*.8,clamp(Math.max(.34,hs.l)*k,0,.85)),stone=toon(tono(1.05)),stoneL=toon(tono(1.32));
+  const pcs=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const p=mesh(rbox(0.74,0.68,0.36,0.07),(i+j)%2?stone:stoneL,-0.8+i*0.8,0.38+j*0.74,0.10+rand(0,.07),slab);p.rotation.z=rand(-0.07,0.07);pcs.push(p);}
+  // crepe: bordo nero largo e luce dentro
+  const luce=new THREE.MeshBasicMaterial({color:0xffc45a,transparent:true,opacity:.9}),cr=(x0,y0,L)=>{let a=x0,b=y0;for(const [dx,dy,w] of L){const l=Math.hypot(dx,dy),r=Math.atan2(dy,dx)-Math.PI/2;for(const [m,s,z] of [[M.crack,w,.335],[luce,w*.46,.352]]){const q=mesh(new THREE.BoxGeometry(s,l+w*.5,.02),m,a+dx/2,b+dy/2,z,slab,true);q.rotation.z=r;}a+=dx;b+=dy;}};
+  cr(-.10,.30,[[.22,.50,.15],[-.34,.46,.19],[.30,.52,.21],[-.16,.48,.16],[.20,.40,.09]]);cr(-.22,1.26,[[-.40,.18,.14],[-.26,.36,.09]]);cr(.08,1.78,[[.42,.10,.14],[.30,-.30,.10],[.12,-.30,.07]]);cr(.12,.80,[[.40,-.12,.12],[.28,.20,.07]]);cr(-.08,2.26,[[-.42,.22,.09]]);
+  const al=new THREE.Mesh(new THREE.PlaneGeometry(4.4,3.4),new THREE.MeshBasicMaterial({map:hzSfuma(),color:0xffb04a,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));al.position.set(0,1.62,.45);al.userData.skipOl=true;slab.add(al);
+  for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
+  return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
 function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
@@ -11864,12 +11879,12 @@ function hzTick(dt){if(!G.haz||!G.haz.length||G.scene!=='tower')return;if(G.stat
     else if(h.k==='lampadario'){if(h.state===0){h.g.rotation.z=Math.sin(G.time*1.3+h.x)*0.04;for(const c of h.g.children)if(c.userData.fl)c.scale.y=1+Math.sin(G.time*14+c.position.x*9)*0.15;}
       else if(h.state===1){h.vy+=GRAV*dt;h.g.position.y+=h.vy*dt;h.g.rotation.z+=dt*0.6;if(h.g.position.y<=0.2)chandCrash(h);}
       else if(h.state===2&&h.t>0){h.t-=dt;if(h.t<=0)levelGroup.remove(h.g);}}
-    else if(h.k==='spuntoni'){const ph=(now+h.x*0.13)%3.2,up=ph>2.5,warn=ph>2.1&&!up;const ty=up?0:warn?-0.32:-0.5;h.sp.position.y=lerp(h.sp.position.y,ty,Math.min(1,dt*(up?28:8)));
+    else if(h.k==='spuntoni'){const ph=(now+h.x*0.13)%3.2,up=ph>2.5,warn=ph>2.1&&!up;const ty=up?0:warn?-0.36:-0.60,cal=up?1:clamp((ph-1.3)/.8,0,1);if(h.caldo){h.caldo.opacity=.30+.70*cal*(warn?.7+.3*Math.sin(now*34):1);h.al.material.opacity=up?.75:.10+.55*cal;}h.sp.position.y=lerp(h.sp.position.y,ty,Math.min(1,dt*(up?28:8)));
       if(warn&&Math.random()<0.3)burst(h.x+rand(-1.2,1.2),0.15,0x9aa0aa,1,1.5,1,0);
       if(up){if(!P.dead&&Math.abs(P.x-h.x)<1.35+P.w/2&&P.y<0.5&&!(P.invul>0))hurtPlayer(Math.round(S.maxHp*0.08),h.x);
         if(!MP.live()||MP.host)for(const e of foes()){if(e.fly)continue;if(Math.abs(e.x-h.x)<1.35+e.w/2&&e.y<0.6&&(h.hit.get(e)||0)<now){h.hit.set(e,now+1);
             const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{hzHit(e,e.type==='boss'?weaponDamage()*2:Math.max(weaponDamage()*1.5,e.maxHp*0.22),e.x>=h.x?1:-1,{kb:3,ky:9,stun:0.5});}finally{MP.hitFrom=hf;}}}}}
-    else if(h.k==='muro'&&h.state===0){if(Math.random()<dt*0.8)burst(h.x+rand(-0.8,0.8),rand(0.6,2.6),0xb8ac98,2,1.2,1,0.5,-2.8);}   // polvere che cade dalle crepe: un indizio
+    else if(h.k==='muro'&&h.state===0){const q=.5+.5*Math.sin(now*2.6),v=clamp(1-(Math.abs(P.x-h.x)-3)/9,0,1);if(h.luce){h.luce.opacity=.62+.38*q;h.al.material.opacity=.16+.16*q+.16*v;}if(Math.random()<dt*2.2)burst(h.x+rand(-0.9,0.9),rand(0.6,2.8),Math.random()<.4?0xffd27a:0xb8ac98,2,1.2,1,0.5,-2.6);}   // polvere che cade dalle crepe: un indizio
     else if(h.k==='muro'&&h.state===3&&h.rune){h.rune.rotation.y+=dt*2;h.rune.position.y=1.5+Math.sin(G.time*3)*0.12;
       if(!P.dead&&G.state==='play'&&Math.abs(P.x-h.x)<1.2){h.state=4;h.g.remove(h.rune);burst(h.x,1.6,0xffd27a,30,6,3,0.3);sfx('legend');heal(Math.round(S.maxHp*0.3));popNum(P.x,P.y+2.8,'Benedizione!','xp');setTimeout(()=>{if(G.state==='play'&&!P.dead)openUpgrade();},350);}}}}
 
@@ -12564,7 +12579,7 @@ function fmSkip(){const C=G.cine;if(!C||C.done||!C.replay)return;
   fadeThen(()=>{C.tm=[];C.si=C.script.length;C.stop=0;G.abilSlow=0;C.mem=null;C.heroes.forEach(h=>{h.on=true;});fmTitle(null);$('cineBlack').classList.remove('on');cineCard(null);cineSay('');
     {const op=$('opener');if(op.classList.contains('cineview')){op.hidden=true;op.classList.remove('cineview');}}
     fmPrison(C,true);C.t=C.D.tChoice;G.fadeTarget=0;});}
-$('cineSkip').onclick=()=>{if(G.bi){finishBossIntro();return;}const C=G.cine;if(!C||C.done)return;if(C.v2){fmSkip();return;}C.done=true;cineCard(null);fadeThen(cineEnd);};
+$('cineSkip').onclick=()=>{if(G.bi)return;const C=G.cine;if(!C||C.done)return;if(C.v2){fmSkip();return;}C.done=true;cineCard(null);fadeThen(cineEnd);};
 const _cineEndOld=cineEnd;
 cineEnd=function(){const C=G.cine;if(!C||!C.v2)return _cineEndOld();
   $('cine').hidden=true;$('cine').classList.remove('on','v2');cineSub('');cineCard(null);fmTitle(null);fmGrade(null);$('cineFlash').style.opacity=0;$('cineBlack').classList.remove('on');
@@ -18367,6 +18382,42 @@ const T2_KB={ox:0,oy:0,gi:0,sq:0,inc:0,a:0,b:0,n:0,tr:0,k:1};
 const _ebE=enBestia;enBestia=function(e,o,w,u){if(!T2.on||e.arch!=='golem')return _ebE.apply(this,arguments);const s=e.parts,L=e.enL,r=(n,ax,v)=>{if(n)enPiu(L,n.rotation,ax,v*w);},tr=o.tr*Math.sin(G.time*44);r(s.body,'y',o.gi);const g=s.g||s.blobG||s.body;if(o.sq)for(const ax of 'xyz')enPiu(L,g.scale,ax,g.scale[ax]*(ax==='y'?-o.sq:o.sq*.5)*w);
   const f=u<.74?Math.sin(u*8.4):0;s.legs.forEach((l,i)=>r(l,'x',(i?1:-1)*f*.62));r(s.torso,'z',f*.07);if(u<.74)enPiu(L,s.body.position,'y',Math.abs(f)*.10*w);
   r(s.arms[0],'x',(o.a<0?o.a*2.6:o.a*1.6)+tr*.04-f*.3);r(s.arms[0],'z',-Math.max(0,-o.a)*.12);r(s.arms[1],'x',(o.b<0?o.b*1.9:o.b*.6)+tr*.04+f*.3);r(s.arms[1],'z',Math.max(0,-o.b)*1.6);r(s.torso,'x',o.inc);r(s.head,'x',o.n+tr*.03);};
+/* =========================================================
+   DURANTE LE SCENE NESSUNO TI ATTACCA
+   Scene: arrivo al piano, entrata del guardiano, rinascita e ogni volta che la telecamera lascia l'eroe per mostrare qualcosa
+   (un avvenimento, un campione, il prigioniero, il meteorite). I nemici restano fermi dove sono e niente può ferirti;
+   quando la telecamera è tornata sull'eroe passa ancora un attimo, così fai in tempo a vedere dove sei.
+   Chi entra in scena proprio in quel momento (campione che atterra, ladro che fa le beffe, giganti che cadono) si muove lo stesso.
+   ========================================================= */
+const SCF={fine:0,dopo:.8};
+const scenaOra=()=>G.scene==='tower'&&!G.pvp&&!G.tutorial&&(G.state==='enter'||G.state==='bossintro'||!!P.rebirth||!!(G.camFocus&&G.camFocus.t>0&&!G.camFocus.sa));
+const scenaFerma=()=>scenaOra()||G.scene==='tower'&&!G.pvp&&!G.tutorial&&G.time<SCF.fine;
+const _frSf=updFloor;updFloor=function(dt){if(scenaOra())SCF.fine=G.time+SCF.dopo;return _frSf.apply(this,arguments);};
+const _enSf=updEnter;updEnter=function(){const r=_enSf.apply(this,arguments);if(G.state==='play')SCF.fine=G.time+SCF.dopo;return r;};
+const _fbSf=finishBossIntro;finishBossIntro=function(){const r=_fbSf.apply(this,arguments);SCF.fine=G.time+SCF.dopo;return r;};
+const _sfSf=startFloor;startFloor=function(){SCF.fine=0;return _sfSf.apply(this,arguments);};
+const _ueSf=updEnemy;updEnemy=function(e,dt){if(e.dead||e.net||e.spawnT>0||e.beffa>0||e.cala||e.vola||!scenaFerma())return _ueSf.apply(this,arguments);
+  e.flash-=dt;e.flinch-=dt;e.vx=0;if(e.fly){e.vy=0;return;}e.vy+=GRAV*dt;moveBody(e,dt);};
+const _hpSf=hurtPlayer;hurtPlayer=function(){if(!MP.ghost&&scenaFerma())return;return _hpSf.apply(this,arguments);};
+/* =========================================================
+   LE DUE TORRI PRIMA DI SALIRE, finché la Torre di Ferro non è pronta
+   Chi sta per salire vede già che c'è una seconda torre, col lucchetto: si apre battendo il piano 100.
+   A chi l'ha già battuto dice che è in arrivo. Quando la torre è attiva (FERRO_OK) la scelta vera sta nel file 90-ferro-base e qui non si fa niente.
+   ========================================================= */
+if(typeof FERRO_OK==='undefined'||!FERRO_OK){
+const TVI_DIS=[`<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#1a1430"/><rect x="56" y="8" width="10" height="10" fill="#f4e6b8"/><path d="M0 64V50h14v-6h10v8h32v-6h12v6h12v12z" fill="#0f0c1c"/><path d="M28 62V24h24v38z" fill="#5c5878"/><path d="M26 24v-6h6v4h5v-4h6v4h5v-4h6v6z" fill="#726d92"/><path d="M34 62V50h12v12z" fill="#1a1020"/><path d="M33 30h5v7h-5zM43 38h5v7h-5z" fill="#ffc56b"/><path d="M39 18V4h2v14zM41 5h11v6H41z" fill="#c84a32"/></svg>`,
+  `<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#2a1a18"/><path d="M0 0h80v26H0z" fill="#4a2a20"/><path d="M48 2h20v6H48zM56 8h20v6H56zM8 6h18v6H8z" fill="#6a4a40"/><path d="M0 64V48l10-8v8l10-8v24zM60 64V48l10-8v8l10-8v24z" fill="#150e10"/><path d="M27 62V26h26v36z" fill="#80432f"/><path d="M27 34h26v3H27zM27 48h26v3H27z" fill="#3c4048"/><path d="M30 26V10h7v16zM42 26V14h7v12z" fill="#4a4e58"/><path d="M29 8h9v3h-9zM41 12h9v3h-9z" fill="#d9a13a"/><path d="M33 39h5v6h-5zM43 39h5v6h-5z" fill="#ffb45a"/><path d="M35 62v-8h10v8z" fill="#1a0e0c"/></svg>`];
+const TVI_LUC='<svg class="luc" viewBox="0 0 16 18" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 8V4h2V2h4v2h2v4" fill="none" stroke="#d8dbe4" stroke-width="2"/><path d="M2 8h12v9H2z" fill="#ffb347"/><path d="M2 15h12v2H2z" fill="#b8741e"/><path d="M7 10h2v4H7z" fill="#2a1608"/></svg>';
+const box=document.createElement('div');box.id='torriVista';box.setAttribute('role','group');box.setAttribute('aria-label','Le due torri');$('caText').before(box);
+const disegna=()=>{const ok=!MP.live()||MP.host;box.hidden=!ok;if(!ok)return;const v=(STATS.wins||0)>0;
+  box.innerHTML=`<button type="button" class="tor" aria-pressed="true" data-torre="1">${TVI_DIS[0]}<b>Torre dei Re</b><small>Dal piano 1 al 100</small></button><button type="button" class="tor no" aria-pressed="false" aria-disabled="true" data-torre="2">${TVI_DIS[1]}${TVI_LUC}<b>Torre di Ferro</b><small>${v?'In arrivo: la stiamo costruendo':'Bloccata: prima finisci la Torre dei Re'}</small></button>`;};
+const _ocTv=openClimbAsk;openClimbAsk=function(){const r=_ocTv.apply(this,arguments);if(G.state==='climbask')disegna();return r;};
+box.addEventListener('click',e=>{const b=e.target.closest('.no');if(!b)return;sfx('block');b.classList.remove('scuoti');void b.offsetWidth;b.classList.add('scuoti');});
+{const st=document.createElement('style');st.textContent=`#torriVista{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}#torriVista[hidden]{display:none}
+.tor{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 12px;padding:8px 10px;text-align:left;background:rgba(0,0,0,.32);border:2px solid #4a4658;color:inherit;cursor:pointer}.tor svg{grid-area:1/1/3/2;width:76px;display:block}.tor b{align-self:end;font-family:var(--f-display,monospace);font-weight:400;font-size:17px;line-height:1.1}.tor small{align-self:start;opacity:.8;font-size:12.5px;line-height:1.25}
+.tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.75}.tor .luc{grid-area:1/1/3/2;place-self:center;width:30px;filter:none!important;z-index:1}.tor.no small{opacity:1;color:#ffcf8a}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor .luc{width:24px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torriVista{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
+}
 /* =========================================================
    LA FILATRICE (prima eroina della Torre di Ferro, liberata al piano 110)
    - La frusta: il manico è un modello, la corda è viva. A riposo pende, striscia e si arriccia; nel colpo un'onda parte dalla mano
