@@ -5,13 +5,15 @@ const W=62,HALF=W/2,GRAV=-42,CEIL=13;
 const GATE_X=HALF-5,STAIR_X0=GATE_X+0.7,STAIR_N=5,STAIR_W=0.5,STAIR_RISE=0.6,LAND_X=STAIR_X0+STAIR_N*STAIR_W,STAIR_TOP=STAIR_N*STAIR_RISE,DOOR_X=HALF-1;
 const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensati per la stanza vecchia
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
-const TOP_FLOOR=100;
+let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
+// quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
+let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
       crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
 const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(f-1));
 // santuari ogni 13 piani (13, 26, 39, 52, 66, 78, 91): se il multiplo di 13 è un piano del guardiano (65) il santuario è subito dopo
-const isBossFloor=f=>f%5===0,isSafeFloor=f=>f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
+const isBossFloor=f=>FERRO&&f>100?f%10===0:f%5===0,isSafeFloor=f=>FERRO&&f>100?(f-100)%13===0:f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
 
 // La torre cambia aspetto ogni 10 piani
 const ZONES=[
@@ -26,7 +28,7 @@ const ZONES=[
   {name:'Sala del trono',wall:'#5a4a5a',mortar:'#241a24',floor:'#4a2a30',light:0xffd27a,accent:0x8a1a2a,sky:['#140a1c','#4a2a4a'],stars:120,clouds:true, decor:'royal'},
   {name:'Vetta',         wall:'#575862',mortar:'#24252b',floor:'#46464f',light:0xc9e6ff,accent:0x4a5a7a,sky:['#02030a','#0f1838'],stars:240,clouds:true, decor:'peak'},
 ];
-const zoneIndex=f=>Math.min(Math.floor((f-1)/10),ZONES.length-1);
+const zoneIndex=f=>FERRO&&f>100?Math.min(Math.floor((f-101)/10),9):Math.min(Math.floor((f-1)/10),ZONES.length-1);
 
 // from = piano da cui compare il nemico
 const TYPES={
@@ -316,7 +318,7 @@ const statPt=v=>Math.round((v||0)*1000);
 const gearDesc=g=>[g.hp?`+${g.hp} Vita`:'',g.armor?`+${statPt(g.armor)} Armatura`:'',g.atkSpd?`+${statPt(g.atkSpd)} Velocità d'attacco`:'',g.crit?`+${statPt(g.crit)} Critico`:''].filter(Boolean).join(' · ');
 const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
-const maxRarity=f=>f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
+const maxRarity=f=>TORRE===2&&f>100?maxRarity(f-100):f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
 const RARITY_FROM=[1,3,11,31,61,86,100];
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
@@ -365,12 +367,12 @@ const nxLv=id=>(G.lv[id]||0)+1;
 // ogni potenziamento ha un tetto: solo Forza, Cuore di ferro e Pozione si possono prendere sempre (servono a reggere i piani alti)
 const UPG=[
   {id:'dmg',  name:"Forza",            icon:'fist',  max:5,  desc:()=>"+15% danno con qualsiasi arma", apply(){S.dmgMul+=0.15}},
-  {id:'hp',   name:"Cuore di ferro",   icon:'heart', max:5,  desc:()=>"+30 vita massima e ne recuperi 30", apply(){S.maxHp+=30;P.hp=Math.min(S.maxHp,P.hp+30)}},
+  {id:'hp',   name:"Cuore di ferro",   icon:'heart', max:5,  desc:()=>`+${30*FK()} vita massima e ne recuperi ${30*FK()}`, apply(){S.maxHp+=30*FK();P.hp=Math.min(S.maxHp,P.hp+30*FK())}},
   {id:'spd',  name:"Polso rapido",     icon:'bolt',  max:3,  desc:()=>"Attacchi il 15% più veloce", apply(){S.atkSpd*=1.15}},
   {id:'stam', name:"Fiato lungo",      icon:'wind',  max:3,  desc:()=>"+25 stamina massima e recupero più rapido del 20%", apply(){S.stamMax+=25;S.stamRegen*=1.2;P.stam=Math.min(S.stamMax,P.stam+25)}},
   {id:'move', name:"Passo leggero",    icon:'boot',  max:2,  desc:()=>"+12% velocità di movimento", apply(){S.speed*=1.12}},
   {id:'jump', name:"Ali di piuma",     icon:'wing',  max:1,  desc:()=>"Un salto in più a mezz'aria", apply(){S.extraJumps++}},
-  {id:'steal',name:"Sete di sangue",   icon:'drop',  max:2,  desc:()=>"I colpi ti curano di 1 vita, al massimo 2 volte al secondo", apply(){S.lsUp+=1}},
+  {id:'steal',name:"Sete di sangue",   icon:'drop',  max:2,  desc:()=>`I colpi ti curano di ${FK()} vita, al massimo 2 volte al secondo`, apply(){S.lsUp+=FK()}},
   {id:'crit', name:"Occhio del falco", icon:'star',  max:3,  desc:()=>"+10% probabilità di critico (danno doppio)", apply(){S.crit+=0.1}},
   {id:'armor',name:"Pelle di bronzo",  icon:'shield',max:3,  desc:()=>"-12% danni subiti", apply(){S.armor=Math.max(S.armor,Math.min(0.6,S.armor+0.12))}},
   {id:'reach',name:"Braccio lungo",    icon:'arc',   max:2,  desc:()=>"+20% portata dell'arma", apply(){S.reach*=1.2;refreshWeaponScale()}},

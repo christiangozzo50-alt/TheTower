@@ -2,9 +2,10 @@
    LA TORRE DI FERRO: la seconda torre, ai tempi della rivoluzione industriale. Si apre battendo il piano 100 della prima.
    Non tocca la Torre dei Re: quando si entra si cambiano le tabelle (zone, nemici, guardiani, frasi) e quando si esce tornano com'erano.
    Gli abitanti si comportano come i loro antenati medievali ma hanno corpo, nome e suoni loro: eroi/c_automi · arredi: eroi/c_ferro.
-   Per ora c'è l'esempio completo della prima zona (piani 1-5): finché T2.pronta è false nel gioco pubblicato non si vede.
+   I piani sono quelli veri, da 101 a 200; scelta della torre, oggetti, salvataggi e difficoltà stanno nel file 90.
+   È completa la prima zona (piani 101-110): finché T2.pronta è false nel gioco pubblicato non si vede.
    ========================================================= */
-const T2={on:false,scelta:false,pronta:false,piani:5,anim:[],vap:[]};
+const T2={on:false,pronta:false,piani:110,anim:[],vap:[]};
 const T2_ZONE=[
   {name:'Filanda',             wall:'#80432f',mortar:'#24150f',floor:'#50545c',light:0xffb45a,accent:0x2f6a5c,sky:['#4a3a34','#d09a5a']},
   {name:'Fonderia',            wall:'#5c3a30',mortar:'#1a100c',floor:'#3e3a3a',light:0xff8a3a,accent:0x8a2a1a,sky:['#2a1a18','#c8602a']},
@@ -17,22 +18,23 @@ const T2_ZONE=[
   {name:'Grande Esposizione',  wall:'#7a6a70',mortar:'#241c20',floor:'#6a5048',light:0xfff0c8,accent:0x8a2a4a,sky:['#2a2038','#8a5a7a']},
   {name:'Ciminiera',           wall:'#3c3a40',mortar:'#0e0c10',floor:'#34343a',light:0xff7a3a,accent:0x5a2a1a,sky:['#0c0a10','#5a2a1e']},
 ].map(z=>Object.assign({stars:0,clouds:false,decor:'ferro',ferro:1},z));
-const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico'},T2_DA={slime:1,guard:1,bat:2,mage:3};
-const T2_BOSS=[[5,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]];
-const T2_FRASI={5:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.']};
+const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico'},T2_DA={slime:101,guard:101,bat:103,mage:105};
+// finché le altre zone non ci sono, i guardiani dopo il 110 sono dei segnaposto
+const T2_BOSS=[110,120,130,140,150,160,170,180,190,200].map(f=>[f,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]);
+const T2_FRASI={110:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.']};
 const T2_SANGUE={slime:[0x2a2430,0x12101a],guard:[0xffb45a,0x3c4048],mage:[0xffc46a,0x2f4a52],bat:[0xffb45a,0x8d949e],golem:[0xffb45a,0x5a2018]};
 /* ---------- scambio delle tabelle ---------- */
-const T1={z:ZONES.slice(),b:BOSS_LIST.slice(),n:Object.assign({},TYPE_NAMES),da:Object.fromEntries(Object.keys(TYPES).map(k=>[k,TYPES[k].from])),fr:BOSS_INTRO[5],s:Object.fromEntries(Object.keys(T2_SANGUE).map(k=>[k,BLOOD[k]])),me:{}};
+const T1={z:ZONES.slice(),b:BOSS_LIST.slice(),n:Object.assign({},TYPE_NAMES),da:Object.fromEntries(Object.keys(TYPES).map(k=>[k,TYPES[k].from])),s:Object.fromEntries(Object.keys(T2_SANGUE).map(k=>[k,BLOOD[k]])),me:{}};
 for(const k of ['guard','mage','bat','golem'])T1.me[k]=MAT_E[k];
 const t2Carica=()=>Promise.all([cvCarica('automi'),cvCarica('ferro'),cvCarica('melma')]);
 function t2Scorte(){for(const t in T2_NOMI){OPT.tpl.delete(t);for(const q of FPOOL.m.get(t)||[])disposeObj(q.root);FPOOL.m.delete(t);}PRONTI.boss=null;}
-function t2Metti(on){if(on===T2.on)return;T2.on=on;T2.anim=[];T2.vap=[];
+function t2Metti(on){if(on===T2.on)return;T2.on=FERRO=on;T2.anim=[];T2.vap=[];
   ZONES.splice(0,ZONES.length,...(on?T2_ZONE:T1.z));for(const k in zoneCache)delete zoneCache[k];G.zoneBuilt=-1;
-  BOSS_LIST.splice(0,BOSS_LIST.length,...(on?T2_BOSS:T1.b));BOSS_INTRO[5]=on?T2_FRASI[5]:T1.fr;
+  BOSS_LIST.splice(0,BOSS_LIST.length,...(on?T2_BOSS:T1.b));for(const k in T2_FRASI)if(on)BOSS_INTRO[k]=T2_FRASI[k];else delete BOSS_INTRO[k];
   for(const k in TYPE_NAMES)if(T2_NOMI[k])TYPE_NAMES[k]=on?T2_NOMI[k]:T1.n[k];if(on)Object.assign(TYPE_NAMES,T2_NOMI);else for(const k in T2_NOMI)if(!(k in T1.n))delete TYPE_NAMES[k];
   for(const k in TYPES)TYPES[k].from=on?(T2_DA[k]||999):T1.da[k];for(const k in T2_SANGUE)BLOOD[k]=on?T2_SANGUE[k]:T1.s[k];
   for(const k in T1.me)if(on)MAT_E[k]='plate';else if(T1.me[k]===undefined)delete MAT_E[k];else MAT_E[k]=T1.me[k];
-  if(on)BOSS_KITS[5]=T2_KIT5;else delete BOSS_KITS[5];t2Scorte();
+  for(let f=110;f<=200;f+=10)if(on)BOSS_KITS[f]=T2_KIT5;else delete BOSS_KITS[f];t2Scorte();
   for(const l of T2.lampade||[])l.visible=on;if(on&&!T2.lampade)T2.lampade=towerTorches.map(t=>{const g=arr(towerG,'ferro.lampione',{p:[t.flame.position.x,t.flame.position.y-.44,t.flame.position.z-.46],k:1.25});return g;});}
 /* ---------- muri, pavimenti e cielo ---------- */
 const _mbT2=makeBrick;makeBrick=function(z){if(!z.ferro)return _mbT2(z);const [c,g]=cv(256,256);g.fillStyle=z.mortar;g.fillRect(0,0,256,256);
@@ -98,13 +100,4 @@ const T2_KIT5=[
   {n:'Sfiato di vapore',p:'volleyWind',w:.5,r:1.1,f(e,d,sp,rg){sfx('zap');const n=rg?7:5,pari=Math.random()<.5?0:1;for(let i=0;i<n;i++){const x=bkX(P.x+(i-(n-1)/2)*3.1);bkWarn(x,1.7,.75+((i+pari)%2)*.6,()=>{if(!e.dead)t2Vapore(e,x,1.7,.8);},0xe4ecf0);}}},
   {n:'Nastro trasportatore',p:'chargeWind',w:.5,r:1.6,f(e,d){sfx('roar');e.pull={t:1.7,f:6.2};bkSeq(e,9,.19,i=>{const s=P.x>=e.x?1:-1,x=bkX(e.x+s*rand(5,13));bkP(e,'bone',x,CEIL-.5,-s*2,-9,.45,{g:16,w:.6,h:.6,life:1.6});if(i%3===0)sfx('arrow');});bkLater(1.75,()=>{if(e.dead)return;shake(.6);sfx('boom');fxRing(e.x,.1,0,0xffb45a,4.6,.5);bkAoe(()=>{if(!P.dead&&Math.abs(P.x-e.x)<3.6&&P.y<2.6)hurtPlayer(e.dmg*1.2,e.x,null);});});}},
 ];
-const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&e.def.floor===5&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){burst(e.x+s*.5,e.y+4.4,0xe4ecf0,24,3,8,-.2);spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};
-/* ---------- quanto è dura: comincia dove finisce la prima torre ---------- */
-const T2_F0=70,_seT2=spawnEnemy;spawnEnemy=function(t,o){const e=_seT2.apply(this,arguments);if(e&&T2.on&&!T2.facile&&!e.t2){e.t2=1;const f=G.floor,a=hpMul(f+T2_F0)/hpMul(f)*crowdK(f+T2_F0)/crowdK(f),b=dmgMul(f+T2_F0)/dmgMul(f)*(1+(crowdK(f+T2_F0)-1)*.5)/(1+(crowdK(f)-1)*.5);e.hp*=a;e.maxHp*=a;e.dmg*=b;}return e;};
-/* ---------- entrare e uscire ---------- */
-const _srT2=startRun;startRun=function(){const si=!!T2.scelta&&!G.hordeNext&&!G.pvp&&!MP.live();t2Metti(si);return _srT2.apply(this,arguments);};
-const _ecT2=enterCellar;enterCellar=function(){const r=_ecT2.apply(this,arguments);t2Metti(false);return r;};
-const _rrT2=resumeRun;resumeRun=function(){T2.scelta=false;return _rrT2.apply(this,arguments);};
-const _nfT2=nextFloor;nextFloor=function(){if(T2.on&&G.floor>=T2.piani){T2.scelta=false;toast('Torre di Ferro','L\'anteprima finisce qui: il resto è in costruzione');enterCellar();G.state='cellar';G.fadeTarget=0;return;}return _nfT2.apply(this,arguments);};
-// aperta a chi ha battuto il piano 100 (e solo quando la torre sarà pronta)
-const t2Aperta=()=>T2.pronta&&(STATS.wins>0||STATS.best>=TOP_FLOOR);
+const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){burst(e.x+s*.5,e.y+4.4,0xe4ecf0,24,3,8,-.2);spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};

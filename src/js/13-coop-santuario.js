@@ -273,7 +273,7 @@ hitEnemy=function(e,base,dir,o){
   const crit=!!o.crit||Math.random()<S.crit+(o.critBonus||0)+(o.melee?(G.weapon.critB||0):0),d=Math.max(1,Math.round(base*(crit?2:1)));if(crit&&!o.env&&!o.card)cardCrit(e,dir);
   e.hp-=d;e.flash=0.1;e.flinch=0.2;e.lastDir=dir;
   popNum(e.x,e.y+e.h+0.3,String(d),crit?'crit':'');burst(e.x-dir*0.1,e.y+e.h*0.55,crit?0xffb347:0xffffff,crit?8:4,6,2);bleed(e,dir,crit);
-  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx((WSND[G.weapon.type]||{}).hit||'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3:0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
+  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx((WSND[G.weapon.type]||{}).hit||'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3*FK():0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
   else sfx('hit');
   if(crit)shake(0.18);
   if(o.effect==='vampiro')heal(Math.max(1,Math.round(base*0.08)),true);
@@ -345,7 +345,7 @@ playerDie=function(){
 const _startRun=startRun;
 startRun=function(){
   if(MP.live()){
-    if(MP.host){MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:!!G.hordeNext,w:G.warpTo||0});}
+    if(MP.host){MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:!!G.hordeNext,w:G.warpTo||0,tf:TORRE});}
     else if(!MP.netStart){MP.send({t:'reqStart'});enterCellar();toast('Pronto!','La scalata parte quando chi ha creato la partita sale la scala');return;}
   }
   MP.netStart=false;_startRun();

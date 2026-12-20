@@ -155,7 +155,7 @@ function plungeImpact(){
   case 'tempesta':lightning(x,CEIL,x,y+0.2);lightning(x+rand(-1,1),CEIL,x,y+0.2);hit(2.6,1.1,{effect:'fulmine',stun:0.4});fxPillar(x,y,0,col,0.5,7,0.3);sfx('zap');break;
   case 'druido':fxSpikes(x,y,0,0x5fae4a,8,1.9,1.3,0.8);hit(2.6,1,{ky:12,hs:0.6});break;
   case 'astromante':hit(2.6,1);for(let i=0;i<4;i++)pProj({x,y:y+1,vx:(i<2?-1:1)*rand(4,8),vy:rand(8,12),kind:'bolt',col,sz:0.8,dmg:weaponDamage()*0.6,homing:7,life:2});break;
-  case 'negromante':fxSpikes(x,y,0,0xe6dcc6,10,2,1,0.8);{const n=hit(2.8,1,{effect:'vampiro'});if(n)heal(n*2);}break;
+  case 'negromante':fxSpikes(x,y,0,0xe6dcc6,10,2,1,0.8);{const n=hit(2.8,1,{effect:'vampiro'});if(n)heal(n*2*FK());}break;
   case 'paladino':fxPillar(x,y,0,col,1.1,7,0.6);hit(3,1.2,{kb:10});heal(Math.round(S.maxHp*0.03));break;
   case 'arciere':{hit(2,0.8);const tg=nearest(4,x,6).map(e=>e.x);for(let i=0;i<16;i++)later(0.035*i,()=>pProj({x:(i<tg.length*2?tg[i%tg.length]+rand(-0.5,0.5):x+rand(-3.4,3.4)),y:CEIL+rand(0,1.5),vx:rand(-1,1),vy:-34,kind:'arrow',w:0.3,h:0.8,dmg:weaponDamage()*0.45,life:0.75}));break;}   // pioggia fitta: 16 frecce, le prime puntano i nemici vicini
   case 'samurai':hit(2.4,1.3,{crit:Math.random()<0.6});fxSlash(x,y+0.9,0,col,1.6,0,0.8);fxSlash(x,y+0.9,0,col,1.6,0,-0.8);break;

@@ -41,7 +41,7 @@ $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;
   if(sv.coop&&!MP.live())return;
   sfx('ui');$('climbAsk').hidden=true;G.state='menu';
   if(sv.coop){if(!coopCanResume(sv).ok){toast('Non si può riprendere','Servono gli stessi compagni, tutti con il salvataggio');G.state='cellar';return;}
-    MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:false,w:0,resume:sv.f,crew:sv.crew});}
+    MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:false,w:0,resume:sv.f,crew:sv.crew,tf:TORRE});}
   fadeThen(()=>{MP.netStart=false;resumeRun(sv);G.fadeTarget=0;});};
 // i compagni: ognuno riparte con il suo salvataggio (se per qualche motivo non ce l'ha, entra comunque nel piano giusto)
 function coopResumeGuest(m){MP.netStart=false;const sv=getSave();

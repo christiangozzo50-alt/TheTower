@@ -2171,13 +2171,15 @@ const W=62,HALF=W/2,GRAV=-42,CEIL=13;
 const GATE_X=HALF-5,STAIR_X0=GATE_X+0.7,STAIR_N=5,STAIR_W=0.5,STAIR_RISE=0.6,LAND_X=STAIR_X0+STAIR_N*STAIR_W,STAIR_TOP=STAIR_N*STAIR_RISE,DOOR_X=HALF-1;
 const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensati per la stanza vecchia
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
-const TOP_FLOOR=100;
+let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
+// quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
+let TORRE=1,FERRO=false;const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
       crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
 const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(f-1));
 // santuari ogni 13 piani (13, 26, 39, 52, 66, 78, 91): se il multiplo di 13 è un piano del guardiano (65) il santuario è subito dopo
-const isBossFloor=f=>f%5===0,isSafeFloor=f=>f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
+const isBossFloor=f=>FERRO&&f>100?f%10===0:f%5===0,isSafeFloor=f=>FERRO&&f>100?(f-100)%13===0:f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
 
 // La torre cambia aspetto ogni 10 piani
 const ZONES=[
@@ -2192,7 +2194,7 @@ const ZONES=[
   {name:'Sala del trono',wall:'#5a4a5a',mortar:'#241a24',floor:'#4a2a30',light:0xffd27a,accent:0x8a1a2a,sky:['#140a1c','#4a2a4a'],stars:120,clouds:true, decor:'royal'},
   {name:'Vetta',         wall:'#575862',mortar:'#24252b',floor:'#46464f',light:0xc9e6ff,accent:0x4a5a7a,sky:['#02030a','#0f1838'],stars:240,clouds:true, decor:'peak'},
 ];
-const zoneIndex=f=>Math.min(Math.floor((f-1)/10),ZONES.length-1);
+const zoneIndex=f=>FERRO&&f>100?Math.min(Math.floor((f-101)/10),9):Math.min(Math.floor((f-1)/10),ZONES.length-1);
 
 // from = piano da cui compare il nemico
 const TYPES={
@@ -2482,7 +2484,7 @@ const statPt=v=>Math.round((v||0)*1000);
 const gearDesc=g=>[g.hp?`+${g.hp} Vita`:'',g.armor?`+${statPt(g.armor)} Armatura`:'',g.atkSpd?`+${statPt(g.atkSpd)} Velocità d'attacco`:'',g.crit?`+${statPt(g.crit)} Critico`:''].filter(Boolean).join(' · ');
 const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
-const maxRarity=f=>f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
+const maxRarity=f=>TORRE===2&&f>100?maxRarity(f-100):f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
 const RARITY_FROM=[1,3,11,31,61,86,100];
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
@@ -2531,12 +2533,12 @@ const nxLv=id=>(G.lv[id]||0)+1;
 // ogni potenziamento ha un tetto: solo Forza, Cuore di ferro e Pozione si possono prendere sempre (servono a reggere i piani alti)
 const UPG=[
   {id:'dmg',  name:"Forza",            icon:'fist',  max:5,  desc:()=>"+15% danno con qualsiasi arma", apply(){S.dmgMul+=0.15}},
-  {id:'hp',   name:"Cuore di ferro",   icon:'heart', max:5,  desc:()=>"+30 vita massima e ne recuperi 30", apply(){S.maxHp+=30;P.hp=Math.min(S.maxHp,P.hp+30)}},
+  {id:'hp',   name:"Cuore di ferro",   icon:'heart', max:5,  desc:()=>`+${30*FK()} vita massima e ne recuperi ${30*FK()}`, apply(){S.maxHp+=30*FK();P.hp=Math.min(S.maxHp,P.hp+30*FK())}},
   {id:'spd',  name:"Polso rapido",     icon:'bolt',  max:3,  desc:()=>"Attacchi il 15% più veloce", apply(){S.atkSpd*=1.15}},
   {id:'stam', name:"Fiato lungo",      icon:'wind',  max:3,  desc:()=>"+25 stamina massima e recupero più rapido del 20%", apply(){S.stamMax+=25;S.stamRegen*=1.2;P.stam=Math.min(S.stamMax,P.stam+25)}},
   {id:'move', name:"Passo leggero",    icon:'boot',  max:2,  desc:()=>"+12% velocità di movimento", apply(){S.speed*=1.12}},
   {id:'jump', name:"Ali di piuma",     icon:'wing',  max:1,  desc:()=>"Un salto in più a mezz'aria", apply(){S.extraJumps++}},
-  {id:'steal',name:"Sete di sangue",   icon:'drop',  max:2,  desc:()=>"I colpi ti curano di 1 vita, al massimo 2 volte al secondo", apply(){S.lsUp+=1}},
+  {id:'steal',name:"Sete di sangue",   icon:'drop',  max:2,  desc:()=>`I colpi ti curano di ${FK()} vita, al massimo 2 volte al secondo`, apply(){S.lsUp+=FK()}},
   {id:'crit', name:"Occhio del falco", icon:'star',  max:3,  desc:()=>"+10% probabilità di critico (danno doppio)", apply(){S.crit+=0.1}},
   {id:'armor',name:"Pelle di bronzo",  icon:'shield',max:3,  desc:()=>"-12% danni subiti", apply(){S.armor=Math.max(S.armor,Math.min(0.6,S.armor+0.12))}},
   {id:'reach',name:"Braccio lungo",    icon:'arc',   max:2,  desc:()=>"+20% portata dell'arma", apply(){S.reach*=1.2;refreshWeaponScale()}},
@@ -5666,7 +5668,7 @@ function plungeImpact(){
   case 'tempesta':lightning(x,CEIL,x,y+0.2);lightning(x+rand(-1,1),CEIL,x,y+0.2);hit(2.6,1.1,{effect:'fulmine',stun:0.4});fxPillar(x,y,0,col,0.5,7,0.3);sfx('zap');break;
   case 'druido':fxSpikes(x,y,0,0x5fae4a,8,1.9,1.3,0.8);hit(2.6,1,{ky:12,hs:0.6});break;
   case 'astromante':hit(2.6,1);for(let i=0;i<4;i++)pProj({x,y:y+1,vx:(i<2?-1:1)*rand(4,8),vy:rand(8,12),kind:'bolt',col,sz:0.8,dmg:weaponDamage()*0.6,homing:7,life:2});break;
-  case 'negromante':fxSpikes(x,y,0,0xe6dcc6,10,2,1,0.8);{const n=hit(2.8,1,{effect:'vampiro'});if(n)heal(n*2);}break;
+  case 'negromante':fxSpikes(x,y,0,0xe6dcc6,10,2,1,0.8);{const n=hit(2.8,1,{effect:'vampiro'});if(n)heal(n*2*FK());}break;
   case 'paladino':fxPillar(x,y,0,col,1.1,7,0.6);hit(3,1.2,{kb:10});heal(Math.round(S.maxHp*0.03));break;
   case 'arciere':{hit(2,0.8);const tg=nearest(4,x,6).map(e=>e.x);for(let i=0;i<16;i++)later(0.035*i,()=>pProj({x:(i<tg.length*2?tg[i%tg.length]+rand(-0.5,0.5):x+rand(-3.4,3.4)),y:CEIL+rand(0,1.5),vx:rand(-1,1),vy:-34,kind:'arrow',w:0.3,h:0.8,dmg:weaponDamage()*0.45,life:0.75}));break;}   // pioggia fitta: 16 frecce, le prime puntano i nemici vicini
   case 'samurai':hit(2.4,1.3,{crit:Math.random()<0.6});fxSlash(x,y+0.9,0,col,1.6,0,0.8);fxSlash(x,y+0.9,0,col,1.6,0,-0.8);break;
@@ -6159,7 +6161,7 @@ function hitEnemy(e,base,dir,o){
   popNum(e.x,e.y+e.h+0.3,String(d),crit?'crit':'');
   burst(e.x-dir*0.1,e.y+e.h*0.55,crit?0xffb347:0xffffff,crit?8:4,6,2);
   bleed(e,dir,crit);
-  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx(o&&o.melee?((WSND[G.weapon.type]||{}).hit||'hit'):'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3:0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
+  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx(o&&o.melee?((WSND[G.weapon.type]||{}).hit||'hit'):'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3*FK():0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
   if(crit)shake(0.18);
   if(o.effect)applyEffect(e,o.effect,base,dir,o);
   if(e.hp<=0){e.critKill=crit;killEnemy(e);}
@@ -6955,14 +6957,16 @@ $('lootTake').onclick=()=>closeLoot(true);
 $('lootLeave').onclick=()=>closeLoot(false);
 /* ---------- Inventario: quello che trovi resta tuo, lo indossi dall'armadio ---------- */
 const UP_MAX=10,UP_K=.05;   // potenziamento degli oggetti: fino a +10, ogni livello +5% (file 31)
+// pezzi della Torre di Ferro (fe:1): vita moltiplicata, con le rarità più vicine fra loro
+const FE_MUL=[1,1.12,1.26,1.42,1.6,1.8,2.05],FE_HP=13,FE_DMG=8,feHp=r=>FE_HP*FE_MUL[r]/RARITY[r].mul;
 const INV=Object.assign({items:[],eq:{}},store.get('inv',{}));
 const saveInv=()=>store.set('inv',INV);
 // le armi già trovate col potere Vampiro che non sono mitiche ricevono un altro potere (ora cura solo la Mitica)
 function fixVamp(w){if(w&&!w.slot&&w.effect==='vampiro'&&w.rarity!==5){w.effect=pick(['fuoco','gelo','fulmine']);return true;}return false;}
 if(INV.items.map(i=>fixVamp(i.w)).some(Boolean))saveInv();
 // equipaggiamento con statistiche impossibili (es. +40.000 vita su un leggendario, da salvataggi vecchi): si riportano ai valori giusti per la sua rarità
-function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,up=1+UP_K*clamp(g.up|0,0,UP_MAX),max=GEAR[g.slot].make(mul,1+0.04*99),
-    ok=GEAR[g.slot].make(mul,1+0.04*(clamp(UNL.best||1,1,100)-1));let ch=false;
+function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,up=1+UP_K*clamp(g.up|0,0,UP_MAX),fe=g.fe?feHp(g.rarity):1,max=GEAR[g.slot].make(mul,(1+0.04*(g.fe?199:99))*fe),
+    ok=GEAR[g.slot].make(mul,(1+0.04*(g.fe?100:clamp(UNL.best||1,1,100)-1))*fe);let ch=false;
   for(const k of ['hp','armor','atkSpd','crit']){if(!(k in max)){if(k in g){delete g[k];ch=true;}continue;}
     if(typeof g[k]!=='number'||!isFinite(g[k])||g[k]<0||g[k]>max[k]*1.1*up){g[k]=ok[k];delete g.up;delete g.b0;ch=true;}}
   return ch;}
@@ -8698,7 +8702,7 @@ hitEnemy=function(e,base,dir,o){
   const crit=!!o.crit||Math.random()<S.crit+(o.critBonus||0)+(o.melee?(G.weapon.critB||0):0),d=Math.max(1,Math.round(base*(crit?2:1)));if(crit&&!o.env&&!o.card)cardCrit(e,dir);
   e.hp-=d;e.flash=0.1;e.flinch=0.2;e.lastDir=dir;
   popNum(e.x,e.y+e.h+0.3,String(d),crit?'crit':'');burst(e.x-dir*0.1,e.y+e.h*0.55,crit?0xffb347:0xffffff,crit?8:4,6,2);bleed(e,dir,crit);
-  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx((WSND[G.weapon.type]||{}).hit||'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3:0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
+  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx((WSND[G.weapon.type]||{}).hit||'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3*FK():0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
   else sfx('hit');
   if(crit)shake(0.18);
   if(o.effect==='vampiro')heal(Math.max(1,Math.round(base*0.08)),true);
@@ -8770,7 +8774,7 @@ playerDie=function(){
 const _startRun=startRun;
 startRun=function(){
   if(MP.live()){
-    if(MP.host){MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:!!G.hordeNext,w:G.warpTo||0});}
+    if(MP.host){MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:!!G.hordeNext,w:G.warpTo||0,tf:TORRE});}
     else if(!MP.netStart){MP.send({t:'reqStart'});enterCellar();toast('Pronto!','La scalata parte quando chi ha creato la partita sale la scala');return;}
   }
   MP.netStart=false;_startRun();
@@ -13112,7 +13116,7 @@ function specMates(){if(!MP.live())return [];const l=[],now=Date.now();
   for(const R of MP.players.values())if(R&&R.raw&&now-(R.rawT||0)<3000&&R.raw.sc==='tower')l.push([R.pid,R.name||'',R.raw]);return l;}
 /* ---------- chi scala: canale per gli spettatori ---------- */
 function specSend(m){for(const c of SPB.conns)if(c.open){try{c.send(m);}catch(e){}}}
-function specInfo(){return {t:'si',seed:SPB.lvSeed,fl:G.floor,n:MP.name(),sc:specInRun()?'tower':'cellar',st:G.state,lv:specInRun()?Object.assign({},G.lv):{}};}
+function specInfo(){return {t:'si',tf:FERRO?1:0,seed:SPB.lvSeed,fl:G.floor,n:MP.name(),sc:specInRun()?'tower':'cellar',st:G.state,lv:specInRun()?Object.assign({},G.lv):{}};}
 function specOpen(){if(SPB.peer||SPB.loading)return;SPB.loading=true;setTimeout(()=>{SPB.loading=false;},8000);
   mpLib(()=>{SPB.loading=false;if(SPB.peer||!specInRun())return;
     const p=new Peer(specId(nameKey(MP.name())));SPB.peer=p;SPB.openT=Date.now();p.on('open',()=>{SPB.openT=0;});
@@ -13328,7 +13332,7 @@ function specMsg(m){
   if(m.t==='full'){specExit('Troppi spettatori',`${SPEC.name} ha già ${SPEC_MAX} persone che lo guardano`);return;}
   if(m.t==='si'){SPEC.seed=m.seed;if(m.n)SPEC.name=m.n;$('sbName').textContent=SPEC.name;
     if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${SPEC.fl}`:'');return;}
-    if(m.lv)specSetLv(m.lv);
+    if(m.lv)specSetLv(m.lv);if(typeof t2Metti==='function')t2Metti(!!m.tf);
     if(m.fl!==SPEC.fl){const f=m.fl;if(!SPEC.built||!SPEC.ready){clearTimeout(SPEC.tm);specFloor(f);if(SPEC.ready)G.fadeTarget=0;}else fadeThen(()=>{if(SPEC.on){specFloor(f);G.fadeTarget=0;}});SPEC.fl=f;}
     return;}
   if(m.t==='s'){if(!SPEC.R)SPEC.R={pid:1,name:SPEC.name,x:0,y:0,z:0,tx:0,ty:0,tz:0,walkT:0,lastStep:0,atk:null,hero:null,hkey:'',ready:false,dead:false,sc:'',fl:0,st:''};
@@ -13863,7 +13867,7 @@ $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;
   if(sv.coop&&!MP.live())return;
   sfx('ui');$('climbAsk').hidden=true;G.state='menu';
   if(sv.coop){if(!coopCanResume(sv).ok){toast('Non si può riprendere','Servono gli stessi compagni, tutti con il salvataggio');G.state='cellar';return;}
-    MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:false,w:0,resume:sv.f,crew:sv.crew});}
+    MP.seed=(Math.random()*1e9)|0;MP.bcast({t:'start',seed:MP.seed,horde:false,w:0,resume:sv.f,crew:sv.crew,tf:TORRE});}
   fadeThen(()=>{MP.netStart=false;resumeRun(sv);G.fadeTarget=0;});};
 // i compagni: ognuno riparte con il suo salvataggio (se per qualche motivo non ce l'ha, entra comunque nel piano giusto)
 function coopResumeGuest(m){MP.netStart=false;const sv=getSave();
@@ -14237,7 +14241,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
    I livelli si leggono da G.lv (0 = non preso); i colpi delle carte hanno card:true.
    ========================================================= */
 UPG.push(
-  {id:'colosso', name:"Colosso",            icon:'heart', max:2, desc:()=>"+60 vita massima e ne recuperi 60, ma ti muovi il 5% più piano", apply(){S.maxHp+=60;P.hp=Math.min(S.maxHp,P.hp+60);S.speed*=0.95;}},
+  {id:'colosso', name:"Colosso",            icon:'heart', max:2, desc:()=>`+${60*FK()} vita massima e ne recuperi ${60*FK()}, ma ti muovi il 5% più piano`, apply(){S.maxHp+=60*FK();P.hp=Math.min(S.maxHp,P.hp+60*FK());S.speed*=0.95;}},
   {id:'collera', name:"Collera",            icon:'fire',  max:2, desc:()=>nxLv('collera')>1?"Sotto metà vita fai il 45% di danno in più":"Sotto metà vita fai il 25% di danno in più", apply(){}},
   {id:'apertura',name:"Colpo d'apertura",   icon:'sword', max:2, desc:()=>nxLv('apertura')>1?"Il primo colpo su un nemico illeso fa il doppio del danno":"Il primo colpo su un nemico illeso fa il 60% di danno in più", apply(){}},
   {id:'barriera',name:"Barriera",           icon:'shield',max:2, desc:()=>nxLv('barriera')>1?"La barriera torna ogni 8 secondi":"Ogni 12 secondi una barriera blocca del tutto il colpo successivo", apply(){}},
@@ -14294,7 +14298,7 @@ hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!cardOn()||P.dead||!(d>0))return _
 /* ---------- esperienza e uccisioni ---------- */
 const _gxNC=gainXP;
 gainXP=function(v){const ls=lvC('saggezza');if(ls&&cardOn()&&typeof v==='number')arguments[0]=v*(1+0.15*ls);return _gxNC.apply(this,arguments);};
-function onMyKillNC(){const la=lvC('anime');if(la&&!P.dead)heal(la>1?6:3,true);}
+function onMyKillNC(){const la=lvC('anime');if(la&&!P.dead)heal((la>1?6:3)*FK(),true);}
 const _keNC=killEnemy;
 killEnemy=function(e){const was=e.dead;const r=_keNC(e);
   if(!was&&e.dead&&!e.escaped&&!e.net&&e.pvp==null&&cardOn()&&(!MP.live()||(MP.host&&(e.lastBy==null||e.lastBy===MP.myPid))))onMyKillNC();
@@ -17894,9 +17898,10 @@ const _ubGt=updBoss;updBoss=function(e,dt,dir,dist){if(!gtOn(e)||e.spawnT>0||e.a
    LA TORRE DI FERRO: la seconda torre, ai tempi della rivoluzione industriale. Si apre battendo il piano 100 della prima.
    Non tocca la Torre dei Re: quando si entra si cambiano le tabelle (zone, nemici, guardiani, frasi) e quando si esce tornano com'erano.
    Gli abitanti si comportano come i loro antenati medievali ma hanno corpo, nome e suoni loro: eroi/c_automi · arredi: eroi/c_ferro.
-   Per ora c'è l'esempio completo della prima zona (piani 1-5): finché T2.pronta è false nel gioco pubblicato non si vede.
+   I piani sono quelli veri, da 101 a 200; scelta della torre, oggetti, salvataggi e difficoltà stanno nel file 90.
+   È completa la prima zona (piani 101-110): finché T2.pronta è false nel gioco pubblicato non si vede.
    ========================================================= */
-const T2={on:false,scelta:false,pronta:false,piani:5,anim:[],vap:[]};
+const T2={on:false,pronta:false,piani:110,anim:[],vap:[]};
 const T2_ZONE=[
   {name:'Filanda',             wall:'#80432f',mortar:'#24150f',floor:'#50545c',light:0xffb45a,accent:0x2f6a5c,sky:['#4a3a34','#d09a5a']},
   {name:'Fonderia',            wall:'#5c3a30',mortar:'#1a100c',floor:'#3e3a3a',light:0xff8a3a,accent:0x8a2a1a,sky:['#2a1a18','#c8602a']},
@@ -17909,22 +17914,23 @@ const T2_ZONE=[
   {name:'Grande Esposizione',  wall:'#7a6a70',mortar:'#241c20',floor:'#6a5048',light:0xfff0c8,accent:0x8a2a4a,sky:['#2a2038','#8a5a7a']},
   {name:'Ciminiera',           wall:'#3c3a40',mortar:'#0e0c10',floor:'#34343a',light:0xff7a3a,accent:0x5a2a1a,sky:['#0c0a10','#5a2a1e']},
 ].map(z=>Object.assign({stars:0,clouds:false,decor:'ferro',ferro:1},z));
-const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico'},T2_DA={slime:1,guard:1,bat:2,mage:3};
-const T2_BOSS=[[5,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]];
-const T2_FRASI={5:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.']};
+const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico'},T2_DA={slime:101,guard:101,bat:103,mage:105};
+// finché le altre zone non ci sono, i guardiani dopo il 110 sono dei segnaposto
+const T2_BOSS=[110,120,130,140,150,160,170,180,190,200].map(f=>[f,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]);
+const T2_FRASI={110:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.']};
 const T2_SANGUE={slime:[0x2a2430,0x12101a],guard:[0xffb45a,0x3c4048],mage:[0xffc46a,0x2f4a52],bat:[0xffb45a,0x8d949e],golem:[0xffb45a,0x5a2018]};
 /* ---------- scambio delle tabelle ---------- */
-const T1={z:ZONES.slice(),b:BOSS_LIST.slice(),n:Object.assign({},TYPE_NAMES),da:Object.fromEntries(Object.keys(TYPES).map(k=>[k,TYPES[k].from])),fr:BOSS_INTRO[5],s:Object.fromEntries(Object.keys(T2_SANGUE).map(k=>[k,BLOOD[k]])),me:{}};
+const T1={z:ZONES.slice(),b:BOSS_LIST.slice(),n:Object.assign({},TYPE_NAMES),da:Object.fromEntries(Object.keys(TYPES).map(k=>[k,TYPES[k].from])),s:Object.fromEntries(Object.keys(T2_SANGUE).map(k=>[k,BLOOD[k]])),me:{}};
 for(const k of ['guard','mage','bat','golem'])T1.me[k]=MAT_E[k];
 const t2Carica=()=>Promise.all([cvCarica('automi'),cvCarica('ferro'),cvCarica('melma')]);
 function t2Scorte(){for(const t in T2_NOMI){OPT.tpl.delete(t);for(const q of FPOOL.m.get(t)||[])disposeObj(q.root);FPOOL.m.delete(t);}PRONTI.boss=null;}
-function t2Metti(on){if(on===T2.on)return;T2.on=on;T2.anim=[];T2.vap=[];
+function t2Metti(on){if(on===T2.on)return;T2.on=FERRO=on;T2.anim=[];T2.vap=[];
   ZONES.splice(0,ZONES.length,...(on?T2_ZONE:T1.z));for(const k in zoneCache)delete zoneCache[k];G.zoneBuilt=-1;
-  BOSS_LIST.splice(0,BOSS_LIST.length,...(on?T2_BOSS:T1.b));BOSS_INTRO[5]=on?T2_FRASI[5]:T1.fr;
+  BOSS_LIST.splice(0,BOSS_LIST.length,...(on?T2_BOSS:T1.b));for(const k in T2_FRASI)if(on)BOSS_INTRO[k]=T2_FRASI[k];else delete BOSS_INTRO[k];
   for(const k in TYPE_NAMES)if(T2_NOMI[k])TYPE_NAMES[k]=on?T2_NOMI[k]:T1.n[k];if(on)Object.assign(TYPE_NAMES,T2_NOMI);else for(const k in T2_NOMI)if(!(k in T1.n))delete TYPE_NAMES[k];
   for(const k in TYPES)TYPES[k].from=on?(T2_DA[k]||999):T1.da[k];for(const k in T2_SANGUE)BLOOD[k]=on?T2_SANGUE[k]:T1.s[k];
   for(const k in T1.me)if(on)MAT_E[k]='plate';else if(T1.me[k]===undefined)delete MAT_E[k];else MAT_E[k]=T1.me[k];
-  if(on)BOSS_KITS[5]=T2_KIT5;else delete BOSS_KITS[5];t2Scorte();
+  for(let f=110;f<=200;f+=10)if(on)BOSS_KITS[f]=T2_KIT5;else delete BOSS_KITS[f];t2Scorte();
   for(const l of T2.lampade||[])l.visible=on;if(on&&!T2.lampade)T2.lampade=towerTorches.map(t=>{const g=arr(towerG,'ferro.lampione',{p:[t.flame.position.x,t.flame.position.y-.44,t.flame.position.z-.46],k:1.25});return g;});}
 /* ---------- muri, pavimenti e cielo ---------- */
 const _mbT2=makeBrick;makeBrick=function(z){if(!z.ferro)return _mbT2(z);const [c,g]=cv(256,256);g.fillStyle=z.mortar;g.fillRect(0,0,256,256);
@@ -17990,16 +17996,7 @@ const T2_KIT5=[
   {n:'Sfiato di vapore',p:'volleyWind',w:.5,r:1.1,f(e,d,sp,rg){sfx('zap');const n=rg?7:5,pari=Math.random()<.5?0:1;for(let i=0;i<n;i++){const x=bkX(P.x+(i-(n-1)/2)*3.1);bkWarn(x,1.7,.75+((i+pari)%2)*.6,()=>{if(!e.dead)t2Vapore(e,x,1.7,.8);},0xe4ecf0);}}},
   {n:'Nastro trasportatore',p:'chargeWind',w:.5,r:1.6,f(e,d){sfx('roar');e.pull={t:1.7,f:6.2};bkSeq(e,9,.19,i=>{const s=P.x>=e.x?1:-1,x=bkX(e.x+s*rand(5,13));bkP(e,'bone',x,CEIL-.5,-s*2,-9,.45,{g:16,w:.6,h:.6,life:1.6});if(i%3===0)sfx('arrow');});bkLater(1.75,()=>{if(e.dead)return;shake(.6);sfx('boom');fxRing(e.x,.1,0,0xffb45a,4.6,.5);bkAoe(()=>{if(!P.dead&&Math.abs(P.x-e.x)<3.6&&P.y<2.6)hurtPlayer(e.dmg*1.2,e.x,null);});});}},
 ];
-const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&e.def.floor===5&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){burst(e.x+s*.5,e.y+4.4,0xe4ecf0,24,3,8,-.2);spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};
-/* ---------- quanto è dura: comincia dove finisce la prima torre ---------- */
-const T2_F0=70,_seT2=spawnEnemy;spawnEnemy=function(t,o){const e=_seT2.apply(this,arguments);if(e&&T2.on&&!T2.facile&&!e.t2){e.t2=1;const f=G.floor,a=hpMul(f+T2_F0)/hpMul(f)*crowdK(f+T2_F0)/crowdK(f),b=dmgMul(f+T2_F0)/dmgMul(f)*(1+(crowdK(f+T2_F0)-1)*.5)/(1+(crowdK(f)-1)*.5);e.hp*=a;e.maxHp*=a;e.dmg*=b;}return e;};
-/* ---------- entrare e uscire ---------- */
-const _srT2=startRun;startRun=function(){const si=!!T2.scelta&&!G.hordeNext&&!G.pvp&&!MP.live();t2Metti(si);return _srT2.apply(this,arguments);};
-const _ecT2=enterCellar;enterCellar=function(){const r=_ecT2.apply(this,arguments);t2Metti(false);return r;};
-const _rrT2=resumeRun;resumeRun=function(){T2.scelta=false;return _rrT2.apply(this,arguments);};
-const _nfT2=nextFloor;nextFloor=function(){if(T2.on&&G.floor>=T2.piani){T2.scelta=false;toast('Torre di Ferro','L\'anteprima finisce qui: il resto è in costruzione');enterCellar();G.state='cellar';G.fadeTarget=0;return;}return _nfT2.apply(this,arguments);};
-// aperta a chi ha battuto il piano 100 (e solo quando la torre sarà pronta)
-const t2Aperta=()=>T2.pronta&&(STATS.wins>0||STATS.best>=TOP_FLOOR);
+const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){burst(e.x+s*.5,e.y+4.4,0xe4ecf0,24,3,8,-.2);spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};
 
 /* =========================================================
    LA CANTINA DEL CASTELLO: il seminterrato della prima torre, in pietra, con volte, botti e torce.
@@ -18083,11 +18080,81 @@ function cantinaStile(s){if(!EV.on)s='ferro';if(CANT.stile===s)return;CANT.stile
   for(const [l,n] of L){const q=l.userData.ferro||(l.userData.ferro=[l.position.x,l.position.y,l.position.z,l.color.getHex(),l.intensity,l.distance]),v=me?n:q;l.position.set(v[0],v[1],v[2]);l.color.setHex(v[3]);l.intensity=v[4];l.distance=v[5];const c=cellarLights.find(k=>k.light===l);if(c)c.base=v[4];}
   pedBeam.material.color.setHex(me?0xffd9a0:0x3fcfc0);Object.assign(ATM_CELLAR,CANT_ARIA[s].atm);if(G.scene==='cellar')cellarAmbience();}
 const _caCt=cellarAmbience;cellarAmbience=function(){const r=_caCt.apply(this,arguments),a=CANT_ARIA[CANT.stile];scene.background.setHex(a.bg);scene.fog.color.setHex(a.bg);hemi.color.setHex(a.hemi);return r;};
-// quale abito: per ora sempre la pietra. La Torre di Ferro dovrà solo rispondere 'ferro' qui
-CANT.scegli=()=>'pietra';
+// quale abito: la pietra per la Torre dei Re, la fucina per la Torre di Ferro
+CANT.scegli=()=>TORRE===2?'ferro':'pietra';
 const _ecCt=enterCellar;enterCellar=function(){cantinaStile(CANT.scegli());return _ecCt.apply(this,arguments);};
 cantinaStile(CANT.scegli());
 if(EV.on)cvCarica('cantina');
+/* =========================================================
+   LE DUE TORRI: quale si sale, e tutto ciò che cambia con lei
+   - Torre dei Re: piani 1-100. Torre di Ferro: piani 101-200, si apre battendo il piano 100 e ogni scalata riparte dal 101.
+   - Ogni torre ha il suo armadio (inv / inv2) e il suo salvataggio al letto (runsave / runsave2). Livelli, rubini ed eroi sono in comune.
+   - Nella seconda torre vita e danno dell'eroe hanno una scala più grande, perché ce l'hanno anche i nemici:
+     FE_HP e FE_DMG (file 10) per gli oggetti, FE.vita per l'eroe. La formula dei nemici è la stessa della prima torre, che continua oltre il 100.
+   - Classifica unica: conta il piano più alto, da 1 a 200.
+   - In co-op sceglie chi ospita. Chi non ha ancora aperto la torre può giocare da ospite: niente sblocchi, record o classifica.
+   ========================================================= */
+const FE={vita:3,bonus:48,ospite:false,kit:['elmo','corazza','guanti']};
+const t2Aperta=()=>T2.pronta&&((STATS.wins||0)>0||(STATS.best||0)>100);
+/* ---------- due armadi, due salvataggi ---------- */
+const TOR={inv:{1:INV_COPIA(),2:Object.assign({items:[],eq:{}},store.get('inv2',{}))}};
+function INV_COPIA(){return {items:INV.items,eq:INV.eq};}
+{const g=store.get,s=store.set;store.get=function(k,d){return g.call(store,k==='runsave'&&TORRE===2?'runsave2':k,d);};store.set=function(k,v){return s.call(store,TORRE===2&&(k==='runsave'||k==='inv')?k+'2':k,v);};}
+function torreMetti(n){n=n===2?2:1;if(n===TORRE)return false;TOR.inv[TORRE]=INV_COPIA();TORRE=n;TOP_FLOOR=n===2?200:100;const i=TOR.inv[n];INV.items=i.items;INV.eq=i.eq;for(const k in ARMA_BASE)delete ARMA_BASE[k];
+  if(n===2){t2Carica();if(!store.get('fe-kit',false)){store.set('fe-kit',true);feKit(G.cls);}}
+  wrSel=null;wrTry=null;fgSel=null;return true;}
+// cambio dal seminterrato: anche la stanza cambia abito
+function torreVai(n,zitto){if(!torreMetti(n))return;if(!zitto)store.set('torre',n);if(G.scene==='cellar'){cantinaStile(CANT.scegli());applyLoadout();try{cellarAmbience();atmApply();}catch(e){}renderClassChip();}torreScritte();}
+function torreScritte(){const p=document.querySelector('#cellarHud .place span');if(p)p.textContent=TORRE===2?'Fucina della Torre di Ferro':'Seminterrato del castello';}
+/* ---------- oggetti di ferro ---------- */
+// il piano conta sempre dentro la torre a cui appartiene l'oggetto (le casse usano il record, che può essere dell'altra)
+const fePiano=f=>TORRE===2?Math.max(101,f||101):G.horde?f:Math.min(100,f);
+const FE_GN={elmo:['Coppola da operaio','Caschetto di lamiera','Elmo a vapore','Elmo da palombaro','Elmo del Mastro','Elmo della Grande Macchina','Corona della Ciminiera'],corazza:['Grembiule da operaio','Panciotto rivettato','Corazza a vapore','Scafandro blindato','Armatura del Mastro','Corazza della Grande Macchina','Manto della Ciminiera'],guanti:['Guanti da lavoro','Guantoni di cuoio','Guanti a pistone','Manopole isolate','Mani del Mastro','Pugni della Grande Macchina','Mani della Ciminiera']};
+const _mgFe=makeGear;makeGear=function(slot,r,f,mod){if(TORRE!==2)return _mgFe(slot,r,fePiano(f),mod);const g=_mgFe(slot,r,fePiano(f),0);g.fe=1;delete g.set;delete g.mod;g.name=FE_GN[slot][r];if(g.hp)g.hp=Math.round(g.hp*feHp(r));feVesti(g,mod);return g;};
+let feVesti=g=>g;   // il modello del pezzo (file degli oggetti di ferro)
+const _mwFe=makeWeapon;makeWeapon=function(type,r,f,v){const w=_mwFe(type,r,fePiano(f),v);if(TORRE===2&&w){w.fe=1;w.dmg=Math.round(w.dmg*FE_DMG*FE_MUL[r]/RARITY[r].mul);}return w;};
+// la prima volta: un completo da operaio, già indosso
+function feKit(c){const e=INV.eq[c.id]||(INV.eq[c.id]={});for(const k of FE.kit){const i=invAdd(makeGear(k,0,101));if(!e[k])e[k]=i.id;}const w=invAdd(makeWeapon(c.weapon,1,101,0));if(!e.weapon)e.weapon=w.id;store.set('inv',INV);}
+/* ---------- quanto vale l'eroe nella seconda torre ---------- */
+// Gli eroi nati qui partono già pronti per il piano 101: al livello 1 hanno un vantaggio che si riassorbe salendo di livello (all'80 valgono come gli altri)
+const feBonus=(cls,pr)=>cls&&cls.ferro?FE.bonus*(1-clamp(((pr&&pr.lv)||1)-1,0,79)/79):0;
+const _csFe=classStats;classStats=function(cls,pr){const s=_csFe.apply(this,arguments);if(TORRE!==2)return s;const b=feBonus(cls,pr);s.maxHp=Math.round((s.maxHp+10*b*.5)*FE.vita);s.lvDmg+=.04*b*.75;return s;};
+/* ---------- entrare, salire, uscire ---------- */
+const _sfFe=startFloor;startFloor=function(f){if(FERRO&&!G.tutorial&&f<=100)f+=100;if(!FE.ospite)return _sfFe.call(this,f);const b=UNL.best;UNL.best=1e9;try{return _sfFe.call(this,f);}finally{UNL.best=b;}};
+const _srFe=startRun;startRun=function(){if(!MP.live()||MP.host)FE.ospite=TORRE===2&&!t2Aperta()&&!FE.prova;t2Metti(TORRE===2&&!G.hordeNext&&!G.pvp);return _srFe.apply(this,arguments);};
+const _rrFe=resumeRun;resumeRun=function(sv){const n=sv&&sv.f>100?2:1;if(n!==TORRE)torreVai(n);t2Metti(n===2);return _rrFe.apply(this,arguments);};
+const _ecFe=enterCellar;enterCellar=function(){const r=_ecFe.apply(this,arguments);t2Metti(false);FE.ospite=false;if(FE.torna!=null){const n=FE.torna;FE.torna=null;torreVai(n,true);}torreScritte();return r;};
+const _nfFe=nextFloor;nextFloor=function(){if(FERRO&&G.floor>=T2.piani&&T2.piani<200){if(!FE.ospite){endRun();submitRun();}enterCellar();G.fadeTarget=0;toast('Torre di Ferro','Per ora si sale fino al piano '+T2.piani+': il resto è in costruzione');return;}return _nfFe.apply(this,arguments);};
+// un ospite non segna record, classifica o sblocchi
+const _erFe=endRun;endRun=function(){if(!FE.ospite)return _erFe.apply(this,arguments);const b=STATS.best,k=G.cls.id,c=STATS.byClass[k];STATS.best=1e9;STATS.byClass[k]=1e9;try{return _erFe.apply(this,arguments);}finally{STATS.best=b;if(c==null)delete STATS.byClass[k];else STATS.byClass[k]=c;saveStats();}};
+const _suFe=submitRun;submitRun=function(){if(FE.ospite)return;return _suFe.apply(this,arguments);};
+const _scFe=spawnCage;spawnCage=function(){if(FE.ospite)return;return _scFe.apply(this,arguments);};
+const _ubFe=addFragment;addFragment=function(){if(FE.ospite)return;return _ubFe.apply(this,arguments);};
+// Orda e duelli si giocano sempre con l'equipaggiamento della prima torre
+const _pbFe=pvpBegin;pvpBegin=function(){if(TORRE===2){FE.torna=2;torreVai(1,true);}return _pbFe.apply(this,arguments);};
+/* ---------- co-op: la torre la sceglie chi ospita ---------- */
+const _mmFe=mpMsg;mpMsg=function(m,from){if(m&&m.t==='start'&&!MP.host){const n=m.tf===2||m.resume>100?2:1;if(n!==TORRE){if(FE.torna==null)FE.torna=TORRE;torreVai(n,true);}FE.ospite=n===2&&!t2Aperta();if(FE.ospite)toast('Ospite nella Torre di Ferro','Giochi con il gruppo, ma senza sblocchi, record e classifica');
+    if(n===2){const a=arguments,q=this;t2Carica().finally(()=>_mmFe.apply(q,a));return;}}
+  return _mmFe.apply(this,arguments);};
+/* ---------- la finestra della scala: scegli la torre ---------- */
+const torBox=document.createElement('div');torBox.id='torri';torBox.setAttribute('role','group');torBox.setAttribute('aria-label','Scegli la torre');$('caText').before(torBox);
+const TOR_DIS=[`<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#1a1430"/><rect x="56" y="8" width="10" height="10" fill="#f4e6b8"/><path d="M0 64V50h14v-6h10v8h32v-6h12v6h12v12z" fill="#0f0c1c"/><path d="M28 62V24h24v38z" fill="#5c5878"/><path d="M26 24v-6h6v4h5v-4h6v4h5v-4h6v6z" fill="#726d92"/><path d="M34 62V50h12v12z" fill="#1a1020"/><path d="M33 30h5v7h-5zM43 38h5v7h-5z" fill="#ffc56b"/><path d="M39 18V4h2v14zM41 5h11v6H41z" fill="#c84a32"/></svg>`,
+  `<svg viewBox="0 0 80 64" shape-rendering="crispEdges" aria-hidden="true"><rect width="80" height="64" fill="#2a1a18"/><path d="M0 0h80v26H0z" fill="#4a2a20"/><path d="M48 2h20v6H48zM56 8h20v6H56zM8 6h18v6H8z" fill="#6a4a40"/><path d="M0 64V48l10-8v8l10-8v24zM60 64V48l10-8v8l10-8v24z" fill="#150e10"/><path d="M27 62V26h26v36z" fill="#80432f"/><path d="M27 34h26v3H27zM27 48h26v3H27z" fill="#3c4048"/><path d="M30 26V10h7v16zM42 26V14h7v12z" fill="#4a4e58"/><path d="M29 8h9v3h-9zM41 12h9v3h-9z" fill="#d9a13a"/><path d="M33 39h5v6h-5zM43 39h5v6h-5z" fill="#ffb45a"/><path d="M35 62v-8h10v8z" fill="#1a0e0c"/></svg>`];
+function torriDisegna(){const q=T2.pronta&&(!MP.live()||MP.host);torBox.hidden=!q;if(!q)return;const ap=t2Aperta();
+  torBox.innerHTML=[[1,'Torre dei Re','Piani 1-100',true],[2,'Torre di Ferro',ap?'Piani 101-200':'Batti il piano 100 per aprirla',ap]].map(([n,t,s,ok],i)=>`<button type="button" class="tor${ok?'':' no'}" data-torre="${n}" aria-pressed="${TORRE===n}" ${ok?'':'aria-disabled="true"'}>${TOR_DIS[i]}<b>${t}</b><small>${s}</small></button>`).join('');}
+const _ocFe=openClimbAsk;openClimbAsk=function(){const r=_ocFe.apply(this,arguments);if(G.state!=='climbask')return r;torriDisegna();if(TORRE===2){$('caHorde').hidden=true;$('caText').innerHTML=$('caText').innerHTML.replace('ricominci dal piano 1.','ricominci dal piano 101.');}return r;};
+torBox.addEventListener('click',e=>{const b=e.target.closest('[data-torre]');if(!b)return;const n=+b.dataset.torre;if(b.classList.contains('no')){sfx('block');b.classList.remove('scuoti');void b.offsetWidth;b.classList.add('scuoti');return;}if(n===TORRE)return;sfx('gate');
+  fadeThen(()=>{torreVai(n);G.state='cellar';openClimbAsk();G.fadeTarget=0;const k=torBox.querySelector(`[data-torre="${n}"]`);if(k&&(PAD.on||!isTouch))k.focus();});});
+{const st=document.createElement('style');st.textContent=`#torri{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}#torri[hidden]{display:none}
+.tor{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 12px;padding:8px 10px;text-align:left;background:rgba(0,0,0,.32);border:2px solid #4a4658;color:inherit;cursor:pointer}.tor svg{grid-row:1/3;width:76px;display:block}.tor b{align-self:end;font-family:var(--f-display,monospace);font-weight:400;font-size:17px;line-height:1.1}.tor small{align-self:start;opacity:.8;font-size:12.5px;line-height:1.25}
+.tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.6}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torri{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
+// chi vince la prima torre scopre che non è finita
+const _swFe=showWin;showWin=function(){const prima=!t2Aperta(),r=_swFe.apply(this,arguments);if(G.state==='win'&&TORRE===2)$('winText').textContent=`${G.cls.name} ha sconfitto ${bossFor(200).name} in cima alla Torre di Ferro. Cento piani di fumo e vapore, ${G.kills} nemici, e adesso le sirene tacciono.`;
+  else if(G.state==='win'&&T2.pronta&&prima)$('winText').textContent+=' Ma oltre le mura si alza del fumo: si è aperta la Torre di Ferro. La scegli dalla scala del seminterrato.';return r;};
+// si riapre con la torre usata l'ultima volta
+if(store.get('torre',1)===2&&t2Aperta()){torreMetti(2);cantinaStile(CANT.scegli());try{applyLoadout();}catch(e){console.warn('torre',e);}}
+torreScritte();
 requestAnimationFrame(frame);
 })();
 </script>

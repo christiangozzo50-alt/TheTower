@@ -7,7 +7,7 @@
    I livelli si leggono da G.lv (0 = non preso); i colpi delle carte hanno card:true.
    ========================================================= */
 UPG.push(
-  {id:'colosso', name:"Colosso",            icon:'heart', max:2, desc:()=>"+60 vita massima e ne recuperi 60, ma ti muovi il 5% più piano", apply(){S.maxHp+=60;P.hp=Math.min(S.maxHp,P.hp+60);S.speed*=0.95;}},
+  {id:'colosso', name:"Colosso",            icon:'heart', max:2, desc:()=>`+${60*FK()} vita massima e ne recuperi ${60*FK()}, ma ti muovi il 5% più piano`, apply(){S.maxHp+=60*FK();P.hp=Math.min(S.maxHp,P.hp+60*FK());S.speed*=0.95;}},
   {id:'collera', name:"Collera",            icon:'fire',  max:2, desc:()=>nxLv('collera')>1?"Sotto metà vita fai il 45% di danno in più":"Sotto metà vita fai il 25% di danno in più", apply(){}},
   {id:'apertura',name:"Colpo d'apertura",   icon:'sword', max:2, desc:()=>nxLv('apertura')>1?"Il primo colpo su un nemico illeso fa il doppio del danno":"Il primo colpo su un nemico illeso fa il 60% di danno in più", apply(){}},
   {id:'barriera',name:"Barriera",           icon:'shield',max:2, desc:()=>nxLv('barriera')>1?"La barriera torna ogni 8 secondi":"Ogni 12 secondi una barriera blocca del tutto il colpo successivo", apply(){}},
@@ -64,7 +64,7 @@ hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!cardOn()||P.dead||!(d>0))return _
 /* ---------- esperienza e uccisioni ---------- */
 const _gxNC=gainXP;
 gainXP=function(v){const ls=lvC('saggezza');if(ls&&cardOn()&&typeof v==='number')arguments[0]=v*(1+0.15*ls);return _gxNC.apply(this,arguments);};
-function onMyKillNC(){const la=lvC('anime');if(la&&!P.dead)heal(la>1?6:3,true);}
+function onMyKillNC(){const la=lvC('anime');if(la&&!P.dead)heal((la>1?6:3)*FK(),true);}
 const _keNC=killEnemy;
 killEnemy=function(e){const was=e.dead;const r=_keNC(e);
   if(!was&&e.dead&&!e.escaped&&!e.net&&e.pvp==null&&cardOn()&&(!MP.live()||(MP.host&&(e.lastBy==null||e.lastBy===MP.myPid))))onMyKillNC();

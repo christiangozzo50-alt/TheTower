@@ -46,7 +46,7 @@ function specMates(){if(!MP.live())return [];const l=[],now=Date.now();
   for(const R of MP.players.values())if(R&&R.raw&&now-(R.rawT||0)<3000&&R.raw.sc==='tower')l.push([R.pid,R.name||'',R.raw]);return l;}
 /* ---------- chi scala: canale per gli spettatori ---------- */
 function specSend(m){for(const c of SPB.conns)if(c.open){try{c.send(m);}catch(e){}}}
-function specInfo(){return {t:'si',seed:SPB.lvSeed,fl:G.floor,n:MP.name(),sc:specInRun()?'tower':'cellar',st:G.state,lv:specInRun()?Object.assign({},G.lv):{}};}
+function specInfo(){return {t:'si',tf:FERRO?1:0,seed:SPB.lvSeed,fl:G.floor,n:MP.name(),sc:specInRun()?'tower':'cellar',st:G.state,lv:specInRun()?Object.assign({},G.lv):{}};}
 function specOpen(){if(SPB.peer||SPB.loading)return;SPB.loading=true;setTimeout(()=>{SPB.loading=false;},8000);
   mpLib(()=>{SPB.loading=false;if(SPB.peer||!specInRun())return;
     const p=new Peer(specId(nameKey(MP.name())));SPB.peer=p;SPB.openT=Date.now();p.on('open',()=>{SPB.openT=0;});
@@ -262,7 +262,7 @@ function specMsg(m){
   if(m.t==='full'){specExit('Troppi spettatori',`${SPEC.name} ha già ${SPEC_MAX} persone che lo guardano`);return;}
   if(m.t==='si'){SPEC.seed=m.seed;if(m.n)SPEC.name=m.n;$('sbName').textContent=SPEC.name;
     if(m.sc!=='tower'){specExit(`${SPEC.name} ha finito la scalata`,SPEC.fl?`Si è fermato al piano ${SPEC.fl}`:'');return;}
-    if(m.lv)specSetLv(m.lv);
+    if(m.lv)specSetLv(m.lv);if(typeof t2Metti==='function')t2Metti(!!m.tf);
     if(m.fl!==SPEC.fl){const f=m.fl;if(!SPEC.built||!SPEC.ready){clearTimeout(SPEC.tm);specFloor(f);if(SPEC.ready)G.fadeTarget=0;}else fadeThen(()=>{if(SPEC.on){specFloor(f);G.fadeTarget=0;}});SPEC.fl=f;}
     return;}
   if(m.t==='s'){if(!SPEC.R)SPEC.R={pid:1,name:SPEC.name,x:0,y:0,z:0,tx:0,ty:0,tz:0,walkT:0,lastStep:0,atk:null,hero:null,hkey:'',ready:false,dead:false,sc:'',fl:0,st:''};

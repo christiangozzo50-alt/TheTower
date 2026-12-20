@@ -81,8 +81,8 @@ function cantinaStile(s){if(!EV.on)s='ferro';if(CANT.stile===s)return;CANT.stile
   for(const [l,n] of L){const q=l.userData.ferro||(l.userData.ferro=[l.position.x,l.position.y,l.position.z,l.color.getHex(),l.intensity,l.distance]),v=me?n:q;l.position.set(v[0],v[1],v[2]);l.color.setHex(v[3]);l.intensity=v[4];l.distance=v[5];const c=cellarLights.find(k=>k.light===l);if(c)c.base=v[4];}
   pedBeam.material.color.setHex(me?0xffd9a0:0x3fcfc0);Object.assign(ATM_CELLAR,CANT_ARIA[s].atm);if(G.scene==='cellar')cellarAmbience();}
 const _caCt=cellarAmbience;cellarAmbience=function(){const r=_caCt.apply(this,arguments),a=CANT_ARIA[CANT.stile];scene.background.setHex(a.bg);scene.fog.color.setHex(a.bg);hemi.color.setHex(a.hemi);return r;};
-// quale abito: per ora sempre la pietra. La Torre di Ferro dovrà solo rispondere 'ferro' qui
-CANT.scegli=()=>'pietra';
+// quale abito: la pietra per la Torre dei Re, la fucina per la Torre di Ferro
+CANT.scegli=()=>TORRE===2?'ferro':'pietra';
 const _ecCt=enterCellar;enterCellar=function(){cantinaStile(CANT.scegli());return _ecCt.apply(this,arguments);};
 cantinaStile(CANT.scegli());
 if(EV.on)cvCarica('cantina');

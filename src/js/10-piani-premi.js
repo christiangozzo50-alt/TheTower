@@ -149,14 +149,16 @@ $('lootTake').onclick=()=>closeLoot(true);
 $('lootLeave').onclick=()=>closeLoot(false);
 /* ---------- Inventario: quello che trovi resta tuo, lo indossi dall'armadio ---------- */
 const UP_MAX=10,UP_K=.05;   // potenziamento degli oggetti: fino a +10, ogni livello +5% (file 31)
+// pezzi della Torre di Ferro (fe:1): vita moltiplicata, con le rarità più vicine fra loro
+const FE_MUL=[1,1.12,1.26,1.42,1.6,1.8,2.05],FE_HP=13,FE_DMG=8,feHp=r=>FE_HP*FE_MUL[r]/RARITY[r].mul;
 const INV=Object.assign({items:[],eq:{}},store.get('inv',{}));
 const saveInv=()=>store.set('inv',INV);
 // le armi già trovate col potere Vampiro che non sono mitiche ricevono un altro potere (ora cura solo la Mitica)
 function fixVamp(w){if(w&&!w.slot&&w.effect==='vampiro'&&w.rarity!==5){w.effect=pick(['fuoco','gelo','fulmine']);return true;}return false;}
 if(INV.items.map(i=>fixVamp(i.w)).some(Boolean))saveInv();
 // equipaggiamento con statistiche impossibili (es. +40.000 vita su un leggendario, da salvataggi vecchi): si riportano ai valori giusti per la sua rarità
-function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,up=1+UP_K*clamp(g.up|0,0,UP_MAX),max=GEAR[g.slot].make(mul,1+0.04*99),
-    ok=GEAR[g.slot].make(mul,1+0.04*(clamp(UNL.best||1,1,100)-1));let ch=false;
+function fixGearStats(g){if(!g||!g.slot||!GEAR[g.slot]||!RARITY[g.rarity])return false;const mul=RARITY[g.rarity].mul,up=1+UP_K*clamp(g.up|0,0,UP_MAX),fe=g.fe?feHp(g.rarity):1,max=GEAR[g.slot].make(mul,(1+0.04*(g.fe?199:99))*fe),
+    ok=GEAR[g.slot].make(mul,(1+0.04*(g.fe?100:clamp(UNL.best||1,1,100)-1))*fe);let ch=false;
   for(const k of ['hp','armor','atkSpd','crit']){if(!(k in max)){if(k in g){delete g[k];ch=true;}continue;}
     if(typeof g[k]!=='number'||!isFinite(g[k])||g[k]<0||g[k]>max[k]*1.1*up){g[k]=ok[k];delete g.up;delete g.b0;ch=true;}}
   return ch;}

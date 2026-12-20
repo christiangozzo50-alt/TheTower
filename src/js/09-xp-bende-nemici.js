@@ -120,7 +120,7 @@ function hitEnemy(e,base,dir,o){
   popNum(e.x,e.y+e.h+0.3,String(d),crit?'crit':'');
   burst(e.x-dir*0.1,e.y+e.h*0.55,crit?0xffb347:0xffffff,crit?8:4,6,2);
   bleed(e,dir,crit);
-  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx(o&&o.melee?((WSND[G.weapon.type]||{}).hit||'hit'):'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3:0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
+  if(o.melee){G.hitstop=Math.max(G.hitstop,crit?0.07:0.04);sfx(o&&o.melee?((WSND[G.weapon.type]||{}).hit||'hit'):'hit');if(crit)sfx('crit');let ls=S.lifesteal+(P.rageT>0?3*FK():0);if(S.lsUp>0&&G.time>=(P.lsNext||0)){ls+=S.lsUp;P.lsNext=G.time+0.5;}if(ls>0)heal(ls,true);}
   if(crit)shake(0.18);
   if(o.effect)applyEffect(e,o.effect,base,dir,o);
   if(e.hp<=0){e.critKill=crit;killEnemy(e);}
