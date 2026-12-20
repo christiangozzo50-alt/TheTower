@@ -258,7 +258,9 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Cambia colpo</b>: ripetere sempre la stessa mossa rende meno, alternarle rende di più.</li>
 <li><b>Premi di ogni eroe</b>: casse e skin Bronzo, Argento, Oro e Ossidiana, dal livello 10 all'80. Li ritiri al piedistallo.</li>
 <li><b>Punti ed esperienza</b>: 2 punti per livello dal 41, al massimo 20 per statistica, ed esperienza doppia dal livello 50.</li>
-<li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago ogni tanto atterra a riprendere fiato.</li>
+<li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago e i guardiani volanti ogni tanto atterrano: lì li raggiungi anche da vicino.</li>
+<li><b>Meteore pericolose</b>: fanno molto più male, a te e ai nemici. Attirali sotto!</li>
+<li><b>Mercante e potenziamenti</b>: vedi subito se un affare è meglio di quello che indossi, e punti e premi stanno in una schermata sola.</li>
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
