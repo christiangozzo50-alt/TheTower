@@ -179,7 +179,7 @@ function frame(now){
   let rdt=Math.min(0.033,(now-last)/1000);last=now;{const L_=window.__LAB;if(L_&&L_.on){rdt=L_.step?1/60:L_.pause?0:rdt*L_.ts;L_.step=false;}}PAD.rep-=rdt;try{pollPad();}catch(e){}PAD.latch={};xrayTick(rdt);if(G.deathSlow>0)G.deathSlow-=rdt;
   G.killcamCd=(G.killcamCd||0)-rdt;if(G.killcam){G.killcam.t-=rdt;if(G.killcam.t<=0||G.state!=='play')finishKillcam();}
   if(G.abilSlow>0)G.abilSlow-=rdt;if(G.finT>0){G.finT-=rdt;if(G.state!=='play')G.finT=0;}
-  const dt=G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
+  const dt=(SPEC.on&&G.specTs!=null)?rdt*G.specTs:G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
   if(G.state==='play'||G.state==='cellar'){if(G.hitstop>0)G.hitstop-=dt;else update(dt);}
   else if(G.state==='climb'){updClimb(dt);updOrbs(dt);}
   else if(G.state==='enter')updEnter(dt);

@@ -128,7 +128,9 @@ const _msFormaN=msForma;msForma=function(u,nome){const g=_msFormaN(u,nome);if(/^
 const mkF=(n,pal,o)=>msMesh(n,msFuoco(pal,o));
 const mkS=(n,k,o)=>msMesh(n,msSolido(k,o));
 // segue l'eroe (da chi guarda resta dove è partito)
-const msSegui=(x,y)=>()=>((typeof SPEC!=='undefined'&&SPEC.on)||P.dead)?[x,y]:[P.x,P.y];
+// chi guarda: l'effetto segue l'amico che gioca
+const msSegui=(x,y)=>()=>{if(typeof SPEC!=='undefined'&&SPEC.on){const R=SPEC.R;return R&&!R.dead&&R.hero&&R.hero.root.visible?[R.x,R.y]:[x,y];}return P.dead?[x,y]:[P.x,P.y];};
+const msFaccia=f=>(typeof SPEC!=='undefined'&&SPEC.on)?((SPEC.R&&SPEC.R.face)||f||1):(P.face||f||1);
 const msSpec=()=>typeof SPEC!=='undefined'&&SPEC.on;
 function msOnda(x,y,r,pal,dur,vert,f){const w=mkF('onda',pal,{rip:[1,4],vel:[-1.2,.1],int:1.2});if(!w)return;w.position.set(x,y,0);if(vert){w.rotation.z=Math.PI/2;w.rotation.y=0;if(f<0)w.rotation.z=-Math.PI/2;}
   msVivi(w,dur||.6,(w,k)=>{const s=.4+r*easeOutQuart(k);w.scale.set(s,1,vert?s:s*.75);msU(w,'uA',(1-k)*(1-k));});}
@@ -161,7 +163,7 @@ const MSF={
   cupola:(x,y,dur,f,pal)=>{const g=msGruppo(x,y+1.05,0),c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.9,cal:1.1}),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-.8],cal:1.2});if(!c||!s)return false;
     g.add(c);g.add(s);const seg=msSegui(x,y);
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur,a=easeOutBack(Math.min(1,t/.18));g.position.set(px,py+1.05,0);c.scale.setScalar(1.5*a*(1+.03*Math.sin(t*14)));c.rotation.y+=dt*.8;
-      const ff=P.face||f||1;s.position.set(ff*.95,0,.1);s.rotation.y=-ff*Math.PI/2+ff*.35;s.scale.setScalar(1.1*a);
+      const ff=msFaccia(f);s.position.set(ff*.95,0,.1);s.rotation.y=-ff*Math.PI/2+ff*.35;s.scale.setScalar(1.1*a);
       const fine=t>dur-.2?(t-(dur-.2))/.2:0;msU(c,'uA',.75*(1-fine));msU(s,'uDis',fine*1.2);if(fine>0)c.scale.multiplyScalar(1+fine*.4);});return true;},
   ariete:(x,y,f,dur,pal)=>{const g=msGruppo(x,y+1,0.1),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-1],cal:1.3,int:1.1}),v=mkF('fendente',pal,{rip:[2,1],vel:[-3,0]});if(!s)return false;g.add(s);if(v){g.add(v);v.rotation.z=f>0?0:Math.PI;}
     const seg=msSegui(x,y);s.rotation.y=-f*Math.PI/2+f*.25;let fatto=false;
@@ -175,7 +177,7 @@ const MSF={
       msU(s,'uDis',t>.85?(t-.85)/.4*1.2:0);});return true;},
   // --- berserker ---
   furia:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),c=mkF('corona',pal,{rip:[1.3,2.5],vel:[-3,.2],cal:.9});if(!c)return false;g.add(c);let tf=0;
-    if(msSpec())dur=Math.min(dur,1.2);msOnda(x,y+1.1,3,pal,.5,true,1);
+    msOnda(x,y+1.1,3,pal,.5,true,1);
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25));c.scale.set(.75*e,(.55+.12*Math.sin(t*19))*e,.6*e);c.rotation.y+=dt*2;
       msU(c,'uDis',t>dur-.3?(t-(dur-.3))/.3*1.2:.15);tf-=dt;if(tf<=0){tf=.11;msFiamma(px+rand(-.45,.45),py+rand(.1,1.3),rand(.25,.4),.45,pal);}});return true;},
   turbine:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),v=mkF('vortice',pal,{rip:[2,1.5],vel:[-2.5,1.2],cal:.95});if(!v)return false;g.add(v);const L=[];
@@ -214,7 +216,7 @@ const MSF={
     for(let i=0;i<5;i++)msFoglia(x+rand(-.4,.4),y+rand(.2,1.4),pal,.8);return true;},
   linfa:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),sg=mkF('sig_natura',pal,{rip:[1,3],vel:[.25,-.6]});if(!sg)return false;g.add(sg);sg.position.y=.04;const F=[];
     for(let i=0;i<8;i++){const l=mkF('foglia',pal,{rip:[1,1],vel:[-1,0],cal:1.2});if(l){g.add(l);F.push(l);}}
-    if(msSpec())dur=Math.min(dur,1.5);
+    
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25)),fine=t>dur-.35?(t-(dur-.35))/.35:0;sg.scale.set(1.7*e,1,1.3*e);sg.rotation.y+=dt;msU(sg,'uA',.8*(1-fine));
       F.forEach((l,i)=>{const a=t*2.6+i/F.length*TAU,h=((t*.55+i/F.length)%1);l.position.set(Math.cos(a)*.95,.2+h*2.2,Math.sin(a)*.6);l.rotation.set(0,-a,Math.sin(t*5+i)*.6);l.scale.setScalar(1.3*e);msU(l,'uDis',fine*1.2+(h>.85?(h-.85)*6:0));});});return true;},
   orso:(x,y,f,b,pal)=>{const o=mkF('orso',pal,{rip:[2,2],vel:[-1.2,.6],cal:1.1});if(!o)return false;o.position.set(x-f*.4,y,-.5);
@@ -237,14 +239,14 @@ const MSF={
       m.position.set(px,py,.3);m.rotation.z=Math.atan2(dy,dx);msU(m,'uDis',k>.8?(k-.8)/.2*1.2:0);if(k>=1)burst(a,b,pal[1],8,3,1,0.2);});return true;},
   miasma:(x,y,dur,b,pal)=>{const N=[];for(let i=0;i<3;i++){const n=mkF('nube',pal,{rip:[1.2,1.2],vel:[.25,-.5],cal:.75,int:.75});if(!n)return false;n.position.set(x+(i-1)*1.4,y+.3,-.3+i*.2);N.push(n);
       msVivi(n,dur,(n,k,dt)=>{const t=k*dur,e=Math.min(1,t/.4);n.scale.set(1.5*e,.9*e,1.1*e);n.rotation.y+=dt*.3*(i-1);msU(n,'uDis',t>dur-.5?(t-(dur-.5))/.5*1.2:.1);});}
-    if(!msSpec()){let tt=0;const o=new THREE.Object3D();fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt<=0&&k<.85){tt=.55;msTeschio(x+rand(-2.4,2.4),y+.3,pal);}});}return true;},
+    {let tt=0;const o=new THREE.Object3D();fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt<=0&&k<.85){tt=.55;msTeschio(x+rand(-2.4,2.4),y+.3,pal);}});}return true;},
   // --- paladino ---
   aurora:(x,y,a,b,pal)=>{const r=mkF('raggi',pal,{rip:[1,2],vel:[-2.5,0],cal:1.2});if(!r)return false;r.position.set(x,y+1.2,-.3);
     msVivi(r,.9,(r,k,dt)=>{r.scale.setScalar(.5+3.2*easeOutQuart(k));r.rotation.y+=dt*.8;msU(r,'uDis',Math.max(0,(k-.35)/.65)*1.2);});
     msOnda(x,y+.05,5,pal,.6);msCorona(x,y,1.4,pal,.7,1.6);msAureola(x,y+2.5,.9,pal);return true;},
   egida:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),A=[];for(const s of [1,-1]){const w=mkF('fenice_ala',pal,{rip:[1.3,1.2],vel:[-1.6,.2],cal:1.1,int:.95});if(!w)return false;w.position.set(0,1.55,-.35);w.scale.set(-s*.8,.8,.8);g.add(w);A.push(w);}
     const h=mkF('aureola',pal,{rip:[1,2],vel:[-1,0],cal:1.2});if(h){h.position.set(0,2.55,0);g.add(h);}const c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.55});if(c){c.position.y=1.05;g.add(c);}
-    if(msSpec())dur=Math.min(dur,1.5);
+    
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.3)),fine=t>dur-.35?(t-(dur-.35))/.35:0;
       A.forEach((w,i)=>{w.rotation.z=(i?-1:1)*(.15+Math.sin(t*5)*.18);w.scale.set((i?1:-1)*.8*e,.8*e,.8*e);msU(w,'uDis',fine*1.2);});
       if(h){h.scale.setScalar(e);h.rotation.y+=dt*1.5;msU(h,'uDis',fine*1.2);}if(c){c.scale.setScalar(1.45*e);msU(c,'uA',.5*(1-fine));}});return true;},
@@ -259,7 +261,7 @@ const MSF={
     msVivi(m,.5,(m,k)=>{m.position.x=x+f*(1.1+1.6*easeOutQuart(k));m.scale.set(1.5*f*(1+k*.4),1.5*(1+k*.4),1.5);msU(m,'uDis',k>.35?(k-.35)/.65*1.2:0);});
     msOnda(x+f*1.6,y+1.1,2.6,pal,.45,true,f);return true;},
   pugni:(x,y,f,dur,pal)=>{if(!MS.geo.get('pugno'))return false;const seg=msSegui(x,y);let tt=0;const o=new THREE.Object3D();
-    fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt>0)return;tt=.045;const [px,py]=seg(),ff=msSpec()?f:(P.face||f),m=mkF('pugno',pal,{rip:[2,1],vel:[-3,0],cal:1.25,int:1.1});if(!m)return;
+    fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt>0)return;tt=.045;const [px,py]=seg(),ff=msFaccia(f),m=mkF('pugno',pal,{rip:[2,1],vel:[-3,0],cal:1.25,int:1.1});if(!m)return;
       const yy=py+rand(.6,1.7),zz=rand(-.3,.4),x0=px+ff*.5;m.position.set(x0,yy,zz);m.scale.set(.75*ff,.75,.75);
       msVivi(m,.2,(m,k)=>{m.position.x=x0+ff*(.4+1.3*easeOutQuart(k));msU(m,'uDis',k>.4?(k-.4)/.6*1.2:0);});});return true;},
   // --- ninja ---

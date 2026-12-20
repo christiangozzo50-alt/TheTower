@@ -8418,7 +8418,7 @@ function frame(now){
   let rdt=Math.min(0.033,(now-last)/1000);last=now;{const L_=window.__LAB;if(L_&&L_.on){rdt=L_.step?1/60:L_.pause?0:rdt*L_.ts;L_.step=false;}}PAD.rep-=rdt;try{pollPad();}catch(e){}PAD.latch={};xrayTick(rdt);if(G.deathSlow>0)G.deathSlow-=rdt;
   G.killcamCd=(G.killcamCd||0)-rdt;if(G.killcam){G.killcam.t-=rdt;if(G.killcam.t<=0||G.state!=='play')finishKillcam();}
   if(G.abilSlow>0)G.abilSlow-=rdt;if(G.finT>0){G.finT-=rdt;if(G.state!=='play')G.finT=0;}
-  const dt=G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
+  const dt=(SPEC.on&&G.specTs!=null)?rdt*G.specTs:G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
   if(G.state==='play'||G.state==='cellar'){if(G.hitstop>0)G.hitstop-=dt;else update(dt);}
   else if(G.state==='climb'){updClimb(dt);updOrbs(dt);}
   else if(G.state==='enter')updEnter(dt);
@@ -13260,7 +13260,7 @@ function specProjMsg(){const l=[];for(const p of G.projs){if(p.dead||p.sid==null
 /* ---------- chi guarda: rifà effetti e proiettili ---------- */
 const SPX={pj:new Map(),zones:[]};
 function specFxPlay(m){if(!SPEC.built||G.state!=='spec'||m.f!==G.floor)return;const R=SPEC.R;let k=0;
-  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali sempre)
+  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A'&&c!=='S'&&c!=='H')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali, il loro suono e il lampo rosso sempre)
     try{switch(c){
       case 'A':specAbil(R,a[0],a[1],a[2],a[3],a[4]);break;
       case 'z':{const mm=new THREE.Mesh(bloodGeo,new THREE.MeshBasicMaterial({color:a[2],transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -13689,7 +13689,7 @@ function killFx(c,x,y,big){const k=big?1.8:1;
 
 /* ---------- aure ---------- */
 let auraT=0;
-function auraTick(dt){const c=cosOf('aura');if(!c||!hero||!hero.root.visible||SPEC.on)return;const st=G.state;if(st!=='play'&&st!=='cellar'&&st!=='climb'&&st!=='enter'&&!(st==='shop'&&CV.on))return;
+function auraTick(dt){const c=cosOf('aura');if(!c||!hero||!hero.root.visible||(SPEC.on&&!G.specCos))return;const st=G.state;if(st!=='play'&&st!=='cellar'&&st!=='climb'&&st!=='enter'&&!(st==='shop'&&CV.on))return;
   auraT-=dt;if(auraT>0)return;auraT=0.075;const x=P.x,y=P.y,z=P.z||0;
   switch(c.id){
   case 'au_brace':burst(x+rand(-0.45,0.45),y+rand(0.05,0.8),Math.random()<0.7?0xff7a2e:0xffd27a,1,0.6,2.2,-0.25,z+rand(-0.3,0.3));break;
@@ -13733,7 +13733,7 @@ const CPET={id:null,g:null,x:0,y:0,t:0};
 function petSet(id){if(CPET.id===id)return;if(CPET.g){scene.remove(CPET.g);disposeObj(CPET.g);CPET.g=null;}CPET.id=id;if(!id)return;
   try{CPET.g=petModel(id);scene.add(CPET.g);CPET.x=P.x;CPET.y=P.y+1.8;CPET.g.position.set(CPET.x,CPET.y,0.4);}catch(e){CPET.g=null;}}
 function petTick(dt){const c=cosOf('pet');petSet(c?c.id:null);const g=CPET.g;if(!g)return;
-  const show=!!hero&&hero.root.visible&&!SPEC.on&&!['cine','intro','waking','select','wardrobe','menu'].includes(G.state)&&(G.scene==='tower'||G.scene==='cellar');g.visible=show;if(!show)return;
+  const show=!!hero&&hero.root.visible&&(!SPEC.on||!!G.specCos)&&!['cine','intro','waking','select','wardrobe','menu'].includes(G.state)&&(G.scene==='tower'||G.scene==='cellar');g.visible=show;if(!show)return;
   CPET.t+=dt;const t=CPET.t,f=P.face||1,slime=CPET.id==='pet_slime';
   const tx=P.x-f*(slime?1.0:0.85),ty=slime?P.y:P.y+1.9+Math.sin(t*2.4)*0.12;
   CPET.x+=(tx-CPET.x)*damp(dt,slime?7:4.5);CPET.y+=(ty-CPET.y)*damp(dt,slime?10:4);
@@ -18587,7 +18587,9 @@ const _msFormaN=msForma;msForma=function(u,nome){const g=_msFormaN(u,nome);if(/^
 const mkF=(n,pal,o)=>msMesh(n,msFuoco(pal,o));
 const mkS=(n,k,o)=>msMesh(n,msSolido(k,o));
 // segue l'eroe (da chi guarda resta dove è partito)
-const msSegui=(x,y)=>()=>((typeof SPEC!=='undefined'&&SPEC.on)||P.dead)?[x,y]:[P.x,P.y];
+// chi guarda: l'effetto segue l'amico che gioca
+const msSegui=(x,y)=>()=>{if(typeof SPEC!=='undefined'&&SPEC.on){const R=SPEC.R;return R&&!R.dead&&R.hero&&R.hero.root.visible?[R.x,R.y]:[x,y];}return P.dead?[x,y]:[P.x,P.y];};
+const msFaccia=f=>(typeof SPEC!=='undefined'&&SPEC.on)?((SPEC.R&&SPEC.R.face)||f||1):(P.face||f||1);
 const msSpec=()=>typeof SPEC!=='undefined'&&SPEC.on;
 function msOnda(x,y,r,pal,dur,vert,f){const w=mkF('onda',pal,{rip:[1,4],vel:[-1.2,.1],int:1.2});if(!w)return;w.position.set(x,y,0);if(vert){w.rotation.z=Math.PI/2;w.rotation.y=0;if(f<0)w.rotation.z=-Math.PI/2;}
   msVivi(w,dur||.6,(w,k)=>{const s=.4+r*easeOutQuart(k);w.scale.set(s,1,vert?s:s*.75);msU(w,'uA',(1-k)*(1-k));});}
@@ -18620,7 +18622,7 @@ const MSF={
   cupola:(x,y,dur,f,pal)=>{const g=msGruppo(x,y+1.05,0),c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.9,cal:1.1}),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-.8],cal:1.2});if(!c||!s)return false;
     g.add(c);g.add(s);const seg=msSegui(x,y);
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur,a=easeOutBack(Math.min(1,t/.18));g.position.set(px,py+1.05,0);c.scale.setScalar(1.5*a*(1+.03*Math.sin(t*14)));c.rotation.y+=dt*.8;
-      const ff=P.face||f||1;s.position.set(ff*.95,0,.1);s.rotation.y=-ff*Math.PI/2+ff*.35;s.scale.setScalar(1.1*a);
+      const ff=msFaccia(f);s.position.set(ff*.95,0,.1);s.rotation.y=-ff*Math.PI/2+ff*.35;s.scale.setScalar(1.1*a);
       const fine=t>dur-.2?(t-(dur-.2))/.2:0;msU(c,'uA',.75*(1-fine));msU(s,'uDis',fine*1.2);if(fine>0)c.scale.multiplyScalar(1+fine*.4);});return true;},
   ariete:(x,y,f,dur,pal)=>{const g=msGruppo(x,y+1,0.1),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-1],cal:1.3,int:1.1}),v=mkF('fendente',pal,{rip:[2,1],vel:[-3,0]});if(!s)return false;g.add(s);if(v){g.add(v);v.rotation.z=f>0?0:Math.PI;}
     const seg=msSegui(x,y);s.rotation.y=-f*Math.PI/2+f*.25;let fatto=false;
@@ -18634,7 +18636,7 @@ const MSF={
       msU(s,'uDis',t>.85?(t-.85)/.4*1.2:0);});return true;},
   // --- berserker ---
   furia:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),c=mkF('corona',pal,{rip:[1.3,2.5],vel:[-3,.2],cal:.9});if(!c)return false;g.add(c);let tf=0;
-    if(msSpec())dur=Math.min(dur,1.2);msOnda(x,y+1.1,3,pal,.5,true,1);
+    msOnda(x,y+1.1,3,pal,.5,true,1);
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25));c.scale.set(.75*e,(.55+.12*Math.sin(t*19))*e,.6*e);c.rotation.y+=dt*2;
       msU(c,'uDis',t>dur-.3?(t-(dur-.3))/.3*1.2:.15);tf-=dt;if(tf<=0){tf=.11;msFiamma(px+rand(-.45,.45),py+rand(.1,1.3),rand(.25,.4),.45,pal);}});return true;},
   turbine:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),v=mkF('vortice',pal,{rip:[2,1.5],vel:[-2.5,1.2],cal:.95});if(!v)return false;g.add(v);const L=[];
@@ -18673,7 +18675,7 @@ const MSF={
     for(let i=0;i<5;i++)msFoglia(x+rand(-.4,.4),y+rand(.2,1.4),pal,.8);return true;},
   linfa:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),sg=mkF('sig_natura',pal,{rip:[1,3],vel:[.25,-.6]});if(!sg)return false;g.add(sg);sg.position.y=.04;const F=[];
     for(let i=0;i<8;i++){const l=mkF('foglia',pal,{rip:[1,1],vel:[-1,0],cal:1.2});if(l){g.add(l);F.push(l);}}
-    if(msSpec())dur=Math.min(dur,1.5);
+    
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25)),fine=t>dur-.35?(t-(dur-.35))/.35:0;sg.scale.set(1.7*e,1,1.3*e);sg.rotation.y+=dt;msU(sg,'uA',.8*(1-fine));
       F.forEach((l,i)=>{const a=t*2.6+i/F.length*TAU,h=((t*.55+i/F.length)%1);l.position.set(Math.cos(a)*.95,.2+h*2.2,Math.sin(a)*.6);l.rotation.set(0,-a,Math.sin(t*5+i)*.6);l.scale.setScalar(1.3*e);msU(l,'uDis',fine*1.2+(h>.85?(h-.85)*6:0));});});return true;},
   orso:(x,y,f,b,pal)=>{const o=mkF('orso',pal,{rip:[2,2],vel:[-1.2,.6],cal:1.1});if(!o)return false;o.position.set(x-f*.4,y,-.5);
@@ -18696,14 +18698,14 @@ const MSF={
       m.position.set(px,py,.3);m.rotation.z=Math.atan2(dy,dx);msU(m,'uDis',k>.8?(k-.8)/.2*1.2:0);if(k>=1)burst(a,b,pal[1],8,3,1,0.2);});return true;},
   miasma:(x,y,dur,b,pal)=>{const N=[];for(let i=0;i<3;i++){const n=mkF('nube',pal,{rip:[1.2,1.2],vel:[.25,-.5],cal:.75,int:.75});if(!n)return false;n.position.set(x+(i-1)*1.4,y+.3,-.3+i*.2);N.push(n);
       msVivi(n,dur,(n,k,dt)=>{const t=k*dur,e=Math.min(1,t/.4);n.scale.set(1.5*e,.9*e,1.1*e);n.rotation.y+=dt*.3*(i-1);msU(n,'uDis',t>dur-.5?(t-(dur-.5))/.5*1.2:.1);});}
-    if(!msSpec()){let tt=0;const o=new THREE.Object3D();fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt<=0&&k<.85){tt=.55;msTeschio(x+rand(-2.4,2.4),y+.3,pal);}});}return true;},
+    {let tt=0;const o=new THREE.Object3D();fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt<=0&&k<.85){tt=.55;msTeschio(x+rand(-2.4,2.4),y+.3,pal);}});}return true;},
   // --- paladino ---
   aurora:(x,y,a,b,pal)=>{const r=mkF('raggi',pal,{rip:[1,2],vel:[-2.5,0],cal:1.2});if(!r)return false;r.position.set(x,y+1.2,-.3);
     msVivi(r,.9,(r,k,dt)=>{r.scale.setScalar(.5+3.2*easeOutQuart(k));r.rotation.y+=dt*.8;msU(r,'uDis',Math.max(0,(k-.35)/.65)*1.2);});
     msOnda(x,y+.05,5,pal,.6);msCorona(x,y,1.4,pal,.7,1.6);msAureola(x,y+2.5,.9,pal);return true;},
   egida:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),A=[];for(const s of [1,-1]){const w=mkF('fenice_ala',pal,{rip:[1.3,1.2],vel:[-1.6,.2],cal:1.1,int:.95});if(!w)return false;w.position.set(0,1.55,-.35);w.scale.set(-s*.8,.8,.8);g.add(w);A.push(w);}
     const h=mkF('aureola',pal,{rip:[1,2],vel:[-1,0],cal:1.2});if(h){h.position.set(0,2.55,0);g.add(h);}const c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.55});if(c){c.position.y=1.05;g.add(c);}
-    if(msSpec())dur=Math.min(dur,1.5);
+    
     msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.3)),fine=t>dur-.35?(t-(dur-.35))/.35:0;
       A.forEach((w,i)=>{w.rotation.z=(i?-1:1)*(.15+Math.sin(t*5)*.18);w.scale.set((i?1:-1)*.8*e,.8*e,.8*e);msU(w,'uDis',fine*1.2);});
       if(h){h.scale.setScalar(e);h.rotation.y+=dt*1.5;msU(h,'uDis',fine*1.2);}if(c){c.scale.setScalar(1.45*e);msU(c,'uA',.5*(1-fine));}});return true;},
@@ -18718,7 +18720,7 @@ const MSF={
     msVivi(m,.5,(m,k)=>{m.position.x=x+f*(1.1+1.6*easeOutQuart(k));m.scale.set(1.5*f*(1+k*.4),1.5*(1+k*.4),1.5);msU(m,'uDis',k>.35?(k-.35)/.65*1.2:0);});
     msOnda(x+f*1.6,y+1.1,2.6,pal,.45,true,f);return true;},
   pugni:(x,y,f,dur,pal)=>{if(!MS.geo.get('pugno'))return false;const seg=msSegui(x,y);let tt=0;const o=new THREE.Object3D();
-    fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt>0)return;tt=.045;const [px,py]=seg(),ff=msSpec()?f:(P.face||f),m=mkF('pugno',pal,{rip:[2,1],vel:[-3,0],cal:1.25,int:1.1});if(!m)return;
+    fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt>0)return;tt=.045;const [px,py]=seg(),ff=msFaccia(f),m=mkF('pugno',pal,{rip:[2,1],vel:[-3,0],cal:1.25,int:1.1});if(!m)return;
       const yy=py+rand(.6,1.7),zz=rand(-.3,.4),x0=px+ff*.5;m.position.set(x0,yy,zz);m.scale.set(.75*ff,.75,.75);
       msVivi(m,.2,(m,k)=>{m.position.x=x0+ff*(.4+1.3*easeOutQuart(k));msU(m,'uDis',k>.4?(k-.4)/.6*1.2:0);});});return true;},
   // --- ninja ---
@@ -18892,7 +18894,7 @@ function msSuona(id){if(!MSS.b||!audioOk())return false;const L=SBM[id];if(!L)re
   s.connect(g);g.connect(AU.sfx);s.start(c.currentTime,L[0]+MSS.o,L[1]);return true;}catch(e){return false;}}
 // il suono della mossa sostituisce quello generico del lancio e i rumori che la mossa faceva partire subito
 const _absMv=absnd;absnd=function(n){try{if(audioOk())msSuoniCarica();}catch(e){}const ab=G.cls&&G.cls[['','ability','ability2','ability3'][n]];
-  if(ab&&!(typeof SPEC!=='undefined'&&SPEC.on)&&msSuona(ab.id)){MSS.ora=ab.id;return;}MSS.ora=null;return _absMv.apply(this,arguments);};
+  if(ab&&!(typeof SPEC!=='undefined'&&SPEC.on)&&msSuona(ab.id)){MSS.ora=ab.id;try{if(fxRec())fxPush(['S',ab.id]);}catch(e){}return;}MSS.ora=null;return _absMv.apply(this,arguments);};
 const _daMv=doAbility;doAbility=function(id){const zitto=MSS.ora===id;MSS.ora=null;
   const mp=MSP_MOSSA[id];if(mp){P.mossaId=mp[0];P.mossaT0=G.time;P.mossaDur=mp[1];}
   if(!zitto)return _daMv.apply(this,arguments);const s0=sfx;sfx=function(){};try{return _daMv.apply(this,arguments);}finally{sfx=s0;}};
@@ -18958,6 +18960,118 @@ function sscPrepara(){if(SSC.fatto||!MS.pronti.has('fuoco')||!MS.pronti.has('ero
   fxAdd(o,.25,(o,k)=>{n++;if(k>=1){scene.remove(g);}});}
 const _ufSsc=updFloor;updFloor=function(dt){_ufSsc(dt);if(!SSC.fatto)sscPrepara();};
 const _srSsc=startRun;startRun=function(){const r=_srSsc.apply(this,arguments);try{if(audioOk())msSuoniCarica();}catch(e){}return r;};
+/* =========================================================
+   SPETTATORE: TUTTO QUELLO CHE VEDE CHI GIOCA
+   Chi guarda vede lo schermo dell'amico, non una versione ridotta:
+   - la sua telecamera (anche filmato d'entrata dei guardiani, zoom sull'ultimo colpo, morte), con le scosse e il rallentatore;
+   - la sua interfaccia: vita, stamina, combo, mosse speciali con le ricariche, contatore dei nemici, barra del guardiano,
+     cartelli, avvisi, voto di fine piano, la schermata dei potenziamenti con le carte tra cui sceglie;
+   - il lampo rosso quando lo colpiscono, i suoni propri delle mosse, le pose delle mosse speciali;
+   - le trappole e gli oggetti del piano (spuntoni, barili, lampadari, muri segreti);
+   - ciò che gli sta intorno: famiglio, lame rotanti, aura e animaletto dei cosmetici; gli effetti che lo seguono restano attaccati a lui.
+   L'interfaccia arriva come copia di quella vera (solo gli elementi che cambiano); da chi guarda non si può toccare,
+   e quando si esce torna la propria, intatta.
+   ========================================================= */
+const SPT={ui:new Map(),full:0,salvati:null,camOk:false,cp:new THREE.Vector3(),cl:new THREE.Vector3(),hzFl:-1};
+const SPT_RADICI=['hud','abilMed','abilMed2','abilMed3','abilBar','toast','banner','hint','combo','gateMsg','fightMsg','pickMsg','cine','upgrade','bossVig','darkFx','curseFx',
+  'deathFx','unlockFx','evHud','gradeFx','lowHp','pdFx','chestFlash','xray','oggAvv','cfBan','comboBar'];
+const sptGuardato=()=>(SPB.conns.length>0||RL.on)&&!SPEC.on;
+{const st=document.createElement('style');st.textContent='.spt-specchio,.spt-specchio *{pointer-events:none!important}'+
+  // con l'interfaccia dell'amico in alto al centro c'è il suo piano e il tempo: il riquadro di chi guarda scende sotto, i potenziamenti a sinistra sotto la sua vita
+  'body.spt-on #specBar{top:calc(74px + env(safe-area-inset-top,0px));padding:5px 8px 5px 10px}body.spt-on #specPerks{left:12px;top:calc(72px + env(safe-area-inset-top,0px));bottom:auto;transform:none;max-width:min(46vw,420px)}';document.head.appendChild(st);}
+
+/* ---------- chi scala: posa, cosmetici, telecamera e tempo vanno con lo stato dell'eroe ---------- */
+const _msSpt=mpMyState;mpMyState=function(){const s=_msSpt.apply(this,arguments);
+  if(typeof msInPosa==='function'&&msInPosa()){s.mo=P.mossaId;s.mt=r2(G.time-P.mossaT0);s.md=P.mossaDur;}
+  try{const pe=cosOf('pet'),au=cosOf('aura');if(pe)s.pe=pe.id;if(au)s.au=au.id;}catch(e){}
+  if(sptGuardato()){s.cam=[r2(camPos.x),r2(camPos.y),r2(camPos.z),r2(camLook.x),r2(camLook.y),r2(camLook.z)];s.csh=r2(camShake.v);s.cpu=r2(G.camPunch||0);
+    s.ts=G.killcam?0.18:G.finT>0?0.22:G.deathSlow>0?0.3:G.abilSlow>0?0.35:1;}
+  return s;};
+// interfaccia: per ogni elemento, solo i pezzi cambiati; ogni 3 secondi tutto (per chi arriva a metà)
+function sptUiMsg(tutto){const r=[],c=[];
+  for(const id of SPT_RADICI){const el=document.getElementById(id);if(!el||el.parentElement!==document.body)continue;
+    const k=SPT.ui.get(id)||{f:'',n:-1,h:[],tx:null},f=(el.hidden?1:0)+'|'+el.className+'|'+el.style.cssText,ch=el.children,n=ch.length,full=tutto||n!==k.n;
+    if(full||f!==k.f){r.push([id,el.hidden?1:0,el.className,el.style.cssText,n]);k.f=f;}
+    if(n===0){const tx=el.textContent;if(full||tx!==k.tx){k.tx=tx;c.push([id,-1,tx]);}}
+    else if(full){k.h=[];for(let i=0;i<n;i++){const h=ch[i].outerHTML;k.h[i]=h;c.push([id,i,h]);}}
+    else for(let i=0;i<n;i++){const h=ch[i].outerHTML;if(h!==k.h[i]){k.h[i]=h;c.push([id,i,h]);}}
+    k.n=n;SPT.ui.set(id,k);}
+  return r.length||c.length?{t:'ui',r,c}:null;}
+const sptManda=m=>{m.pt=Math.round(performance.now());try{specSend(m);}catch(e){}if(RL.on){(RL.ui||(RL.ui=[])).push(m);if(RL.ui.length>10)RL.ui.splice(0,RL.ui.length-10);}};
+setInterval(()=>{if(!sptGuardato()||document.hidden)return;
+  if(G.scene!=='tower'){if(SPT.inTorre){SPT.inTorre=false;SPT.ui.clear();sptManda({t:'ui',via:1});}return;}   // tornato in cantina: chi guarda riprende la sua schermata d'attesa
+  SPT.inTorre=true;const now=Date.now(),tutto=now-SPT.full>3000;if(tutto)SPT.full=now;
+  const m=sptUiMsg(tutto);if(!m)return;sptManda(m);},140);
+const _rpSpt=relayPut;relayPut=function(b){if(b&&RL.ui&&RL.ui.length)b.ui=RL.ui.splice(0);return _rpSpt.apply(this,arguments);};
+// lampo rosso quando lo colpiscono
+const _hpSpt=hurtPlayer;hurtPlayer=function(){const h0=P.hp,r=_hpSpt.apply(this,arguments);if(P.hp<h0&&fxRec())fxPush(['H']);return r;};
+// trappole e oggetti del piano
+const _pmSpt=specPropsMsg;specPropsMsg=function(){const m=_pmSpt.apply(this,arguments);
+  m.hz=(G.haz||[]).map(h=>[h.i,h.k,f2(h.x),h.rw||'',h.state||0]);return m;};
+
+/* ---------- chi guarda ---------- */
+FXF.H=()=>{const h=$('hurt');if(!h)return;h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .45s';h.style.opacity=0;});};
+FXF.S=id=>{try{msSuona(id);}catch(e){}};
+RKEYS.push('mossaId','mossaT0','mossaDur');
+const _riSpt=mpRecvInto;mpRecvInto=function(R,m){_riSpt.apply(this,arguments);
+  if(m.mo){R.mossaId=m.mo;R.mossaT0=G.time-(m.mt||0);R.mossaDur=m.md||1;}else if(R.mossaId&&G.time-R.mossaT0>R.mossaDur)R.mossaId=null;
+  R.pe=m.pe||'';R.au=m.au||'';R.cam=m.cam||null;R.csh=m.csh||0;R.cpu=m.cpu||0;
+  if(SPEC.on&&R===SPEC.R)G.specTs=m.ts==null?1:m.ts;};
+// l'interfaccia dell'amico al posto della propria (la propria si mette da parte e torna uguale all'uscita)
+function sptPulisci(fr){for(const el of fr.querySelectorAll('script,iframe,object,embed,link,meta,base'))el.remove();
+  for(const el of fr.querySelectorAll('*'))for(const a of [...el.attributes]){const n=a.name.toLowerCase(),v=a.value.trim().toLowerCase();if(n.startsWith('on')||((n==='href'||n==='src'||n==='xlink:href'||n==='action')&&v.startsWith('javascript')))el.removeAttribute(a.name);}}
+function sptRadice(id){let s=SPT.salvati&&SPT.salvati.get(id);if(s)return s.el;if(!SPT_RADICI.includes(id))return null;let el=document.getElementById(id),nuovo=false;
+  if(!el){el=document.createElement('div');el.id=id;document.body.appendChild(el);nuovo=true;}if(el.parentElement!==document.body)return null;
+  if(!SPT.salvati){SPT.salvati=new Map();document.body.classList.add('spt-on');}const fr=document.createDocumentFragment();while(el.firstChild)fr.appendChild(el.firstChild);
+  s={el,h:el.hidden,c:el.className,s:el.style.cssText,fr,inert:el.inert,nuovo};SPT.salvati.set(id,s);el.inert=true;return el;}
+function sptUiApplica(m){if(!SPEC.on||!SPEC.built)return;
+  for(const [id,h,cl,css,n] of m.r||[]){const el=sptRadice(id);if(!el)continue;el.hidden=!!h;el.className=(cl||'')+' spt-specchio';el.style.cssText=css||'';while(el.children.length>n)el.lastElementChild.remove();}
+  for(const [id,i,html] of m.c||[]){const el=sptRadice(id);if(!el)continue;if(i<0){el.textContent=html;continue;}
+    const t=document.createElement('template');t.innerHTML=html;sptPulisci(t.content);const nu=t.content.firstElementChild;if(!nu)continue;
+    const old=el.children[i];if(old)old.replaceWith(nu);else{while(el.children.length<i)el.appendChild(document.createElement('span'));el.appendChild(nu);}}}
+function sptUiRipristina(){if(!SPT.salvati)return;for(const s of SPT.salvati.values()){const el=s.el;if(s.nuovo){el.remove();continue;}el.textContent='';el.appendChild(s.fr);el.hidden=s.h;el.className=s.c;el.style.cssText=s.s;el.inert=s.inert;}SPT.salvati=null;document.body.classList.remove('spt-on');}
+const _smSpt=specMsg;specMsg=function(m){if(m&&m.t==='ui'){if(m.via)sptUiRipristina();else sptUiApplica(m);return;}return _smSpt.apply(this,arguments);};
+const _srmSpt=specRelayMsg;specRelayMsg=function(b){const r=_srmSpt.apply(this,arguments);if(SPEC.on&&b&&Array.isArray(b.ui))for(const m of b.ui)specQueue(m);return r;};
+const _seSpt=specExit;specExit=function(){try{sptUiRipristina();}catch(e){console.warn('spettatore ui',e);}G.specTs=null;SPT.camOk=false;SPT.hzFl=-1;sptCompagniaVia();return _seSpt.apply(this,arguments);};
+// con l'interfaccia vera dell'amico, le barre doppie del riquadro spettatore non servono
+const _sbSpt=specBars;specBars=function(R){if(SPT.salvati&&SPT.salvati.has('hud')){$('sbBars').hidden=true;return;}return _sbSpt.apply(this,arguments);};
+// la sua telecamera, con le sue scosse
+const sptV1=new THREE.Vector3(),sptV2=new THREE.Vector3();
+const _ucSpt=updCamera;updCamera=function(dt){_ucSpt(dt);const R=SPEC.on&&SPEC.R;
+  if(!R||!R.cam||G.state!=='spec'||!SPEC.built||!['play','bossintro','upgrade','over','loot'].includes(R.st)||R.fl!==G.floor){SPT.camOk=false;return;}
+  const c=R.cam;sptV1.set(c[0],c[1],c[2]);sptV2.set(c[3],c[4],c[5]);
+  if(!SPT.camOk||SPT.cp.distanceTo(sptV1)>10){SPT.cp.copy(sptV1);SPT.cl.copy(sptV2);SPT.camOk=true;}else{const k=damp(dt,14);SPT.cp.lerp(sptV1,k);SPT.cl.lerp(sptV2,k);}
+  camPos.copy(SPT.cp);camLook.copy(SPT.cl);camShake.v=Math.max(camShake.v,R.csh||0);G.camPunch=Math.max(G.camPunch||0,R.cpu||0);
+  const s=(reduced||!SETTINGS.shake)?0:camShake.v*camShake.v*0.9*(SETTINGS.calm?0.4:1),st=camShake.t||0,pz=G.camPunch*G.camPunch*6;
+  camera.position.set(camPos.x+s*(Math.sin(st*1.7)*0.7+Math.sin(st*3.1+1)*0.4),camPos.y+s*(Math.sin(st*2.3+2)*0.7+Math.sin(st*3.7)*0.4),camPos.z-pz);camera.lookAt(camLook);if(s>0)camera.rotateZ(s*0.035*Math.sin(st*1.3));};
+// trappole e oggetti del piano: stessi posti, stessi stati; si muovono da soli ma non fanno male a nessuno
+const _spSpt=specProps;specProps=function(m){_spSpt.apply(this,arguments);if(!SPEC.built||G.state!=='spec'||m.f!==G.floor||!Array.isArray(m.hz))return;
+  if(SPT.hzFl!==G.floor){SPT.hzFl=G.floor;for(const h of G.haz||[])if(h.g&&h.g.parent)h.g.parent.remove(h.g);G.haz=[];
+    for(const [i,k,x,rw] of m.hz){try{const h=k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):buildWallHz(x,rw);h.i=i;G.haz.push(h);}catch(e){}}}
+  for(const [i,k,x,rw,st] of m.hz){const h=G.haz.find(q=>q.i===i);if(!h||(h.state||0)===st)continue;
+    try{if(k==='barile'){if(st===1&&h.state===0){h.state=1;h.t=99;try{scMiccia(h);}catch(e){}}else if(st>=2)sptBarile(h);}
+      else if(k==='lampadario'){if(st===1&&h.state===0){h.state=1;h.vy=0;}else if(st>=2&&h.state<2)sptLampadario(h);}
+      else if(k==='muro'&&h.state===0&&st>=1){h.state=st;if(h.slab){h.g.remove(h.slab);burst(h.x,1.5,0x8a8279,36,8,3,0.6,-2.7);}}}catch(e){}}};
+function sptBarile(h){if(h.state===2)return;h.state=2;levelGroup.remove(h.g);try{scScoppio(h);}catch(e){}}
+function sptLampadario(h){h.state=2;h.g.position.y=0.15;h.g.rotation.z=0.12;h.t=4;}
+const _sfSpt=specFloor;specFloor=function(){G.haz=[];SPT.hzFl=-1;SPT.camOk=false;return _sfSpt.apply(this,arguments);};
+function sptHzTick(dt){if(!G.haz||!G.haz.length)return;const bk=[hurtPlayer,hitEnemy,barrelBoom,chandCrash];
+  hurtPlayer=()=>{};hitEnemy=()=>{};barrelBoom=h=>{h.t=99;};chandCrash=sptLampadario;
+  try{hzTick(dt);}catch(e){}finally{[hurtPlayer,hitEnemy,barrelBoom,chandCrash]=bk;}}
+// chi gli sta intorno: famiglio, lame rotanti, aura e animaletto dei cosmetici
+const _cosSpt=cosOf;cosOf=function(cat){const R=G.specCos||(SPEC.on&&SPEC.R);if(R){if(cat==='pet')return COS_BY[R.pe]||null;if(cat==='aura')return COS_BY[R.au]||null;return null;}return _cosSpt.apply(this,arguments);};
+function sptLame(){const ll=lvC('lame');if(!ll){if(BLADES.g)BLADES.g.visible=false;return;}if(!BLADES.g)BLADES.g=bladesBuild();try{msLameNuove();}catch(e){}BLADES.g.visible=true;
+  const n=ll>1?3:2,Rr=ll>1?1.9:1.6,sc=ll>1?1.25:1,now=G.time;BLADES.list.forEach((b,i)=>{b.visible=i<n;if(i>=n)return;const a=now*4+i*Math.PI*2/n;b.position.set(P.x+Math.cos(a)*Rr,P.y+1+Math.sin(a)*Rr*0.8,0.4);b.rotation.z=a+Math.PI/2;b.scale.setScalar(sc);});}
+function sptCompagnia(dt){const R=SPEC.R;if(!R||!R.hero||!R.hero.root.visible||!R.cls)return;
+  const K=['x','y','z','face','vx','vy','onGround','dead'],bk={hero,cls:G.cls,lv:G.lv,st:G.state,p:{}};for(const k of K)bk.p[k]=P[k];
+  hero=R.hero;G.cls=R.cls;G.lv=SPEC.lv||{};G.state='play';P.x=R.x;P.y=R.y;P.z=R.z||0;P.face=R.face||1;P.vx=R.vx||0;P.vy=R.vy||0;P.onGround=R.onGround;P.dead=!!R.dead;G.specCos=R;
+  try{try{famTick(dt);}catch(e){}try{auraTick(dt);}catch(e){}try{petTick(dt);}catch(e){}try{sptLame();}catch(e){}}
+  finally{hero=bk.hero;G.cls=bk.cls;G.lv=bk.lv;G.state=bk.st;for(const k of K)P[k]=bk.p[k];G.specCos=null;}}
+function sptCompagniaVia(){try{famVia();}catch(e){}if(BLADES.g)BLADES.g.visible=false;try{petSet(null);}catch(e){}}
+const _uhvSpt=updHeroVisual;updHeroVisual=function(dt){_uhvSpt(dt);if(!SPEC.on||!SPEC.built||G.state!=='spec')return;
+  try{if(audioOk())msSuoniCarica();}catch(e){}sptHzTick(dt);sptCompagnia(dt);};
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{specQueue:m=>specQueue(m),specExit:(...a)=>specExit(...a),startFloor:f=>startFloor(f),SPT:()=>SPT,specInfo:()=>specInfo(),
+  guardato:send=>{const c={open:true,send,close(){}};SPB.conns.push(c);send(specInfo());},hurtPlayer:(...a)=>hurtPlayer(...a),openUpgrade:()=>openUpgrade()});
 /* =========================================================
    COMBATTERE CON LA TESTA
    1) avviso: poco prima che un colpo arrivi si accende una stella gialla (schivala: schivata perfetta) o un punto esclamativo rosso

@@ -137,7 +137,7 @@ function specProjMsg(){const l=[];for(const p of G.projs){if(p.dead||p.sid==null
 /* ---------- chi guarda: rifà effetti e proiettili ---------- */
 const SPX={pj:new Map(),zones:[]};
 function specFxPlay(m){if(!SPEC.built||G.state!=='spec'||m.f!==G.floor)return;const R=SPEC.R;let k=0;
-  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali sempre)
+  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A'&&c!=='S'&&c!=='H')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali, il loro suono e il lampo rosso sempre)
     try{switch(c){
       case 'A':specAbil(R,a[0],a[1],a[2],a[3],a[4]);break;
       case 'z':{const mm=new THREE.Mesh(bloodGeo,new THREE.MeshBasicMaterial({color:a[2],transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending}));

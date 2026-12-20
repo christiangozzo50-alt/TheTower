@@ -48,7 +48,7 @@ function msSuona(id){if(!MSS.b||!audioOk())return false;const L=SBM[id];if(!L)re
   s.connect(g);g.connect(AU.sfx);s.start(c.currentTime,L[0]+MSS.o,L[1]);return true;}catch(e){return false;}}
 // il suono della mossa sostituisce quello generico del lancio e i rumori che la mossa faceva partire subito
 const _absMv=absnd;absnd=function(n){try{if(audioOk())msSuoniCarica();}catch(e){}const ab=G.cls&&G.cls[['','ability','ability2','ability3'][n]];
-  if(ab&&!(typeof SPEC!=='undefined'&&SPEC.on)&&msSuona(ab.id)){MSS.ora=ab.id;return;}MSS.ora=null;return _absMv.apply(this,arguments);};
+  if(ab&&!(typeof SPEC!=='undefined'&&SPEC.on)&&msSuona(ab.id)){MSS.ora=ab.id;try{if(fxRec())fxPush(['S',ab.id]);}catch(e){}return;}MSS.ora=null;return _absMv.apply(this,arguments);};
 const _daMv=doAbility;doAbility=function(id){const zitto=MSS.ora===id;MSS.ora=null;
   const mp=MSP_MOSSA[id];if(mp){P.mossaId=mp[0];P.mossaT0=G.time;P.mossaDur=mp[1];}
   if(!zitto)return _daMv.apply(this,arguments);const s0=sfx;sfx=function(){};try{return _daMv.apply(this,arguments);}finally{sfx=s0;}};
