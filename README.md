@@ -79,3 +79,6 @@ Forma: `modelli/eroi/falena.py` → `eroi/assassino3-4.bin`. I punti aura sono s
 ## Skin esclusiva: Diva della brace
 Skin del Lanciere riservata ai nomi in `DIV.chi`, in cima a `src/js/90b-diva.js` (frasi, pose da ferma, ingresso, bacio ai guardiani, balletto, fiamme e cuori sono lì).
 Forma: `modelli/eroi/diva.py` → `eroi/lanciere3-4.bin`. Per costruirla dal vivo nella finestra di Blender: `modelli/eroi/diva_dal_vivo.py`. Ha già le proporzioni finali, quindi `53b-anatomia.js` la salta.
+
+## Consigli prima di salire
+Alla prima scalata dopo un aggiornamento il gioco si ferma e mostra le schede di `src/js/98c-consigli.js` (3 secondi minimi l'una, ognuna una volta sola). Per spiegare una novità aggiungi una scheda in `CN_S` con un id mai usato. Le altre spiegazioni (`ntip`) escono solo a piano pulito.

@@ -12,9 +12,11 @@ const novOn=()=>G.scene==='tower'&&!G.pvp&&!G.tutorial&&!G.horde;
 const NT={q:[],cur:null,t:0,gap:0,seen:store.get('nt-seen',{})||{}};
 // le spiegazioni legate a un piano si buttano se nel frattempo sei passato a un altro (riappariranno la prossima volta)
 function ntip(k,title,text){if(NT.seen[k]||(NT.cur&&NT.cur.k===k)||NT.q.some(x=>x.k===k))return;NT.q.push({k,title,text,f:G.scene==='tower'?G.floor:null});}
-setInterval(()=>{const free=!G.tutorial&&!G.ctut&&(G.state==='play'||G.state==='cellar')&&!(G.finT>0);const box=$('tutBox');
-  if(NT.cur){if(!free){if(!box.hidden)box.hidden=true;return;}
-    if(box.hidden){box.hidden=false;}NT.t-=0.25;if(NT.t<=0){box.hidden=true;NT.cur=null;NT.gap=1.2;document.body.classList.remove('ntip-on');}return;}
+// mai durante un combattimento: si aspetta che il piano sia pulito (o di essere al santuario o nel seminterrato)
+const ntLotta=()=>G.scene==='tower'&&!G.safe&&(!G.cleared||G.queue.length>0||aliveCount()>0);
+setInterval(()=>{const free=!G.tutorial&&!G.ctut&&(G.state==='play'||G.state==='cellar')&&!(G.finT>0)&&!ntLotta();const box=$('tutBox');
+  if(NT.cur){if(!free){if(!box.hidden&&!G.tutorial&&!G.ctut){box.hidden=true;document.body.classList.remove('ntip-on');}return;}
+    if(box.hidden){box.hidden=false;document.body.classList.add('ntip-on');}NT.t-=0.25;if(NT.t<=0){box.hidden=true;NT.cur=null;NT.gap=1.2;document.body.classList.remove('ntip-on');}return;}
   if(NT.gap>0){NT.gap-=0.25;return;}
   while(NT.q.length&&NT.q[0].f!=null&&(G.scene!=='tower'||NT.q[0].f!==G.floor))NT.q.shift();
   if(free&&NT.q.length){NT.cur=NT.q.shift();NT.seen[NT.cur.k]=1;store.set('nt-seen',NT.seen);
