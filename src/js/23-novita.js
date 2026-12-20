@@ -152,13 +152,13 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
-function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
+function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
-  if(R()<0.55){const n=f>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
+  if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
-  if(f>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
-  if(f>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
+  if(PD(f)>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
+  if(PD(f)>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
   return out;}
 const _sfNov=startFloor;
 startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=null;G.stDmg=0;G.stMax=0;G.stN=0;G.boss0=false;

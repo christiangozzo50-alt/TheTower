@@ -27,7 +27,7 @@ updPlayer=function(dt){const fight=G.scene==='tower'&&!G.safe&&!P.dead&&G.state=
 
 /* ---------- 2 · attacchi a turno ---------- */
 // quanti nemici normali possono caricare un colpo insieme: 3 all'inizio, fino a 8 in cima. Vita, danni e numero non cambiano.
-const turnMax=()=>3+Math.floor(G.floor/20);
+const turnMax=()=>3+Math.floor(PD(G.floor)/20);
 const TURN={n:0,last:-9};
 const isReady=e=>e.warn>0||e.state==='wind'||e.state==='fade';
 const _ueTurn=updEnemy;

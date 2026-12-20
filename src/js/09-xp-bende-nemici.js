@@ -77,8 +77,8 @@ function spawnEnemy(type,o){
   let x=o.x;
   if(x==null){if(boss)x=G.horde?hordeBossX():GATE_X-5;else{for(let i=0;i<20;i++){x=rand(-HALF+2,GATE_X-2);if(Math.abs(x-P.x)>6)break;}}}
   // dal piano 10 alcuni nemici sono "élite": più grossi, più forti, più esperienza
-  const elite=!boss&&!o.summon&&f>=6&&Math.random()<Math.min(0.35,(f-5)*0.008);
-  const k=(boss?(0.8+f/80):1)*(elite?2.2:1);
+  const pd=PD(f),elite=!boss&&!o.summon&&pd>=6&&Math.random()<Math.min(0.35,(pd-5)*0.008);
+  const k=(boss?(0.8+(pd<f?pd*2:f)/80):1)*(elite?2.2:1);   // nella seconda torre anche i guardiani ripartono: il primo vale quanto il suo piano, l'ultimo quanto il 200
   const e={type,arch:boss?def.arch:null,def,x,y:A.fly?(boss?7:rand(4,6)):0,vx:0,vy:0,w:A.w,h:A.h,
     hp:A.hp*hpMul(f)*k*(boss?1:0.85),dmg:A.dmg*dmgMul(f)*(elite?1.3:1)*0.85,speed:A.speed*spdMul(f),
     face:x<P.x?1:-1,state:(!boss&&A.fly)?'hover':'move',t:0,cd:rand(1,2.2),touchCd:0,spawnT:boss?1.3:0.7,kbT:0,flash:0,warn:0,slowT:0,burn:null,flinch:0,landT:0,castT:0,walk:0,stunT:0,immT:0,
@@ -86,7 +86,7 @@ function spawnEnemy(type,o){
     elite,summon:!!o.summon,sc:elite?1.2:1,color:boss?def.color:A.color,eff:boss?def.eff:null,phase:1,blockN:0,adds:0};
   {const ck=(boss||G.horde||G.pvp)?1:crowdK(f);if(ck>1){e.hp*=ck;e.dmg*=1+(ck-1)*0.5;}e.crowd=ck;}   // meno nemici ma più forti
   // primi piani (1-4) più morbidi: un eroe appena creato, senza equipaggiamento, deve arrivare almeno al primo guardiano
-  if(!boss&&!G.horde&&!G.pvp&&f<5){e.hp*=0.85;e.dmg*=0.7;}
+  if(!boss&&!G.horde&&!G.pvp&&pd<5){e.hp*=0.85;e.dmg*=0.7;}
   if(G.event==='giganti'&&!boss&&G.scene==='tower'){e.sc*=1.4;e.w*=1.25;e.h*=1.3;if(!o.summon){e.hp*=1.9;e.dmg*=1.2;e.speed*=0.85;}}   // piano dei giganti
   e.spawnMax=e.spawnT;e.maxHp=e.hp;
   e.parts=boss?bossParts(def):enemyParts(type);
@@ -216,8 +216,8 @@ function updEnemy(e,realDt){
     if(e.state==='move'){if(!kb){e.face=dir;let want=0;if(dist<6)want=-dir;else if(dist>10)want=dir;e.vx=approach(e.vx,want*e.speed,20*dt);}if(e.cd<=0&&dist<17){e.state='wind';e.t=0;}}
     else if(e.state==='wind'){e.face=dir;if(!kb)e.vx=approach(e.vx,0,20*dt);e.warn=e.t/0.65;
       if(Math.random()<0.6){const a=Math.random()*TAU;burst(e.x+e.face*0.6+Math.cos(a)*0.8,e.y+2.3+Math.sin(a)*0.8,0xb46cff,1,0.5,0,0);}
-      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=G.floor>=20?3:1;
-        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:G.floor>=15?0.6:0});}
+      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=PD(G.floor)>=20?3:1;
+        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:PD(G.floor)>=15?0.6:0});}
         burst(ox,oy,0xd7a8ff,14,4,1);sfx('orb');
         e.state='move';e.t=0;e.warn=0;e.castT=0.3;e.cd=rand(2.0,2.9)/spdMul(G.floor);}}
     contact(e,0.5);break;

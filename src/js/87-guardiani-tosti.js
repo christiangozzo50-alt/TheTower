@@ -3,7 +3,7 @@
    e sotto un terzo di vita entrano in «Ultima furia»: a volte attaccano con la mossa dopo senza fermarsi. Ogni attacco resta annunciato.
    La durezza cresce: poca al piano 5 e al 10, dove arriva chi ha appena cominciato, piena dal 25. I nemici normali non cambiano.
    ========================================================= */
-const gtK=f=>clamp((f-5)/20,0,1);   // 0 al piano 5, piena dal 25
+const gtK=f=>clamp((PD(f)-5)/20,0,1);   // 0 al piano 5, piena dal 25
 const GT={hp:f=>f>=TOP_FLOOR?1.25:1.1+.4*gtK(f),dmg:f=>1+.15*gtK(f),ritmo:f=>.03+.08*gtK(f),furia:1/3,catena:.45};
 const gtOn=e=>e&&e.type==='boss'&&!G.horde&&!G.pvp&&!G.tutorial;
 const _seGt=spawnEnemy;spawnEnemy=function(t,o){const e=_seGt.apply(this,arguments);if(gtOn(e)&&!(MP.live()&&!MP.host)&&!e.gt){e.gt=1;const k=GT.hp(G.floor);e.hp*=k;e.maxHp*=k;e.dmg*=GT.dmg(G.floor);}return e;};

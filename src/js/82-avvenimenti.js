@@ -9,8 +9,8 @@ if(EV.on)setTimeout(()=>cvCarica('eventi'),4600);
 /* ---------- quando: la scaletta dipende solo da un numero, così in co-op è uguale per tutti ----------
    Più piani passano senza niente, più è facile che tocchi; mai uguale agli ultimi quattro. */
 const AVV_DA={tempo:3,ladro:3,prigioniero:3,buio:3,maledetto:4,mercante:4,meteore:4,giganti:5,furia:5,campione:6},AVV_P=[0,.17,.33,.55,.85,1];
-function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
-    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=q&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
+function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=FERRO&&f>100?103:3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
+    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=PD(q)&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
 function avvScegli(f){if(AVV.forza){const e=AVV.forza;AVV.forza=null;return e;}if(MP.live())return avvPiano(MP.seed,f,true);if(G.avSeed==null||f<=1)G.avSeed=Math.floor(Math.random()*1e6);const e=avvPiano(G.avSeed,f,false);return e==='prigioniero'&&COMP.c?'ladro':e;}
 const _ecAv=enterCellar;enterCellar=function(){G.avSeed=null;avvVia();return _ecAv.apply(this,arguments);};
 /* ---------- cartello, scritte in alto, fumetti, freccia ---------- */

@@ -2183,9 +2183,12 @@ let TORRE=1,FERRO=false;
 // come si scrive un piano mentre si gioca: 5-1 è il quinto della Torre dei Re, 5-2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
 const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'-2':f+'-1',PNh=f=>PN(f).replace(/-\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
-const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
-      crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
-const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(f-1));
+// il piano contato dentro la sua torre: il 101 è il primo della Torre di Ferro. Numero di nemici, élite, velocità e quanti attaccano insieme ripartono da qui;
+// vita e danno di base (hpMul, dmgMul) usano invece il piano vero, perché nella seconda torre anche l'eroe ha numeri più grandi
+const PD=f=>f>100&&(FERRO||TORRE===2)?f-100:f;
+const crowdN=f=>Math.min(8+Math.round((PD(f)-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
+      crowdOld=f=>Math.min(8+(PD(f)-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
+const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(PD(f)-1));
 // santuari ogni 13 piani (13, 26, 39, 52, 66, 78, 91): se il multiplo di 13 è un piano del guardiano (65) il santuario è subito dopo
 const isBossFloor=f=>FERRO&&f>100?f%10===0:f%5===0,isSafeFloor=f=>FERRO&&f>100?(f-100)%13===0:f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
 
@@ -6148,8 +6151,8 @@ function spawnEnemy(type,o){
   let x=o.x;
   if(x==null){if(boss)x=G.horde?hordeBossX():GATE_X-5;else{for(let i=0;i<20;i++){x=rand(-HALF+2,GATE_X-2);if(Math.abs(x-P.x)>6)break;}}}
   // dal piano 10 alcuni nemici sono "élite": più grossi, più forti, più esperienza
-  const elite=!boss&&!o.summon&&f>=6&&Math.random()<Math.min(0.35,(f-5)*0.008);
-  const k=(boss?(0.8+f/80):1)*(elite?2.2:1);
+  const pd=PD(f),elite=!boss&&!o.summon&&pd>=6&&Math.random()<Math.min(0.35,(pd-5)*0.008);
+  const k=(boss?(0.8+(pd<f?pd*2:f)/80):1)*(elite?2.2:1);   // nella seconda torre anche i guardiani ripartono: il primo vale quanto il suo piano, l'ultimo quanto il 200
   const e={type,arch:boss?def.arch:null,def,x,y:A.fly?(boss?7:rand(4,6)):0,vx:0,vy:0,w:A.w,h:A.h,
     hp:A.hp*hpMul(f)*k*(boss?1:0.85),dmg:A.dmg*dmgMul(f)*(elite?1.3:1)*0.85,speed:A.speed*spdMul(f),
     face:x<P.x?1:-1,state:(!boss&&A.fly)?'hover':'move',t:0,cd:rand(1,2.2),touchCd:0,spawnT:boss?1.3:0.7,kbT:0,flash:0,warn:0,slowT:0,burn:null,flinch:0,landT:0,castT:0,walk:0,stunT:0,immT:0,
@@ -6157,7 +6160,7 @@ function spawnEnemy(type,o){
     elite,summon:!!o.summon,sc:elite?1.2:1,color:boss?def.color:A.color,eff:boss?def.eff:null,phase:1,blockN:0,adds:0};
   {const ck=(boss||G.horde||G.pvp)?1:crowdK(f);if(ck>1){e.hp*=ck;e.dmg*=1+(ck-1)*0.5;}e.crowd=ck;}   // meno nemici ma più forti
   // primi piani (1-4) più morbidi: un eroe appena creato, senza equipaggiamento, deve arrivare almeno al primo guardiano
-  if(!boss&&!G.horde&&!G.pvp&&f<5){e.hp*=0.85;e.dmg*=0.7;}
+  if(!boss&&!G.horde&&!G.pvp&&pd<5){e.hp*=0.85;e.dmg*=0.7;}
   if(G.event==='giganti'&&!boss&&G.scene==='tower'){e.sc*=1.4;e.w*=1.25;e.h*=1.3;if(!o.summon){e.hp*=1.9;e.dmg*=1.2;e.speed*=0.85;}}   // piano dei giganti
   e.spawnMax=e.spawnT;e.maxHp=e.hp;
   e.parts=boss?bossParts(def):enemyParts(type);
@@ -6287,8 +6290,8 @@ function updEnemy(e,realDt){
     if(e.state==='move'){if(!kb){e.face=dir;let want=0;if(dist<6)want=-dir;else if(dist>10)want=dir;e.vx=approach(e.vx,want*e.speed,20*dt);}if(e.cd<=0&&dist<17){e.state='wind';e.t=0;}}
     else if(e.state==='wind'){e.face=dir;if(!kb)e.vx=approach(e.vx,0,20*dt);e.warn=e.t/0.65;
       if(Math.random()<0.6){const a=Math.random()*TAU;burst(e.x+e.face*0.6+Math.cos(a)*0.8,e.y+2.3+Math.sin(a)*0.8,0xb46cff,1,0.5,0,0);}
-      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=G.floor>=20?3:1;
-        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:G.floor>=15?0.6:0});}
+      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=PD(G.floor)>=20?3:1;
+        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:PD(G.floor)>=15?0.6:0});}
         burst(ox,oy,0xd7a8ff,14,4,1);sfx('orb');
         e.state='move';e.t=0;e.warn=0;e.castT=0.3;e.cd=rand(2.0,2.9)/spdMul(G.floor);}}
     contact(e,0.5);break;
@@ -7163,7 +7166,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
-  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(f===3||f===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
+  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').innerHTML=PNh(f);$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
@@ -7248,8 +7251,8 @@ let hintTimer=0;
 function setHint(text,dur){const h=$('hint');if(text){h.textContent=text;h.classList.add('show');hintTimer=dur;}else{h.classList.remove('show');hintTimer=0;}}
 function updFloor(dt){
   const alive=aliveCount();
-  const maxAlive=Math.round(Math.min(14,3+Math.floor(G.floor/8))*mpCapMul());
-  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(G.floor/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
+  const maxAlive=Math.round(Math.min(14,3+Math.floor(PD(G.floor)/8))*mpCapMul());
+  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(PD(G.floor)/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
   const left=aliveCount()+G.queue.length;drawCounter(left);
   if(!G.cleared&&left===0&&G.enemies.length>0&&!(G.tutorial&&!(G.tut&&G.tut.final))){
     G.cleared=true;STATS.floors++;
@@ -11799,13 +11802,13 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
-function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
+function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
-  if(R()<0.55){const n=f>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
+  if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
-  if(f>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
-  if(f>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
+  if(PD(f)>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
+  if(PD(f)>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
   return out;}
 const _sfNov=startFloor;
 startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=null;G.stDmg=0;G.stMax=0;G.stN=0;G.boss0=false;
@@ -14566,7 +14569,7 @@ updPlayer=function(dt){const fight=G.scene==='tower'&&!G.safe&&!P.dead&&G.state=
 
 /* ---------- 2 · attacchi a turno ---------- */
 // quanti nemici normali possono caricare un colpo insieme: 3 all'inizio, fino a 8 in cima. Vita, danni e numero non cambiano.
-const turnMax=()=>3+Math.floor(G.floor/20);
+const turnMax=()=>3+Math.floor(PD(G.floor)/20);
 const TURN={n:0,last:-9};
 const isReady=e=>e.warn>0||e.state==='wind'||e.state==='fade';
 const _ueTurn=updEnemy;
@@ -17419,8 +17422,8 @@ if(EV.on)setTimeout(()=>cvCarica('eventi'),4600);
 /* ---------- quando: la scaletta dipende solo da un numero, così in co-op è uguale per tutti ----------
    Più piani passano senza niente, più è facile che tocchi; mai uguale agli ultimi quattro. */
 const AVV_DA={tempo:3,ladro:3,prigioniero:3,buio:3,maledetto:4,mercante:4,meteore:4,giganti:5,furia:5,campione:6},AVV_P=[0,.17,.33,.55,.85,1];
-function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
-    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=q&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
+function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=FERRO&&f>100?103:3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
+    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=PD(q)&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
 function avvScegli(f){if(AVV.forza){const e=AVV.forza;AVV.forza=null;return e;}if(MP.live())return avvPiano(MP.seed,f,true);if(G.avSeed==null||f<=1)G.avSeed=Math.floor(Math.random()*1e6);const e=avvPiano(G.avSeed,f,false);return e==='prigioniero'&&COMP.c?'ladro':e;}
 const _ecAv=enterCellar;enterCellar=function(){G.avSeed=null;avvVia();return _ecAv.apply(this,arguments);};
 /* ---------- cartello, scritte in alto, fumetti, freccia ---------- */
@@ -17825,7 +17828,7 @@ const oggSlot=o=>o.slot||'weapon',oggN={weapon:'Arma',elmo:'Elmo',corazza:'Coraz
 const oggOra=s=>s==='weapon'?G.weapon:G.gear[s];
 const oggId=o=>{const i=INV.items.find(i=>i.w===o||i.g===o);return i&&i.id;};
 // quanti colpi di una Guardia scheletro reggi a un certo piano: l'armatura detta in modo che si capisca
-const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(f<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
+const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(PD(f)<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
 const reggi=(hp,arm,f)=>Math.max(1,hp/Math.max(1,colpoDi(f,arm)));
 const reggiN=v=>v>=20?String(Math.round(v)):v.toFixed(1).replace('.',',');
 const blocca=a=>Math.round(Math.min(.8,Math.max(0,a))*100)+'%';
@@ -17927,7 +17930,7 @@ const _rpRg=renderPauseInfo;renderPauseInfo=function(){const r=_rpRg.apply(this,
    e sotto un terzo di vita entrano in «Ultima furia»: a volte attaccano con la mossa dopo senza fermarsi. Ogni attacco resta annunciato.
    La durezza cresce: poca al piano 5 e al 10, dove arriva chi ha appena cominciato, piena dal 25. I nemici normali non cambiano.
    ========================================================= */
-const gtK=f=>clamp((f-5)/20,0,1);   // 0 al piano 5, piena dal 25
+const gtK=f=>clamp((PD(f)-5)/20,0,1);   // 0 al piano 5, piena dal 25
 const GT={hp:f=>f>=TOP_FLOOR?1.25:1.1+.4*gtK(f),dmg:f=>1+.15*gtK(f),ritmo:f=>.03+.08*gtK(f),furia:1/3,catena:.45};
 const gtOn=e=>e&&e.type==='boss'&&!G.horde&&!G.pvp&&!G.tutorial;
 const _seGt=spawnEnemy;spawnEnemy=function(t,o){const e=_seGt.apply(this,arguments);if(gtOn(e)&&!(MP.live()&&!MP.host)&&!e.gt){e.gt=1;const k=GT.hp(G.floor);e.hp*=k;e.maxHp*=k;e.dmg*=GT.dmg(G.floor);}return e;};
@@ -18240,7 +18243,8 @@ function falGioc(H){for(const M of [MP.players,HUB.players,SPEC.mates])if(M)for(
    - Torre dei Re: piani 1-100. Torre di Ferro: piani 101-200, si apre battendo il piano 100 e ogni scalata riparte dal 101.
    - Ogni torre ha il suo armadio (inv / inv2) e il suo salvataggio al letto (runsave / runsave2). Livelli, rubini ed eroi sono in comune.
    - Nella seconda torre vita e danno dell'eroe hanno una scala più grande, perché ce l'hanno anche i nemici:
-     FE_HP e FE_DMG (file 10) per gli oggetti, FE.vita per l'eroe. La formula dei nemici è la stessa della prima torre, che continua oltre il 100.
+     FE_HP e FE_DMG (file 10) per gli oggetti, FE.vita per l'eroe. Vita e danno di base dei nemici seguono la formula della prima torre, che continua oltre il 100.
+   - Il resto riparte da capo (PD, file 03): al 101 ci sono 8 nemici, niente élite e velocità bassa, come al piano 1; poi si sale con lo stesso ritmo.
    - Classifica unica: conta il piano più alto, da 1 a 200.
    - In co-op sceglie chi ospita. Chi non ha ancora aperto la torre può giocare da ospite: niente sblocchi, record o classifica.
    ========================================================= */
@@ -18270,7 +18274,7 @@ function feKit(c){const e=INV.eq[c.id]||(INV.eq[c.id]={});for(const k of FE.kit)
 const feBonus=(cls,pr)=>cls&&cls.ferro?FE.bonus*(1-clamp(((pr&&pr.lv)||1)-1,0,79)/79):0;
 const _csFe=classStats;classStats=function(cls,pr){const s=_csFe.apply(this,arguments);if(TORRE!==2)return s;const b=feBonus(cls,pr);s.maxHp=Math.round((s.maxHp+10*b*.5)*FE.vita);s.lvDmg+=.04*b*.75;s.armor+=.0023*b;s.crit+=.0021*b;return s;};
 // i nemici seguono la stessa formula della prima torre, che continua; in più crescono loro quello che nella scalata crescono carte e oggetti.
-// Misurato con i giocatori simulati (strumenti/bot.mjs): al 101 si perde poca vita per piano, al 200 un po' più che al 99.
+// Misurato con i giocatori simulati (strumenti/bot.mjs): al 101 si perde poca vita, come al piano 1; a parità di mostri il 197 costa circa il doppio del 97.
 const FE_N=f=>Math.pow(clamp((f-101)/99,0,1),.7),FE_NV=f=>1+2.6*FE_N(f),FE_ND=f=>1+2*FE_N(f);
 const _seFe=spawnEnemy;spawnEnemy=function(){const e=_seFe.apply(this,arguments);if(e&&FERRO&&!e.fe&&!G.pvp&&!G.horde&&!(MP.live()&&!MP.host)){e.fe=1;const q=e.type==='boss'?.45:1,k=1+(FE_NV(G.floor)-1)*q;e.hp*=k;e.maxHp*=k;e.dmg*=1+(FE_ND(G.floor)-1)*q;}return e;};
 /* ---------- entrare, salire, uscire ---------- */

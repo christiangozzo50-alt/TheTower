@@ -9,7 +9,7 @@ const oggSlot=o=>o.slot||'weapon',oggN={weapon:'Arma',elmo:'Elmo',corazza:'Coraz
 const oggOra=s=>s==='weapon'?G.weapon:G.gear[s];
 const oggId=o=>{const i=INV.items.find(i=>i.w===o||i.g===o);return i&&i.id;};
 // quanti colpi di una Guardia scheletro reggi a un certo piano: l'armatura detta in modo che si capisca
-const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(f<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
+const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(PD(f)<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
 const reggi=(hp,arm,f)=>Math.max(1,hp/Math.max(1,colpoDi(f,arm)));
 const reggiN=v=>v>=20?String(Math.round(v)):v.toFixed(1).replace('.',',');
 const blocca=a=>Math.round(Math.min(.8,Math.max(0,a))*100)+'%';

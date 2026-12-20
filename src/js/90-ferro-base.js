@@ -3,7 +3,8 @@
    - Torre dei Re: piani 1-100. Torre di Ferro: piani 101-200, si apre battendo il piano 100 e ogni scalata riparte dal 101.
    - Ogni torre ha il suo armadio (inv / inv2) e il suo salvataggio al letto (runsave / runsave2). Livelli, rubini ed eroi sono in comune.
    - Nella seconda torre vita e danno dell'eroe hanno una scala più grande, perché ce l'hanno anche i nemici:
-     FE_HP e FE_DMG (file 10) per gli oggetti, FE.vita per l'eroe. La formula dei nemici è la stessa della prima torre, che continua oltre il 100.
+     FE_HP e FE_DMG (file 10) per gli oggetti, FE.vita per l'eroe. Vita e danno di base dei nemici seguono la formula della prima torre, che continua oltre il 100.
+   - Il resto riparte da capo (PD, file 03): al 101 ci sono 8 nemici, niente élite e velocità bassa, come al piano 1; poi si sale con lo stesso ritmo.
    - Classifica unica: conta il piano più alto, da 1 a 200.
    - In co-op sceglie chi ospita. Chi non ha ancora aperto la torre può giocare da ospite: niente sblocchi, record o classifica.
    ========================================================= */
@@ -33,7 +34,7 @@ function feKit(c){const e=INV.eq[c.id]||(INV.eq[c.id]={});for(const k of FE.kit)
 const feBonus=(cls,pr)=>cls&&cls.ferro?FE.bonus*(1-clamp(((pr&&pr.lv)||1)-1,0,79)/79):0;
 const _csFe=classStats;classStats=function(cls,pr){const s=_csFe.apply(this,arguments);if(TORRE!==2)return s;const b=feBonus(cls,pr);s.maxHp=Math.round((s.maxHp+10*b*.5)*FE.vita);s.lvDmg+=.04*b*.75;s.armor+=.0023*b;s.crit+=.0021*b;return s;};
 // i nemici seguono la stessa formula della prima torre, che continua; in più crescono loro quello che nella scalata crescono carte e oggetti.
-// Misurato con i giocatori simulati (strumenti/bot.mjs): al 101 si perde poca vita per piano, al 200 un po' più che al 99.
+// Misurato con i giocatori simulati (strumenti/bot.mjs): al 101 si perde poca vita, come al piano 1; a parità di mostri il 197 costa circa il doppio del 97.
 const FE_N=f=>Math.pow(clamp((f-101)/99,0,1),.7),FE_NV=f=>1+2.6*FE_N(f),FE_ND=f=>1+2*FE_N(f);
 const _seFe=spawnEnemy;spawnEnemy=function(){const e=_seFe.apply(this,arguments);if(e&&FERRO&&!e.fe&&!G.pvp&&!G.horde&&!(MP.live()&&!MP.host)){e.fe=1;const q=e.type==='boss'?.45:1,k=1+(FE_NV(G.floor)-1)*q;e.hp*=k;e.maxHp*=k;e.dmg*=1+(FE_ND(G.floor)-1)*q;}return e;};
 /* ---------- entrare, salire, uscire ---------- */
