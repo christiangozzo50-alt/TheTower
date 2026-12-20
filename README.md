@@ -82,3 +82,10 @@ Forma: `modelli/eroi/diva.py` → `eroi/lanciere3-4.bin`. Per costruirla dal viv
 
 ## Consigli prima di salire
 Alla prima scalata dopo un aggiornamento il gioco si ferma e mostra le schede di `src/js/98c-consigli.js` (3 secondi minimi l'una, ognuna una volta sola). Per spiegare una novità aggiungi una scheda in `CN_S` con un id mai usato. Le altre spiegazioni (`ntip`) escono solo a piano pulito.
+
+## Mosse speciali
+
+Gli effetti delle mosse speciali e delle carte sono forme modellate in Blender (`modelli/mosse/`: `fuoco.py` per il Mago e le meteore,
+`eroi.py` per tutti gli altri, attrezzi in `fx_lib.py`). `python3 modelli/mosse/cuoci.py fuoco eroi/fx_fuoco-1.bin` (e lo stesso con `eroi`)
+le scrive nei file che usa il gioco; se si cambiano, alzare il numero nel nome del file e `MS.ver` in `src/js/92-mosse-nuove.js`.
+Il codice che le colora e le anima, una tavolozza e un sigillo per classe, è in `src/js/92-mosse-nuove.js`.

@@ -5946,16 +5946,21 @@ function fxVortex(x,y,col,dur,r){const o=new THREE.Object3D();return fxAdd(o,dur
 function fxAura(col,dur){const o=new THREE.Object3D();return fxAdd(o,dur,(o,k)=>{if(!hero)return;for(const m of hero.mats)if(m.emissive){m.emissive.setHex(col);m.emissiveIntensity=0.9*(1-k);}});}
 function abilityFx(n,ab){const col=G.cls.fx||CLS_COL[G.cls.id]||0x7ff0e4,x=P.x,y=P.y,big=n===3,css='#'+col.toString(16).padStart(6,'0');
   G.abilSlow=big?0.55:n===2?0.3:0.16;
-  fxRing(x,y+0.06,0,col,big?7:n===2?5:3.6,big?0.8:0.55);fxRing(x,y+1.1,0,0xffffff,big?4.5:2.8,0.45,true,Math.PI/2);if(big)fxRing(x,y+0.06,0,0xffffff,4,0.5);
+  // classi con le mosse rifatte (92-mosse-nuove.js): cerchio di lancio nuovo; le altre quello di prima
+  const nuovo=typeof msLancio==='function'&&msLancio(n,G.cls,x,y);
+  if(nuovo){burst(x,y+1.2,col,big?46:n===2?30:20,big?11:8,3,0.4);burst(x,y+1.2,0xffffff,big?18:8,6,2,0.2);}
+  else{fxRing(x,y+0.06,0,col,big?7:n===2?5:3.6,big?0.8:0.55);fxRing(x,y+1.1,0,0xffffff,big?4.5:2.8,0.45,true,Math.PI/2);if(big)fxRing(x,y+0.06,0,0xffffff,4,0.5);
   fxPillar(x,y,0,col,big?1.6:n===2?1.1:0.8,big?11:7,big?0.9:0.55);
   burst(x,y+1.2,col,big?80:n===2?50:32,big?13:9,3,0.4);burst(x,y+1.2,0xffffff,big?36:16,7,2,0.2);
-  for(let i=0;i<(big?14:8);i++){const a=i/(big?14:8)*TAU;burst(x+Math.cos(a)*1.2,y+0.2,col,2,4,5,-0.2,Math.sin(a)*0.8);}
+  for(let i=0;i<(big?14:8);i++){const a=i/(big?14:8)*TAU;burst(x+Math.cos(a)*1.2,y+0.2,col,2,4,5,-0.2,Math.sin(a)*0.8);}}
   shake(big?0.7:n===2?0.4:0.25);G.camPunch=Math.max(G.camPunch||0,big?0.7:0.4);G.hitstop=Math.max(G.hitstop,big?0.08:0.03);
   const sp=$('abilSplash');sp.style.setProperty('--c',css);sp.querySelector('b').textContent=ab.name+(big?'!':'');sp.classList.remove('on','big');void sp.offsetWidth;sp.classList.add('on');if(big)sp.classList.add('big');
   if(n>1){const fl=$('abilFlash');fl.style.setProperty('--c',css);fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}
-  fxSigil(x,y,0,col,big?4.2:n===2?3:2.2,big?1.4:1);fxRays(x,y+1.2,0,col,big?18:12,big?6:4,big?0.6:0.45);fxVortex(x,y,col,big?0.9:0.6,big?1.4:1);fxAura(col,big?0.9:0.6);
+  if(!nuovo){fxSigil(x,y,0,col,big?4.2:n===2?3:2.2,big?1.4:1);fxRays(x,y+1.2,0,col,big?18:12,big?6:4,big?0.6:0.45);fxVortex(x,y,col,big?0.9:0.6,big?1.4:1);}
+  fxAura(col,big?0.9:0.6);
   for(let i=0;i<(big?4:2);i++)later(i*0.06,()=>spawnGhost(col));
-  if(big){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}}
+  if(big&&!nuovo){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}
+  else if(big)later(0.12,()=>{burst(x,y+0.3,col,40,14,2,0.6);shake(0.5);});}
 const FX=()=>G.cls.fx||0x7ff0e4;
 function later(t,fn){const a=G.inAbil;G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
 function updTimers(dt){for(const k of G.timers){k.t-=dt;if(k.t<=0&&!k.done){k.done=true;if(!P.dead)k.fn();}}if(G.timers.some(k=>k.done))G.timers=G.timers.filter(k=>!k.done);}
@@ -6001,10 +6006,14 @@ function doAbility(id){
     xs.forEach((x,i)=>later(0.08*i,()=>pProj({x:clamp(x,L,R),y:CEIL-0.5,vx:0,vy:-34,w:0.5,h:1.8,dmg:weaponDamage()*1.3,life:0.6,kind:'spear',kb:3,pierce:true})));sfx('thrust');break;}
   case 'mille':nearest(5,P.x,16).forEach((e,i)=>later(0.13*i,()=>{if(!e.dead)shadowStep(e);}));P.invul=Math.max(P.invul,0.9);break;
   // --- mago del fuoco ---
-  case 'palla':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*16,vy:0,kind:'bolt',col:0xff7a2e,sz:2.2,w:1,h:1,dmg:weaponDamage()*1.6,boom:2.6,effect:'fuoco',life:1.3});sfx('orb');break;
+  case 'palla':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*16,vy:0,kind:msTutto()?'cometa':'bolt',col:0xff7a2e,sz:2.2,w:1,h:1,dmg:weaponDamage()*1.6,boom:2.6,effect:'fuoco',life:1.3,fxBoom:'scoppio',fxS:1.15});
+    if(msTutto())burst(cx+f*0.4,cy,0xffd27a,18,6,1,0.2);sfx('orb');break;
   case 'meteora':{const xs=nearest(5,P.x,16).map(e=>e.x);while(xs.length<5)xs.push(P.x+f*rand(2,10));
+    if(msTutto()){   // rifatta: un sigillo a terra segna dove cade ogni meteora, che arriva in diagonale e si schianta
+      const T=(CEIL-0.4)/26;xs.forEach((x0,i)=>{const x=clamp(x0+rand(-0.5,0.5),L,R),da=clamp(x-f*rand(3,5),L,R);fxMossa('sigillo',x,0,0.42+0.16*i+T,1.5);
+        later(0.16*i+0.12,()=>pProj({x:da,y:CEIL,vx:(x-da)/T,vy:-26,kind:'meteor',look:'lava',col:0xff6a18,w:1.2,h:1.2,dmg:weaponDamage()*1.5,boom:2.4,effect:'fuoco',life:2,fxBoom:'impatto',fxS:1}));});sfx('roar');break;}
     xs.forEach((x,i)=>later(0.18*i,()=>pProj({x:clamp(x+rand(-0.5,0.5),L,R),y:CEIL,vx:rand(-2,2),vy:-26,kind:'meteor',w:1.2,h:1.2,dmg:weaponDamage()*1.5,boom:2.4,effect:'fuoco',life:2})));sfx('roar');break;}
-  case 'fenice':P.chargeT=0.6;P.chargeKind='fenice';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.7);burst(P.x,P.y+1,0xff7a2e,30,6,2);sfx('dash');break;
+  case 'fenice':P.chargeT=0.6;P.chargeKind='fenice';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.7);burst(P.x,P.y+1,0xff7a2e,30,6,2);fxMossa('fenice',P.x,P.y,f,1.5);sfx('dash');break;
   // --- strega del gelo ---
   case 'lanciaghiaccio':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*26,vy:0,kind:'bolt',col:0x8fdcff,sz:1.6,w:1.4,h:0.6,dmg:weaponDamage()*2,pierce:true,effect:'gelo',life:1});sfx('thrust');break;
   case 'nova':burst(P.x,P.y+1,0x8fdcff,60,12,1,0.2);burst(P.x,P.y+1,0xffffff,20,8,1);shake(0.35);sfx('zap');aoe(P.x,P.y+1,5,1.1,{stun:2,effect:'gelo',kb:4});break;
@@ -6033,8 +6042,8 @@ function doAbility(id){
   case 'giudizio':P.throwT=0.32;pProj({x:cx,y:cy,vx:f*22,vy:0,kind:'bolt',col:0xffe08a,sz:2,w:1.4,h:1.2,dmg:weaponDamage()*1.8,pierce:true,life:1.1,kb:10});sfx('heavy');break;
   case 'scudodivino':P.shieldT=4;for(let i=0;i<8;i++)later(i*0.5,()=>{burst(P.x,P.y+1,0xffe08a,14,5,1,0.2);aoe(P.x,P.y+1,2.6,0.4,{kb:5,noCombo:true});});break;
   // --- arciere ---
-  case 'raffica':for(let i=0;i<5;i++)later(i*0.08,()=>{P.atk=null;startAttack(true);const am=aimAngle(P.x+P.face*0.8,P.y+1.35,P.face)||0;pProj({x:P.x+P.face*0.8,y:P.y+1.35,vx:P.face*32*Math.cos(am),vy:32*Math.sin(am)+rand(-0.5,0.5),kind:'arrow',w:0.8,h:0.55,homing:2.2,dmg:weaponDamage()*0.9,life:0.8});sfx('arrow');});break;
-  case 'pioggiafrecce':{const tg=nearest(1,P.x,14)[0],cx2=tg?tg.x:P.x+f*6;for(let i=0;i<16;i++)later(0.25+i*0.06,()=>pProj({x:clamp(cx2+rand(-3,3),L,R),y:CEIL,vx:f*-2,vy:-30,kind:'arrow',w:0.3,h:0.8,dmg:weaponDamage()*0.8,life:0.7}));P.throwT=0.3;sfx('arrow');break;}
+  case 'raffica':for(let i=0;i<5;i++)later(i*0.08,()=>{P.atk=null;startAttack(true);const am=aimAngle(P.x+P.face*0.8,P.y+1.35,P.face)||0;pProj({x:P.x+P.face*0.8,y:P.y+1.35,vx:P.face*32*Math.cos(am),vy:32*Math.sin(am)+rand(-0.5,0.5),kind:'arrow',col:0xd9e8a1,w:0.8,h:0.55,homing:2.2,dmg:weaponDamage()*0.9,life:0.8});sfx('arrow');});break;
+  case 'pioggiafrecce':{const tg=nearest(1,P.x,14)[0],cx2=tg?tg.x:P.x+f*6;for(let i=0;i<16;i++)later(0.25+i*0.06,()=>pProj({x:clamp(cx2+rand(-3,3),L,R),y:CEIL,vx:f*-2,vy:-30,kind:'arrow',col:0xd9e8a1,w:0.3,h:0.8,dmg:weaponDamage()*0.8,life:0.7}));P.throwT=0.3;sfx('arrow');break;}
   case 'colpopreciso':P.throwT=0.32;later(0.15,()=>{pProj({x:P.x+P.face,y:P.y+1.35,vx:P.face*40,vy:0,kind:'bolt',col:0xffffff,sz:1.4,w:1.6,h:0.6,dmg:weaponDamage()*3.5,pierce:true,life:0.8,kb:12});shake(0.3);sfx('heavy');});break;
   // --- samurai ---
   case 'iaido':P.chargeT=0.28;P.chargeKind='iaido';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.4);sfx('dash');break;
@@ -6759,7 +6768,7 @@ const sonicGeo=new THREE.RingGeometry(0.35,0.6,20,1,-1.1,2.2),sonicMat=new THREE
 const spearGeo=cap3(0.07,1.8,8);spearGeo.rotateZ(Math.PI/2);const spearMat=new THREE.MeshBasicMaterial({color:0x9ff5ec});
 const knifeGeo=new THREE.ConeGeometry(0.07,0.5,8);knifeGeo.rotateZ(-Math.PI/2);const knifeMat=new THREE.MeshBasicMaterial({color:0xd7b8ff});
 const meteorGeo=sph(0.7,20,14),meteorMat=new THREE.MeshBasicMaterial({color:0xff7a2e});
-const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
+const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,cometa:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
 // colpo magico: nucleo bianco, alone colorato, coda luminosa orientata sulla direzione, scintille dietro
 const boltGeo=sph(0.17,14,10),boltTailGeo=(()=>{const g=new THREE.ConeGeometry(0.2,1.4,12,1,true);g.rotateZ(Math.PI/2);g.translate(-0.62,0,0);return g;})();
 const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMaterial({color:0xffffff}),
@@ -6768,8 +6777,8 @@ const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMa
 function spawnProj(o){
   if(G.scene!=='tower')return;
   o.dead=false;o.hit=new Set();o.g=o.g||0;
-  const pm=o.owner==='p';let m;
-  switch(o.kind){
+  const pm=o.owner==='p';let m=typeof msProiettile==='function'?msProiettile(o):null;   // aspetto nuovo delle mosse rifatte (92)
+  if(!m)switch(o.kind==='cometa'?'bolt':o.kind){
   case 'orb':m=new THREE.Mesh(orbGeo,pm?orbMatP:orbMatE);o.halo=new THREE.Mesh(haloGeo,pm?haloMatP:haloMatE);m.add(o.halo);break;
   case 'wave':m=new THREE.Mesh(waveGeo,waveMat);m.scale.set((o.vx>0?1:-1)*(o.sz||1),o.sz||1,1);break;
   case 'arrow':m=new THREE.Mesh(arrowGeo,arrowMat);break;
@@ -6794,10 +6803,10 @@ function updProjs(dt){
       if(b){const a=Math.atan2(b.y+b.h/2-p.y,b.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
     else if(p.homing&&!P.dead){const a=Math.atan2(P.y+1-p.y,P.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}
     p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p')boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);else meteorBoom(p);continue;}
+    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p'){msBoom(p,p.x,0.5);boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);}else meteorBoom(p);continue;}
     if(p.kind==='spear'&&p.vy<-5&&p.y<0.2){p.dead=true;burst(p.x,0.2,0x7ff0e4,10,4,2);continue;}
     if(p.life<=0||p.x<-HALF+0.4||p.x>GATE_X||(GROUNDED[p.kind]&&p.y<0.1)){p.dead=true;
-      if(p.boom&&p.owner==='p')boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);
+      if(p.boom&&p.owner==='p'){msBoom(p,p.x,Math.max(0.4,p.y));boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}
       if(p.kind==='bolt')burst(p.x,Math.max(0.2,p.y),p.col||0xb48cff,10,4,1);
       if(p.kind==='orb')burst(p.x,Math.max(0.2,p.y),0xd7a8ff,6,3,1);else if(p.kind==='glob'||p.kind==='fire')burst(p.x,Math.max(0.2,p.y),p.kind==='glob'?0x9ae06a:0xff7a2e,6,3,1);continue;}
     const y1=p.kind==='shock'?p.y:p.y-p.h/2;
@@ -6809,11 +6818,12 @@ function updProjs(dt){
     }else{
       for(const e of G.enemies){if(e.dead||e.spawnT>0||p.hit.has(e)||(p.ghost&&e.pvp!=null))continue;
         if(overlap(p.x-p.w/2,p.x+p.w/2,y1,y1+p.h,e)){p.hit.add(e);hitEnemy(e,p.dmg,p.vx>0?1:-1,{kb:p.kb||4,effect:p.effect,upx:p.upx});
-          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom)boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
+          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='cometa'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom){msBoom(p,p.x,p.y);boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);}else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
       if(p.kind==='shock'&&Math.random()<0.6)burst(p.x,0.2,0x7ff0e4,1,2,2);
       if(p.kind==='spear'&&Math.random()<0.7)burst(p.x-Math.sign(p.vx)*0.8,p.y,0x7ff0e4,1,1,0,0);
     }
     p.mesh.position.set(p.x,p.kind==='shock'?p.y+0.5:p.y,0);
+    if(p.fxa){p.fxa(p,dt);continue;}
     if(p.kind==='wave')p.mesh.material.opacity=Math.min(0.85,p.life*3);
     else if(p.kind==='arrow'||p.kind==='spear'||p.kind==='knife'||p.kind==='sonic')p.mesh.rotation.z=Math.atan2(p.vy,p.vx);
     else if(p.kind==='bolt'){p.mesh.rotation.z=Math.atan2(p.vy,p.vx);if(p.mesh.userData.halo)p.mesh.userData.halo.scale.setScalar(1.15+Math.sin(G.time*30+p.x)*0.15);
@@ -6821,7 +6831,7 @@ function updProjs(dt){
     else if(p.kind==='bone')p.mesh.rotation.z+=dt*14;
     else if((p.kind==='fire'||p.kind==='meteor')&&Math.random()<0.5)burst(p.x,p.y,0xff7a2e,1,1,1,-0.3);
   }
-  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){scene.remove(G.projs[i].mesh);G.projs.splice(i,1);}}
+  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){const q=G.projs[i];scene.remove(q.mesh);if(q.onVia)q.onVia();G.projs.splice(i,1);}}
 }
 
 /* =========================================================
@@ -9221,7 +9231,7 @@ updProjs=function(dt){
       if(noFoes&&p.homing){let b=null,bd=14;for(const q of bs){const d=Math.hypot(q.g.position.x-p.x,0.7-p.y);if(d<bd){bd=d;b=q;}}
         if(b){const a=Math.atan2(0.7-p.y,b.g.position.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),k=Math.max(p.homing,3),na=cur+clamp(wrapA(a-cur),-k*dt,k*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
       for(const b of bs){if(b.dead)continue;if(Math.abs(b.g.position.x-p.x)<0.6+p.w/2&&p.y<1.5&&p.y>-0.2){if(!p.bHit)p.bHit=new Set();if(p.bHit.has(b))continue;p.bHit.add(b);breakBarrel(b,p.vx>0?1:-1);
-        if(!p.pierce&&p.kind!=='shock'&&p.kind!=='wave'){p.dead=true;burst(p.x,p.y,p.col||0xb48cff,10,4,1);if(p.boom)boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}break;}}}}
+        if(!p.pierce&&p.kind!=='shock'&&p.kind!=='wave'){p.dead=true;burst(p.x,p.y,p.col||0xb48cff,10,4,1);if(p.boom){msBoom(p,p.x,Math.max(0.4,p.y));boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}}break;}}}}
   return _upP(dt);};
 
 /* ---------- armature intonate al personaggio ---------- */
@@ -10946,7 +10956,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1797794320';
+const BUILD_ID='1797798085';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -11586,7 +11596,7 @@ hitEnemy=function(e,base,dir,o){o=o||{};
   if(!e||!cardOn()||e.pvp!=null||o.env)return _hitCard(e,base,dir,o);
   const lx=lvC('esecuz');
   if(lx&&!o.card&&base>0&&e.type!=='boss'&&!e.dead&&!(e.spawnT>0)&&e.maxHp>0&&e.hp/e.maxHp<(lx>1?0.25:0.15)){
-    base=Math.max(base,e.hp+10);o=Object.assign({},o,{unblockable:true});popNum(e.x,e.y+e.h+0.7,'Esecuzione!','crit');fxSlash(e.x,e.y+e.h*0.55,0,0xff4d6d,1.3,0,0.6,0.3);}
+    base=Math.max(base,e.hp+10);o=Object.assign({},o,{unblockable:true});popNum(e.x,e.y+e.h+0.7,'Esecuzione!','crit');if(!fxMossa('esecuzione',e.x,e.y+e.h*0.55,0,0,'samurai'))fxSlash(e.x,e.y+e.h*0.55,0,0xff4d6d,1.3,0,0.6,0.3);}
   const r=_hitCard(e,base,dir,o);
   const lc=lvC('catena');
   if(lc&&o.melee&&!o.card){G.chainN=(G.chainN||0)+1;const evT=lvC('evo_tuono');if(G.chainN>=(evT?3:lc>1?4:5)){G.chainN=0;let from=e;const list=foesNear(e.x,e.y+e.h/2,evT?10:8,e).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x)).slice(0,evT?7:lc>1?5:3);
@@ -11595,13 +11605,13 @@ hitEnemy=function(e,base,dir,o){o=o||{};
 
 /* ---------- Gelo critico: chiamato dai colpi critici ---------- */
 function cardCrit(e,dir){const lg=lvC('gelo');if(!lg||!cardOn()||!e||(G.frostT||0)>G.time)return;G.frostT=G.time+0.35;
-  const r=lg>1?3.6:2.5,x=e.x,y=e.y+e.h/2;fxRing(x,y,0,0x8fdcff,r,0.4,true);burst(x,y,0xbfeaff,16,5,1,0.2);
+  const r=lg>1?3.6:2.5,x=e.x,y=e.y+e.h/2;if(!fxMossa('gelo',x,y,r,0,'criomante'))fxRing(x,y,0,0x8fdcff,r,0.4,true);burst(x,y,0xbfeaff,16,5,1,0.2);
   for(const t of foesNear(x,y,r,null))cardHit(t,0.12,t.x>=x?1:-1,{effect:'gelo',kb:0.5});}
 
 /* ---------- uccisioni tue: cadaveri esplosivi e rubini ---------- */
 function onMyKill(x,y,e){if(!cardOn())return;
   const lk=lvC('cadaveri');if(lk&&!(e&&e.type==='boss')){const r=lk>1?3:2.2,mul=lk>1?0.8:0.5;
-    setTimeout(()=>{if(!cardOn())return;burst(x,y,0xff7a2e,22,7,3,0.3);burst(x,y,0xffd27a,10,5,2,0.2);fxRing(x,y,0,0xff7a2e,r,0.35,true);sfx('boom');shake(0.15);
+    setTimeout(()=>{if(!cardOn())return;burst(x,y,0xff7a2e,22,7,3,0.3);burst(x,y,0xffd27a,10,5,2,0.2);if(!fxMossa('scoppio',x,y,0,r/2.6,'mago'))fxRing(x,y,0,0xff7a2e,r,0.35,true);sfx('boom');shake(0.15);
       for(const t of foesNear(x,y,r,e))cardHit(t,mul,t.x>=x?1:-1,{kb:7,ky:5});},90);}
   const lr=lvC('rubini');if(lr&&Math.random()<(lr>1?0.28:0.15))addCoins((lr>1?2:1)+Math.floor(G.floor/12)+(e&&e.elite?3:0),x,y+1.2);}
 const _keCard=killEnemy;
@@ -11617,17 +11627,17 @@ const _hpCard=hurtPlayer;
 hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!lvC('spine')||!cardOn()||P.dead)return _hpCard(d,fx,eff);
   const h0=P.hp,r=_hpCard(d,fx,eff);
   if(P.hp<h0&&fx!=null){const near=foes().filter(e=>Math.abs(e.x-fx)<1.2&&Math.abs(e.x-P.x)<3.2).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
-    if(near){cardHit(near,lvC('spine')>1?1.3:0.7,near.x>=P.x?1:-1,{kb:6});fxSpikes(P.x,P.y,0,0xc9e08a,7,1.2,0.9,0.35);}}
+    if(near){cardHit(near,lvC('spine')>1?1.3:0.7,near.x>=P.x?1:-1,{kb:6});if(!fxMossa('spine',P.x,P.y,0,0,'druido'))fxSpikes(P.x,P.y,0,0xc9e08a,7,1.2,0.9,0.35);}}
   return r;};
 
 /* ---------- ogni fotogramma nella torre: scia di fuoco, turbine ---------- */
 function cardTick(dt){if(!cardOn()||G.state!=='play'){return;}
   // scia di fuoco
   const ls=lvC('scia');if(ls&&P.dashT>0&&!P.dead){G.trailD=(G.trailD||0)+Math.abs(P.vx)*dt;if(G.trailD>1.1&&P.y<2.5){G.trailD=0;
-      addZone({x:clamp(P.x,-HALF+1,GATE_X-1),r:0.85,t:ls>1?3.5:2.5,dmg:weaponDamage()*(ls>1?0.28:0.18),col:0xff7a2e,eff:'fuoco',h:2.2});}}else G.trailD=0.6;
+      addZone({x:clamp(P.x,-HALF+1,GATE_X-1),r:0.85,t:ls>1?3.5:2.5,dmg:weaponDamage()*(ls>1?0.28:0.18),col:0xff7a2e,eff:'fuoco',h:2.2});fxMossa('fiamme',clamp(P.x,-HALF+1,GATE_X-1),0.02,ls>1?3.5:2.5,0.75,'mago');}}else G.trailD=0.6;
   // turbine: il salto a mezz'aria
   const lt=lvC('turbine');if(lt&&!P.onGround&&G.prevAJ!=null&&P.airJumps<G.prevAJ&&!P.dead){const r=lt>1?2.9:2.2,x=P.x,y=P.y+1;
-    fxRing(x,y,0,0x7ff0e4,r,0.35,true);fxSlash(x,y,0,0x7ff0e4,r*0.7,0,0,0.25);burst(x,y,0x7ff0e4,16,6,1,0.1);sfx('swing');
+    if(!fxMossa('giravolta',x,y,r,0,'lanciere')){fxRing(x,y,0,0x7ff0e4,r,0.35,true);fxSlash(x,y,0,0x7ff0e4,r*0.7,0,0,0.25);}burst(x,y,0x7ff0e4,16,6,1,0.1);sfx('swing');
     for(const t of foesNear(x,y,r,null))cardHit(t,lt>1?1.0:0.7,t.x>=x?1:-1,{kb:lt>1?11:7,ky:lt>1?9:6});}
   G.prevAJ=P.airJumps;}   // il famiglio è in 84-famiglio.js
 const _ufCard=updFloor;updFloor=function(dt){_ufCard(dt);try{cardTick(dt);}catch(err){console.warn('carte',err);}};
@@ -14319,7 +14329,7 @@ hitEnemy=function(e,base,dir,o){o=o||{};
   const r=_hitNC(e,base,dir,o);
   const le=lvC('ecolama');
   if(le&&o.melee&&!o.card){G.ecoLN=(G.ecoLN||0)+1;if(G.ecoLN>=(le>1?4:6)){G.ecoLN=0;const d=P.face||dir||1,len=le>1?6:4.5,x0=P.x,y=P.y+1;
-      fxSlash(x0+d*len*0.5,y,0,0xb48cff,len*0.55,0,0,0.3);burst(x0+d*len,y,0xb48cff,12,5,1,0.2);sfx('swing');
+      if(!fxMossa('eco',x0,y,d,len,'assassino'))fxSlash(x0+d*len*0.5,y,0,0xb48cff,len*0.55,0,0,0.3);burst(x0+d*len,y,0xb48cff,12,5,1,0.2);sfx('swing');
       for(const t of foes())if((t.x-x0)*d>0&&Math.abs(t.x-x0)<len+t.w/2&&Math.abs((t.y+t.h/2)-y)<2)cardHit(t,0.8,d,{kb:5});}}
   return r;};
 
@@ -14328,12 +14338,12 @@ const _hpNC=hurtPlayer;
 hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!cardOn()||P.dead||!(d>0))return _hpNC(d,fx,eff);
   const lb=lvC('barriera');
   if(lb&&!(P.invul>0)&&(G.barT||0)<=G.time){G.barT=G.time+(lb>1?8:12);
-    fxRing(P.x,P.y+1,0,0x7ff0e4,1.6,0.4,true);burst(P.x,P.y+1,0x7ff0e4,18,5,1,0.2);popNum(P.x,P.y+2.6,'Barriera!','xp');sfx('ui');P.invul=Math.max(P.invul||0,0.35);return;}
+    if(!fxMossa('barriera',P.x,P.y,0,0,'lanciere'))fxRing(P.x,P.y+1,0,0x7ff0e4,1.6,0.4,true);burst(P.x,P.y+1,0x7ff0e4,18,5,1,0.2);popNum(P.x,P.y+2.6,'Barriera!','xp');sfx('ui');P.invul=Math.max(P.invul||0,0.35);return;}
   const h0=P.hp,r=_hpNC(d,fx,eff);
   if(!P.dead&&P.hp<h0){
-    if(lvC('respiro')&&G.respiroFl!==G.floor&&P.hp<S.maxHp*0.25){G.respiroFl=G.floor;heal(Math.round(S.maxHp*0.35));fxRing(P.x,P.y+1,0,0x7fe08a,2.2,0.5,true);popNum(P.x,P.y+2.8,'Ultimo respiro!','xp');}
+    if(lvC('respiro')&&G.respiroFl!==G.floor&&P.hp<S.maxHp*0.25){G.respiroFl=G.floor;heal(Math.round(S.maxHp*0.35));if(!fxMossa('respiro',P.x,P.y,0,0,'druido'))fxRing(P.x,P.y+1,0,0x7fe08a,2.2,0.5,true);popNum(P.x,P.y+2.8,'Ultimo respiro!','xp');}
     const lg=lvC('ghiaccio');if(lg&&(G.ghiT||0)<=G.time){G.ghiT=G.time+(lg>1?2.5:4);const R=lg>1?3.6:2.6;
-      fxRing(P.x,P.y+1,0,0x8fdcff,R,0.4,true);burst(P.x,P.y+1,0xbfeaff,14,5,1,0.2);
+      if(!fxMossa('gelo',P.x,P.y+1,R,0,'criomante'))fxRing(P.x,P.y+1,0,0x8fdcff,R,0.4,true);burst(P.x,P.y+1,0xbfeaff,14,5,1,0.2);
       for(const t of foesNear(P.x,P.y+1,R,null))cardHit(t,0.1,t.x>=P.x?1:-1,{effect:'gelo',kb:2});}}
   return r;};
 
@@ -14358,12 +14368,13 @@ function ncTick(dt){if(!cardOn()||G.state!=='play'||P.dead)return;
   if(lvC('slancio')&&P.dashT>0)G.slancioT=G.time+(lvC('slancio')>1?2:1.5);
   // meteore
   const lm=lvC('meteore');if(lm){G.metT=(G.metT==null?2:G.metT)-dt;if(G.metT<=0){const t=foes().filter(e=>Math.abs(e.x-P.x)<14).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
-      if(t){G.metT=lm>1?5:8;const x=t.x,R=lm>1?2.6:1.9;fxRing(x,0.1,0,0xff7a2e,R,0.6,false);
-        setTimeout(()=>{if(!cardOn())return;burst(x,0.5,0xff7a2e,26,8,4,0.3);burst(x,0.5,0xffd27a,12,6,3,0.2);fxRing(x,0.5,0,0xff7a2e,R,0.35,true);sfx('boom');shake(0.18);
+      if(t){G.metT=lm>1?5:8;const x=t.x,R=lm>1?2.6:1.9;   // rifatta (92): sigillo a terra e una meteora vera che piomba giù
+        const nuova=fxMossa('sigillo',x,0,0.5,R*0.8)&&fxMossa('caduta',x,0,0.45,R/2.4);if(!nuova)fxRing(x,0.1,0,0xff7a2e,R,0.6,false);
+        setTimeout(()=>{if(!cardOn())return;burst(x,0.5,0xff7a2e,26,8,4,0.3);burst(x,0.5,0xffd27a,12,6,3,0.2);if(!nuova)fxRing(x,0.5,0,0xff7a2e,R,0.35,true);sfx('boom');shake(0.18);
           for(const f of foesNear(x,0.8,R,null))cardHit(f,lm>1?1.6:1.2,f.x>=x?1:-1,{kb:6,ky:5,effect:'fuoco'});},450);}
       else G.metT=0.5;}}
   // aura di fuoco
-  const lu=lvC('aura');if(lu){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=1;const R=lu>1?2.8:2.1;fxRing(P.x,0.08,0,0xff7a2e,R,0.5,false);
+  const lu=lvC('aura');if(lu){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=1;const R=lu>1?2.8:2.1;if(!fxMossa('aura',P.x,0,R,0,'mago'))fxRing(P.x,0.08,0,0xff7a2e,R,0.5,false);
       for(const f of foesNear(P.x,P.y+1,R,null))cardHit(f,lu>1?0.22:0.14,f.x>=P.x?1:-1,{kb:0.5,effect:'fuoco'});}}
   // lame rotanti
   const ll=lvC('lame');
@@ -18445,6 +18456,391 @@ box.addEventListener('click',e=>{const b=e.target.closest('.no');if(!b)return;sf
 .tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.75}.tor .luc{grid-area:1/1/3/2;place-self:center;width:30px;filter:none!important;z-index:1}.tor.no small{opacity:1;color:#ffcf8a}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor .luc{width:24px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torriVista{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
 }
+/* =========================================================
+   MOSSE SPECIALI RIFATTE
+   Le forme degli effetti sono modellate in Blender (modelli/mosse/<gruppo>.py, attrezzi in fx_lib.py) e stanno in
+   eroi/fx_<gruppo>-N.bin: si scaricano solo quando servono. Ogni punto porta "calore" (quanto brucia) e fuv (verso della fiamma):
+   il materiale qui sotto ci fa scorrere un rumore sopra e lo colora con una rampa di tre colori, così le fiamme si muovono,
+   si sfrangiano ai bordi e si consumano quando l'effetto finisce.
+   Due gruppi di forme: fuoco (Mago, meteore, esplosioni, fenice: modelli/mosse/fuoco.py) ed eroi (tutto il resto: modelli/mosse/eroi.py).
+   Ogni classe colora le stesse forme con la sua tavolozza (MS_PAL) e ha il suo sigillo di lancio (MS_SIG).
+   Finché i file non sono arrivati si vedono gli effetti di prima: le regole delle mosse (danni, tempi, aree) non cambiano mai.
+   fxMossa(tipo, x, y, a, b, classe) è l'unico ingresso: chi guarda una scalata (spettatore) la riceve e la rifà uguale.
+   ========================================================= */
+const MS={geo:new Map(),corso:new Map(),pronti:new Set(),no:new Set(),ver:1};
+const MS_PAL={fuoco:[0x5a0800,0xff5a10,0xfff1c4]};  // scuro, medio, caldo
+function msCarica(g){if(!g||MS.pronti.has(g)||MS.no.has(g))return Promise.resolve(MS.pronti.has(g));let p=MS.corso.get(g);if(p)return p;
+  p=scarica('eroi/fx_'+g+'-'+MS.ver+'.bin').then(j=>{for(const k in j.r)MS.geo.set(k,msForma(j.r[k].m,k));MS.pronti.add(g);return true;})
+    .catch(e=>{MS.no.add(g);setTimeout(()=>MS.no.delete(g),8000);console.warn('effetti non scaricati',g,e&&e.message);return false;}).finally(()=>MS.corso.delete(g));
+  MS.corso.set(g,p);return p;}
+const msOk=g=>MS.pronti.has(g)||(msCarica(g),false);
+// pezzo: n, triangoli*3, scala, punti int16, fuv uint8 x2, calore uint8, indici uint16 (vedi modelli/mosse/cuoci.py)
+function msForma(u,nome){const D=new DataView(u.buffer,u.byteOffset,u.byteLength),n=D.getUint32(0,true),ni=D.getUint32(4,true),s=D.getFloat32(8,true);let o=12;
+  const q=new Int16Array(u.buffer,u.byteOffset+o,n*3);o+=n*6;const uv=u.slice(o,o+n*2);o+=n*2;const c=u.slice(o,o+n);o+=n;if(o%2)o++;
+  const idx=new Uint16Array(u.buffer.slice(u.byteOffset+o,u.byteOffset+o+ni*2)),pos=new Float32Array(n*3);for(let i=0;i<n*3;i++)pos[i]=q[i]/32767*s;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('fuv',new THREE.BufferAttribute(uv,2,true));
+  g.setAttribute('calore',new THREE.BufferAttribute(c,1,true));g.setIndex(new THREE.BufferAttribute(idx,1));if(/roccia|scheggia/.test(nome))g.computeVertexNormals();
+  g.computeBoundingSphere();g.userData.keep=true;return g;}
+
+/* ---------- materiali ---------- */
+// rumore che si ripete senza cuciture: R e G sono due rumori diversi
+const MS_RUMORE=(()=>{const N=128,d=new Uint8Array(N*N*4);
+  const lay=(seed,sz)=>{const g=new Float32Array(sz*sz);let s=seed;for(let i=0;i<g.length;i++){s=(s*16807)%2147483647;g[i]=s/2147483647;}return g;};
+  for(const [ch,seed] of [[0,7],[1,131]]){const ott=[[4,.5],[8,.27],[16,.15],[32,.08]].map(([sz,w])=>({sz,w,g:lay(seed*sz+1,sz)}));
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(const O of ott){const fx=x/N*O.sz,fy=y/N*O.sz,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),
+        G_=(a,b)=>O.g[((b%O.sz)+O.sz)%O.sz*O.sz+((a%O.sz)+O.sz)%O.sz];v+=O.w*((G_(x0,y0)*(1-sx)+G_(x0+1,y0)*sx)*(1-sy)+(G_(x0,y0+1)*(1-sx)+G_(x0+1,y0+1)*sx)*sy);}
+      d[(y*N+x)*4+ch]=Math.max(0,Math.min(255,Math.round((v-0.5)*1.9*255+128)));}}
+  for(let i=0;i<N*N;i++)d[i*4+3]=255;
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})();
+const MS_VS='attribute vec2 fuv;attribute float calore;varying vec2 vU;varying float vC;void main(){vU=fuv;vC=calore;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const MS_FS='uniform sampler2D uN;uniform float uT,uA,uDis,uInt,uCal;uniform vec2 uVel,uRip;uniform vec3 uC0,uC1,uC2;varying vec2 vU;varying float vC;'+
+  'void main(){vec2 p=vU*uRip;float n=texture2D(uN,p+uVel*uT).r;float m=texture2D(uN,p*vec2(.7,1.6)-uVel*uT*.63+.37).g;'+
+  'float f=vC*uCal*(.4+1.25*n*m*1.8)-uDis*(1.2-.7*n);if(f<.03)discard;f=min(f,1.3);'+
+  'vec3 c=f<.5?mix(uC0,uC1,f*2.):mix(uC1,uC2,min(1.,(f-.5)*1.7));gl_FragColor=vec4(c*uInt,smoothstep(.03,.3,f)*uA);}';
+function msFuoco(pal,o){o=o||{};pal=pal||MS_PAL.fuoco;const C=h=>new THREE.Color(h);
+  return new THREE.ShaderMaterial({vertexShader:MS_VS,fragmentShader:MS_FS,transparent:true,depthWrite:false,blending:o.normale?THREE.NormalBlending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    uniforms:{uN:{value:MS_RUMORE},uT:{value:rand(0,9)},uA:{value:o.a==null?1:o.a},uDis:{value:o.dis||0},uInt:{value:o.int||1},uCal:{value:o.cal||1},
+      uVel:{value:new THREE.Vector2(...(o.vel||[-1.7,.15]))},uRip:{value:new THREE.Vector2(...(o.rip||[2,1]))},uC0:{value:C(pal[0])},uC1:{value:C(pal[1])},uC2:{value:C(pal[2])}}});}
+const MS_RVS='attribute float calore;varying float vC;varying vec3 vN;void main(){vC=calore;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const MS_RFS='uniform vec3 uR,uL;uniform float uT,uA,uK;varying float vC;varying vec3 vN;void main(){float l=.3+.7*max(dot(vN,normalize(vec3(.35,.8,.55))),0.);'+
+  'float g=vC*(.7+.4*sin(uT*8.+vC*14.))*uK;gl_FragColor=vec4(uR*l+uL*g*1.7,uA);}';
+function msRoccia(lava){return new THREE.ShaderMaterial({vertexShader:MS_RVS,fragmentShader:MS_RFS,transparent:true,
+  uniforms:{uT:{value:rand(0,9)},uA:{value:1},uK:{value:1},uR:{value:new THREE.Color(0x2a1d18)},uL:{value:new THREE.Color(lava||0xff6a18)}}});}
+function msMesh(nome,mat){const g=MS.geo.get(nome);if(!g)return null;const m=new THREE.Mesh(g,mat);m.renderOrder=3;return m;}
+const msU=(m,k,v)=>{if(m&&m.material&&m.material.uniforms)m.material.uniforms[k].value=v;};
+// effetto che vive dur secondi; alla fine butta via i suoi materiali
+function msVivi(o,dur,fn){const mats=[];o.traverse(c=>{if(c.material)mats.push(c.material);});
+  return fxAdd(o,dur,(o,k,dt)=>{dt=dt||0;for(const m of mats)if(m.uniforms)m.uniforms.uT.value+=dt;fn(o,k,dt);if(k>=1)for(const m of mats)m.dispose();});}
+const msGruppo=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z||0);return g;};
+
+/* ---------- pezzi riusabili ---------- */
+function msFiamma(x,y,s,dur,pal){const m=msMesh('fiammella',msFuoco(pal,{rip:[1.4,1.2],vel:[-2.4,.2]}));if(!m)return;m.position.set(x,y,rand(-.25,.35));m.rotation.y=rand(0,TAU);const h=rand(.8,1.15);
+  msVivi(m,dur,(m,k)=>{const a=Math.min(1,k*6),fl=1+Math.sin(G.time*23+x*7)*0.08;m.scale.set(s*(.6+.4*a)*fl,s*h*easeOutBack(a)*(1-k*.35),s*(.6+.4*a));msU(m,'uDis',Math.max(0,k-.55)/.45*1.1);});}
+function msSigillo(x,y,dur,r,pal,giro,nome){const m=msMesh(nome||'sigillo',msFuoco(pal,{rip:[1,3],vel:[.25,-.6],int:1.1}));if(!m)return;m.position.set(x,y+0.04,0);m.rotation.y=rand(0,TAU);giro=giro||1;
+  msVivi(m,dur,(m,k,dt)=>{const a=easeOutBack(Math.min(1,k*5));m.scale.set(r*a,1,r*a*0.8);m.rotation.y+=dt*1.6*giro;
+    msU(m,'uA',(k<.85?1:(1-k)/.15)*(0.85+0.15*Math.sin(G.time*14)));msU(m,'uDis',k>.7?(k-.7)/.3*.8:0);});}
+function msSchegge(x,y,n,s){for(let i=0;i<n;i++){const m=msMesh('scheggia'+(i%3),msRoccia());if(!m)return;m.position.set(x+rand(-.3,.3),y+rand(.1,.5),rand(-.6,.6));m.scale.setScalar(s*rand(.8,1.4));
+    const v={x:rand(-6,6)*s,y:rand(6,12),r:rand(-14,14)};msVivi(m,rand(.8,1.1),(m,k,dt)=>{v.y-=26*dt;m.position.x+=v.x*dt;m.position.y+=v.y*dt;if(m.position.y<.08){m.position.y=.08;v.y=Math.abs(v.y)*.3;v.x*=.6;v.r*=.5;}
+      m.rotation.x+=v.r*dt;m.rotation.z+=v.r*.7*dt;msU(m,'uA',k<.75?1:(1-k)/.25);msU(m,'uK',1-k*.6);});}}
+
+/* ---------- gli effetti ---------- */
+// scoppio di fuoco: palla che si apre a petali, corona di lingue a terra, onda, fiammelle che restano
+function msScoppio(x,y,s,pal,grande){const g=msGruppo(x,y,0.2),a=msMesh('scoppio',msFuoco(pal,{rip:[1.6,2],vel:[-2.3,.3],cal:1.15}));if(!a)return;g.add(a);a.rotation.y=rand(0,TAU);
+  const terra=y<2.4,c=terra?msMesh('corona',msFuoco(pal,{rip:[1.3,2.5],vel:[-2.6,.2]})):null,w=terra?msMesh('onda',msFuoco(pal,{rip:[1,4],vel:[-1.2,.1],int:1.2})):null;
+  if(c){c.position.y=-y+0.05;g.add(c);}if(w){w.position.y=-y+0.04;g.add(w);}
+  const dur=grande?1:0.8,S=s*(grande?1.25:1);
+  msVivi(g,dur,(g,k,dt)=>{const e=easeOutQuart(Math.min(1,k*2.4));a.scale.setScalar(S*(.25+1.05*e));a.rotation.y+=dt*1.5;msU(a,'uDis',Math.max(0,(k-.18)/.82)*1.25);
+    if(c){const ec=easeOutBack(Math.min(1,k*3));c.scale.set(S*(.45+.85*ec),S*(.15+1.25*ec)*(grande?1.4:1),S*(.45+.85*ec)*.75);msU(c,'uDis',Math.max(0,(k-.25)/.75)*1.2);}
+    if(w){w.scale.set(S*(.5+2.9*easeOutQuart(k)),1,S*(.5+2.9*easeOutQuart(k))*.75);msU(w,'uA',(1-k)*(1-k));}});
+  if(terra)for(let i=0;i<(grande?5:3);i++)msFiamma(x+rand(-1.3,1.3)*s,0.02,s*rand(.55,.85),rand(.9,1.5),pal);
+  burst(x,y,0xffd27a,grande?26:16,grande?10:8,3,0.3);burst(x,y,0xff5a10,grande?20:12,6,2,0.4);G.camPunch=Math.max(G.camPunch||0,grande?0.5:0.3);}
+// meteora che piomba dall'alto in diagonale (solo aspetto: il danno lo decide chi la chiama)
+function msCaduta(x,dur,s,pal){const f=Math.random()<.5?-1:1,x0=x-f*5.5,y0=CEIL+1,g=msGruppo(x0,y0,0.1),r=msMesh('meteora_roccia',msRoccia()),fi=msMesh('cometa_fiamma',msFuoco(pal,{vel:[-2.6,.2]})),cu=msMesh('cometa_cuore',msFuoco(pal,{vel:[-3,.2],int:1.2}));
+  if(!r||!fi)return false;const ang=Math.atan2(-(y0-.4),x-x0);for(const q of [fi,cu]){q.rotation.z=ang;q.scale.setScalar(.85*s);g.add(q);}r.scale.setScalar(.8*s);g.add(r);let fatto=false;
+  msVivi(g,dur,(g,k,dt)=>{g.position.set(lerp(x0,x,k),lerp(y0,.4,k),0.1);r.rotation.x+=dt*7;r.rotation.y+=dt*5;if(Math.random()<.6)burst(g.position.x,g.position.y,0xff7a2e,1,1,1,-0.3);
+    if(k>=1&&!fatto){fatto=true;g.visible=false;msImpatto(x,s,pal);}});return true;}
+function msImpatto(x,s,pal){msScoppio(x,.55,s*1.05,pal,true);msSchegge(x,.4,7,s);shake(0.2);}
+// cerchio di lancio: sigillo, corona che sale, colonna di fuoco per le mosse più forti
+function msLancioFx(x,y,n,pal,sig){const r=[1.9,2.6,3.6][n-1]||2;msSigillo(x,y,n===3?1.3:0.95,r,pal,1,sig);if(n===3)msSigillo(x,y,1.3,r*.62,pal,-1.6,sig);
+  const g=msGruppo(x,y,0),c=msMesh('corona',msFuoco(pal,{rip:[1.3,2.5],vel:[-2.8,.2]}));if(!c)return;g.add(c);
+  const col=n>1?msMesh('cometa_fiamma',msFuoco(pal,{rip:[2,1],vel:[-3,.25],cal:1.1})):null;if(col){col.rotation.z=-Math.PI/2;col.position.y=-0.3;g.add(col);}
+  const dur=n===3?0.9:0.65;
+  msVivi(g,dur,(g,k)=>{const e=easeOutBack(Math.min(1,k*3.2));c.scale.set(.7+.5*n*.4*e,(.4+.9*e)*(.8+.25*n),(.7+.5*n*.4*e)*.75);msU(c,'uDis',Math.max(0,(k-.3)/.7)*1.2);
+    if(col){const w=(n===3?1.5:1.05)*(k<.15?k/.15:1);col.scale.set((n===3?1.9:1.3)*easeOutQuart(Math.min(1,k*2)),w,w);msU(col,'uDis',Math.max(0,(k-.35)/.65)*1.2);}});
+  if(n===3){const w=msMesh('onda',msFuoco(pal,{rip:[1,4],vel:[-1.2,.1],int:1.2}));if(w){w.position.set(x,y+.05,0);msVivi(w,.7,(w,k)=>{w.scale.set(1+7*easeOutQuart(k),1,(1+7*easeOutQuart(k))*.75);msU(w,'uA',(1-k)*(1-k));});}}}
+// la fenice: avvolge l'eroe mentre scatta, lascia fiamme a terra, alla fine si impenna e si dissolve in uno scoppio
+function msFenice(x,y,f,s,pal){const g=msGruppo(x,y+1,0.05),b=msMesh('fenice_corpo',msFuoco(pal,{rip:[1.6,1.2],vel:[-2.2,.3],cal:1.35,int:1.15})),c=msMesh('fenice_coda',msFuoco(pal,{rip:[2,1],vel:[-2.4,.1]})),
+    a1=msMesh('fenice_ala',msFuoco(pal,{rip:[1.3,1.2],vel:[-2,.2],cal:1.25})),a2=msMesh('fenice_ala',msFuoco(pal,{rip:[1.6,1.4],vel:[-2,.2],int:.55,cal:.9}));
+  if(!b||!c||!a1)return false;const k0=new THREE.Group();k0.scale.set(f*s,s,s);g.add(k0);
+  b.position.set(-.1,0,0);c.position.set(-.1,0,0);a1.position.set(.05,.25,.35);a2.position.set(.12,.25,-.4);for(const q of [a2,c,b,a1])k0.add(q);
+  const L=G.bounds.left+0.5,R=rightBound(P)-0.5;let px=x,trail=0,boom=false;
+  msVivi(g,1.1,(g,k,dt)=>{const t=k*1.1,fly=Math.min(t,.6);px=clamp(x+f*22*fly,L,R);
+    const su=t>.6?(t-.6)*4.5:0,sc=t<.1?.55+.45*easeOutBack(t/.1):t>.6?1+(t-.6)*.9:1;g.position.set(px,y+1+su,0.05);k0.scale.set(f*s*sc,s*sc,s*sc);k0.rotation.z=t>.6?(t-.6)*1.2:Math.sin(t*9)*.05;
+    const fl=Math.sin(t*16);a1.rotation.z=fl*.34-.1;a2.rotation.z=Math.sin(t*16-.6)*.3;c.rotation.z=Math.sin(t*11)*.08;
+    const d=t<.1?1-t/.1:t>.62?(t-.62)/.48*1.25:0;for(const q of [b,c,a1,a2])msU(q,'uDis',d);
+    if(t<.6&&y<2.6){trail-=dt;if(trail<=0){trail=.055;msFiamma(px-f*.5,.02,s*rand(.5,.75),rand(.7,1),pal);burst(px-f*.8,y+1,0xffb347,3,2,1,-0.2);}}
+    if(t>.6&&!boom){boom=true;msScoppio(px+f*.4,y+1.3,s*1.1,pal,true);}});return true;}
+// cometa infernale: il proiettile (nucleo, cuore, guscio a lingue, tre spire)
+function msCometa(pal,sz){const g=new THREE.Group(),n=msMesh('cometa_nucleo',msFuoco(pal,{rip:[2,2],vel:[-1,.6],cal:1.3,int:1.2})),cu=msMesh('cometa_cuore',msFuoco(pal,{rip:[2.4,1],vel:[-3.2,.3],cal:1.05})),
+    fi=msMesh('cometa_fiamma',msFuoco(pal,{rip:[2,1],vel:[-2.6,.2]})),sp=msMesh('cometa_spire',msFuoco(pal,{rip:[3,1],vel:[-3.5,0],int:1.1}));
+  if(!n||!fi)return null;for(const q of [fi,cu,sp,n])if(q)g.add(q);g.scale.setScalar(sz);const mats=[];g.traverse(q=>{if(q.material)mats.push(q.material);});
+  g.userData.anima=(dt,ang)=>{for(const m of mats)m.uniforms.uT.value+=dt;g.rotation.z=ang;n.rotation.x+=dt*9;if(sp)sp.rotation.x-=dt*6;const fl=1+Math.sin(G.time*31)*.05;n.scale.setScalar(fl);};
+  g.userData.via=()=>{for(const m of mats)m.dispose();};return g;}
+function msMeteoraProj(pal,sz){const g=new THREE.Group(),r=msMesh('meteora_roccia',msRoccia()),fi=msMesh('cometa_fiamma',msFuoco(pal,{vel:[-2.8,.2]})),cu=msMesh('cometa_cuore',msFuoco(pal,{vel:[-3.2,.2],int:1.2}));
+  if(!r||!fi)return null;const sc=new THREE.Group();for(const q of [fi,cu])if(q){q.scale.setScalar(.8);sc.add(q);}g.add(sc);r.scale.setScalar(.75);g.add(r);g.scale.setScalar(sz);
+  const mats=[];g.traverse(q=>{if(q.material)mats.push(q.material);});
+  g.userData.anima=(dt,ang)=>{for(const m of mats)m.uniforms.uT.value+=dt;sc.rotation.z=ang;r.rotation.x+=dt*6;r.rotation.y+=dt*4;};g.userData.via=()=>{for(const m of mats)m.dispose();};return g;}
+
+/* ---------- materiale solido (rocce, ghiaccio, rovi, ossa, lame): luce di lato, bordo acceso, parti calde che brillano ---------- */
+const MS_SVS='attribute float calore;varying float vC;varying vec3 vN;varying vec3 vV;void main(){vC=calore;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
+const MS_SFS='uniform vec3 uC0,uC1,uC2;uniform float uT,uA,uRim,uGlow;varying float vC;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;'+
+  'float l=.28+.72*max(dot(n,normalize(vec3(.35,.8,.55))),0.);float r=pow(1.-max(dot(n,vV),0.),2.);float g=smoothstep(.55,1.,vC)*(.75+.25*sin(uT*7.+vC*9.));'+
+  'gl_FragColor=vec4(mix(uC0,uC1,l)+uC2*(r*uRim+g*uGlow),uA);}';
+const MS_SOL={roccia:[0x2a221c,0x7a6656,0xff8a3a],ghiaccio:[0x2a6aa8,0xbfeaff,0xffffff],rovi:[0x0e2a0a,0x3f7a2c,0xb8ff7a],osso:[0x4a4030,0xe6dcc2,0x9affc0],acciaio:[0x2a3038,0xaab8c8,0xe8f6ff]};
+function msSolido(k,o){o=o||{};const p=MS_SOL[k]||MS_SOL.roccia,C=h=>new THREE.Color(h);
+  const m=new THREE.ShaderMaterial({vertexShader:MS_SVS,fragmentShader:MS_SFS,transparent:true,side:THREE.DoubleSide,
+    uniforms:{uT:{value:rand(0,9)},uA:{value:1},uRim:{value:o.rim==null?(k==='ghiaccio'?1.1:.35):o.rim},uGlow:{value:o.glow==null?.8:o.glow},uC0:{value:C(p[0])},uC1:{value:C(p[1])},uC2:{value:C(p[2])}}});
+  return m;}
+// le forme solide hanno bisogno delle normali
+const _msFormaN=msForma;msForma=function(u,nome){const g=_msFormaN(u,nome);if(/^(cristallo|corona_ghiaccio|ghiacciolo|spuntone_roccia|cerchio_rocce|rovi|lama|shuriken|nucleo_nero)$/.test(nome))g.computeVertexNormals();return g;};
+const mkF=(n,pal,o)=>msMesh(n,msFuoco(pal,o));
+const mkS=(n,k,o)=>msMesh(n,msSolido(k,o));
+// segue l'eroe (da chi guarda resta dove è partito)
+const msSegui=(x,y)=>()=>((typeof SPEC!=='undefined'&&SPEC.on)||P.dead)?[x,y]:[P.x,P.y];
+const msSpec=()=>typeof SPEC!=='undefined'&&SPEC.on;
+function msOnda(x,y,r,pal,dur,vert,f){const w=mkF('onda',pal,{rip:[1,4],vel:[-1.2,.1],int:1.2});if(!w)return;w.position.set(x,y,0);if(vert){w.rotation.z=Math.PI/2;w.rotation.y=0;if(f<0)w.rotation.z=-Math.PI/2;}
+  msVivi(w,dur||.6,(w,k)=>{const s=.4+r*easeOutQuart(k);w.scale.set(s,1,vert?s:s*.75);msU(w,'uA',(1-k)*(1-k));});}
+function msCorona(x,y,s,pal,dur,alta){const c=mkF('corona',pal,{rip:[1.3,2.5],vel:[-2.6,.2]});if(!c)return;c.position.set(x,y+.04,0);c.rotation.y=rand(0,TAU);
+  msVivi(c,dur||.6,(c,k)=>{const e=easeOutBack(Math.min(1,k*3));c.scale.set(s*(.45+.7*e),s*(.2+1.1*e)*(alta||1),s*(.45+.7*e)*.75);msU(c,'uDis',Math.max(0,(k-.3)/.7)*1.2);});}
+function msBreve(nome,pal,x,y,s,dur,o,fn){const m=mkF(nome,pal,o);if(!m)return null;m.position.set(x,y,0);m.scale.setScalar(s);msVivi(m,dur,(m,k,dt)=>{fn&&fn(m,k,dt);msU(m,'uDis',Math.max(0,(k-.45)/.55)*1.2);});return m;}
+
+/* ---------- tavolozze e sigilli per classe ---------- */
+Object.assign(MS_PAL,{mago:MS_PAL.fuoco,cavaliere:[0x0a2450,0x5ab0ff,0xeaf6ff],berserker:[0x3a0004,0xff2a1a,0xffd2a8],lanciere:[0x003a3a,0x34e8d8,0xeafffc],assassino:[0x16042e,0x8f5cff,0xf2e2ff],
+  criomante:[0x062a55,0x6ccfff,0xf4fdff],tempesta:[0x3a2600,0xffd83a,0xfffef0],druido:[0x0a2a08,0x5fe06a,0xf0ffe0],astromante:[0x1a0840,0xa070ff,0xfff0ff],negromante:[0x12062a,0x8a5aff,0xd8ffe8],
+  paladino:[0x3a2400,0xffcc4a,0xfffbea],arciere:[0x1a2a06,0xb8e070,0xfdfff0],samurai:[0x2a0010,0xff3a5a,0xffecf0],monaco:[0x3a1a00,0xffa23a,0xfff6dc],ninja:[0x240004,0xff3838,0xffe6e6],
+  fumo:[0x101014,0x55555f,0x9a9aa8],gelo:[0x062a55,0x6ccfff,0xf4fdff],tuono:[0x3a2600,0xffd83a,0xfffef0],vita:[0x0a2a08,0x5fe06a,0xf0ffe0],ciano:[0x003a3a,0x34e8d8,0xeafffc],sangue:[0x3a0004,0xff2a1a,0xffd2a8]});
+const MS_SIG={mago:'sigillo',cavaliere:'sig_scudo',berserker:'sig_sangue',lanciere:'sig_lancia',assassino:'sig_ombra',criomante:'sig_gelo',tempesta:'sig_tuono',druido:'sig_natura',
+  astromante:'sig_stelle',negromante:'sig_ossa',paladino:'sig_sole',arciere:'sig_bersaglio',samurai:'sig_enso',monaco:'sig_enso',ninja:'sig_enso'};
+const msPalDi=c=>{if(!c)return MS_PAL.fuoco;return MS_PAL[c.id]||MS_PAL[c.base]||MS_PAL.cavaliere;};
+const msSigDi=c=>c&&(MS_SIG[c.id]||MS_SIG[c.base])||'sigillo';
+const msTutto=()=>{const a=msOk('fuoco'),b=msOk('eroi');return a&&b;};
+
+/* ---------- effetti degli eroi ---------- */
+const MSF={
+  // --- comuni ---
+  scoppio:(x,y,a,b,pal)=>{msScoppio(x,y,b||1,pal,a>1);return true;},
+  impatto:(x,y,a,b,pal)=>{msImpatto(x,b||1,pal);return true;},
+  sigillo:(x,y,a,b,pal,pc)=>{msSigillo(x,y,a||1,b||1.4,pal,1,pc&&MS_SIG[pc]||'sigillo');return true;},
+  caduta:(x,y,a,b,pal)=>msCaduta(x,a||0.45,b||1,pal),
+  fenice:(x,y,a,b,pal)=>msFenice(x,y,a||1,b||1,pal),
+  lancio:(x,y,a,b,pal,pc)=>{msLancioFx(x,y,a||1,pal,MS_SIG[pc]||'sigillo');return true;},
+  fiamme:(x,y,a,b,pal)=>{msFiamma(x,y,b||.8,a||1,pal);return true;},
+  // --- cavaliere ---
+  cupola:(x,y,dur,f,pal)=>{const g=msGruppo(x,y+1.05,0),c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.9,cal:1.1}),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-.8],cal:1.2});if(!c||!s)return false;
+    g.add(c);g.add(s);const seg=msSegui(x,y);
+    msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur,a=easeOutBack(Math.min(1,t/.18));g.position.set(px,py+1.05,0);c.scale.setScalar(1.5*a*(1+.03*Math.sin(t*14)));c.rotation.y+=dt*.8;
+      const ff=P.face||f||1;s.position.set(ff*.95,0,.1);s.rotation.y=-ff*Math.PI/2+ff*.35;s.scale.setScalar(1.1*a);
+      const fine=t>dur-.2?(t-(dur-.2))/.2:0;msU(c,'uA',.75*(1-fine));msU(s,'uDis',fine*1.2);if(fine>0)c.scale.multiplyScalar(1+fine*.4);});return true;},
+  ariete:(x,y,f,dur,pal)=>{const g=msGruppo(x,y+1,0.1),s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-1],cal:1.3,int:1.1}),v=mkF('fendente',pal,{rip:[2,1],vel:[-3,0]});if(!s)return false;g.add(s);if(v){g.add(v);v.rotation.z=f>0?0:Math.PI;}
+    const seg=msSegui(x,y);s.rotation.y=-f*Math.PI/2+f*.25;let fatto=false;
+    msVivi(g,dur+.3,(g,k,dt)=>{const t=k*(dur+.3),[px,py]=seg();if(t<dur)g.position.set(px,py+1,0.1);s.position.x=f*1.05;s.scale.setScalar(1.35*easeOutBack(Math.min(1,t/.1)));
+      if(v){v.position.x=-f*.3;v.scale.set(1.6,1,.55);msU(v,'uA',t<dur?.8:0);}
+      if(t>=dur&&!fatto){fatto=true;msOnda(g.position.x+f*1.2,py+1,2.4,pal,.45,true,f);}msU(s,'uDis',t>dur?(t-dur)/.3*1.2:0);
+      if(t<dur&&Math.random()<.8)burst(g.position.x-f*.6,py+rand(.3,1.8),pal[1],1,1,0,0);});return true;},
+  bastione:(x,y,a,b,pal)=>{const s=mkF('scudo',pal,{rip:[1.5,2],vel:[0,-1],cal:1.3,int:1.15});if(!s)return false;s.position.set(x,y+7,-.2);let colpito=false;
+    msVivi(s,1.25,(s,k)=>{const t=k*1.25,cad=Math.min(1,t/.2);s.position.y=y+lerp(7,1.6,cad*cad);s.scale.setScalar(2.6);
+      if(cad>=1&&!colpito){colpito=true;msOnda(x,y+.05,5.5,pal,.6);msCorona(x,y,2.1,pal,.7,1.2);const r=mkS('cerchio_rocce','roccia');if(r){r.position.set(x,y-.6,0);msVivi(r,1,(r,k)=>{const e=easeOutBack(Math.min(1,k*4));r.position.y=y-.9+e*.9-(k>.7?(k-.7)/.3*1.1:0);r.scale.set(2.2,1.3,1.6);msU(r,'uA',k>.8?(1-k)/.2:1);});}}
+      msU(s,'uDis',t>.85?(t-.85)/.4*1.2:0);});return true;},
+  // --- berserker ---
+  furia:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),c=mkF('corona',pal,{rip:[1.3,2.5],vel:[-3,.2],cal:.9});if(!c)return false;g.add(c);let tf=0;
+    if(msSpec())dur=Math.min(dur,1.2);msOnda(x,y+1.1,3,pal,.5,true,1);
+    msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25));c.scale.set(.75*e,(.55+.12*Math.sin(t*19))*e,.6*e);c.rotation.y+=dt*2;
+      msU(c,'uDis',t>dur-.3?(t-(dur-.3))/.3*1.2:.15);tf-=dt;if(tf<=0){tf=.11;msFiamma(px+rand(-.45,.45),py+rand(.1,1.3),rand(.25,.4),.45,pal);}});return true;},
+  turbine:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),v=mkF('vortice',pal,{rip:[2,1.5],vel:[-2.5,1.2],cal:.95});if(!v)return false;g.add(v);const L=[];
+    for(let i=0;i<3;i++){const s=mkF('fendente',pal,{rip:[2,1],vel:[-3,0],cal:1.2});if(s){s.rotation.x=Math.PI/2;s.position.y=.5+i*.45;const h=new THREE.Group();h.add(s);g.add(h);L.push(h);}}
+    msVivi(g,dur+.2,(g,k,dt)=>{const t=k*(dur+.2),[px,py]=seg();g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.15));v.scale.set(1.05*e,.85*e,.8*e);v.rotation.y-=dt*14;
+      L.forEach((h,i)=>{h.rotation.y+=dt*(16+i*3);h.scale.setScalar(1.35*e);});const fine=t>dur?(t-dur)/.2:0;msU(v,'uDis',fine*1.2);for(const h of L)msU(h.children[0],'uDis',fine*1.2);});return true;},
+  slam:(x,y,i,b,pal)=>{const r=mkS('cerchio_rocce','roccia');if(!r)return false;const S=1+.45*i;r.position.set(x,y,0);
+    msVivi(r,.9,(r,k)=>{const e=easeOutBack(Math.min(1,k*5));r.position.y=y-.75+.75*e-(k>.65?(k-.65)/.35*.9:0);r.scale.set(S*1.3,S*(.7+.25*i),S);msU(r,'uA',k>.8?(1-k)/.2:1);});
+    msOnda(x,y+.05,2.6+1.3*i,pal,.55);msCorona(x,y,.9+.35*i,pal,.5);
+    for(const sd of [-1,1])for(let q=1;q<=2+i;q++){const sp=mkS('spuntone_roccia','roccia');if(!sp)break;const xx=x+sd*q*.95,h=(.55+.25*i)*rand(.8,1.2),d=q*.05;sp.position.set(xx,y,rand(-.4,.4));sp.rotation.set(rand(-.2,.2),rand(0,TAU),sd*-.25);
+      msVivi(sp,.75+d,(sp,k)=>{const t=k*(.75+d),u=clamp((t-d)/.1,0,1);sp.scale.set(1,Math.max(.01,h*easeOutBack(u)*(t>.5+d?1-(t-.5-d)/.25:1)),1);});}
+    return true;},
+  // --- lanciere e monaco: il drago ---
+  drago_su:(x,y,f,b,pal)=>{const g=msGruppo(x,y,0),c=mkF('drago_corpo',pal,{rip:[3,1],vel:[-2.4,.2],cal:1.1}),t=mkF('drago_testa',pal,{rip:[2,1.5],vel:[-2,.3],cal:1.2});if(!c||!t)return false;
+    const h=new THREE.Group();h.add(c);h.add(t);g.add(h);h.rotation.z=Math.PI/2;h.scale.set(1,f,1);const seg=msSegui(x,y);
+    msVivi(g,.75,(g,k,dt)=>{const [px,py]=seg();g.position.set(px,py+.3,0);g.rotation.y+=dt*7;const e=easeOutBack(Math.min(1,k*3));h.scale.set(e*.85,e*.85*f,e*.85);msU(c,'uDis',k>.45?(k-.45)/.55*1.2:0);msU(t,'uDis',k>.5?(k-.5)/.5*1.2:0);});
+    return true;},
+  drago_giu:(x,y,f,b,pal)=>{const t=mkF('drago_testa',pal,{rip:[2,1.5],vel:[-2,.3],cal:1.3,int:1.15});if(!t)return false;t.rotation.z=-Math.PI/2;t.position.set(x,y+5,.1);t.scale.set(1.5,1.5*f,1.5);
+    msVivi(t,.55,(t,k)=>{const d=Math.min(1,k/.25);t.position.y=y+lerp(5,1.6,d*d);msU(t,'uDis',k>.3?(k-.3)/.7*1.25:0);});
+    msOnda(x,y+.05,5,pal,.6);msCorona(x,y,1.8,pal,.65,1.3);msScoppio(x,y+.6,.9,pal,false);
+    const r=mkS('cerchio_rocce','roccia');if(r){r.position.set(x,y,0);msVivi(r,.9,(r,k)=>{const e=easeOutBack(Math.min(1,k*5));r.position.y=y-.7+.7*e-(k>.65?(k-.65)/.35*.8:0);r.scale.set(1.8,1.1,1.4);msU(r,'uA',k>.8?(1-k)/.2:1);});}
+    return true;},
+  // --- assassino: dalla posizione di partenza (x,y) a quella d'arrivo (a,b) ---
+  ombra:(x,y,a,b,pal)=>{msCorona(x,y,.8,pal,.45,1.3);msBreve('nube',pal,x,y+1,.9,.5,{int:.7,cal:.8,rip:[1.5,1.5],vel:[.5,-1.5]});
+    for(const r of [.7,-.7]){const s=mkF('fendente',pal,{rip:[2,1],vel:[-3,0],cal:1.3,int:1.2});if(!s)break;s.position.set(a,b+1.1,.3);s.rotation.z=r;msVivi(s,.35,(s,k)=>{s.scale.set(.6+.6*easeOutQuart(k),.6+.6*easeOutQuart(k),1);msU(s,'uDis',k*1.2);});}
+    msSigillo(a,b,.6,1.3,pal,1,'sig_ombra');return true;},
+  // --- criomante ---
+  nova:(x,y,a,b,pal)=>{const c=mkS('corona_ghiaccio','ghiaccio');if(!c)return false;c.position.set(x,y,0);c.rotation.y=rand(0,TAU);
+    msVivi(c,1.5,(c,k)=>{const t=k*1.5,e=easeOutBack(Math.min(1,t/.14));c.scale.set(2.1*e,2.2*e*(t>1.1?1-(t-1.1)/.4:1),1.6*e);msU(c,'uA',t>1.2?1-(t-1.2)/.3:1);});
+    msOnda(x,y+.05,6,pal,.6);msBreve('scoppio',pal,x,y+1,1.4,.5,{cal:.8,vel:[-2,.3]},(m,k)=>m.scale.setScalar(.6+1.6*easeOutQuart(k)));return true;},
+  bufera:(x,y,dur,f,pal)=>{const v=mkF('vortice',pal,{rip:[2,1.5],vel:[-1.5,.9],cal:.7,int:.8});if(!v)return false;v.position.set(x+f*5.5,y,-.6);
+    msVivi(v,dur,(v,k,dt)=>{const e=Math.min(1,k*6);v.scale.set(2.6*e,1.9*e,1.8*e);v.rotation.y-=dt*4;msU(v,'uDis',k>.8?(k-.8)/.2*1.2:.2);});return true;},
+  // --- druido ---
+  rovi:(x,y,s,b,pal)=>{const r=mkS('rovi','rovi',{glow:1});if(!r)return false;r.position.set(x,y,0);r.rotation.y=rand(0,TAU);
+    msVivi(r,.95,(r,k)=>{const t=k*.95,e=easeOutBack(Math.min(1,t/.14));r.scale.set(s*e,s*e*(t>.6?1-(t-.6)/.35:1),s*e);msU(r,'uA',t>.75?1-(t-.75)/.2:1);});
+    for(let i=0;i<5;i++)msFoglia(x+rand(-.4,.4),y+rand(.2,1.4),pal,.8);return true;},
+  linfa:(x,y,dur,b,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),sg=mkF('sig_natura',pal,{rip:[1,3],vel:[.25,-.6]});if(!sg)return false;g.add(sg);sg.position.y=.04;const F=[];
+    for(let i=0;i<8;i++){const l=mkF('foglia',pal,{rip:[1,1],vel:[-1,0],cal:1.2});if(l){g.add(l);F.push(l);}}
+    if(msSpec())dur=Math.min(dur,1.5);
+    msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.25)),fine=t>dur-.35?(t-(dur-.35))/.35:0;sg.scale.set(1.7*e,1,1.3*e);sg.rotation.y+=dt;msU(sg,'uA',.8*(1-fine));
+      F.forEach((l,i)=>{const a=t*2.6+i/F.length*TAU,h=((t*.55+i/F.length)%1);l.position.set(Math.cos(a)*.95,.2+h*2.2,Math.sin(a)*.6);l.rotation.set(0,-a,Math.sin(t*5+i)*.6);l.scale.setScalar(1.3*e);msU(l,'uDis',fine*1.2+(h>.85?(h-.85)*6:0));});});return true;},
+  orso:(x,y,f,b,pal)=>{const o=mkF('orso',pal,{rip:[2,2],vel:[-1.2,.6],cal:1.1});if(!o)return false;o.position.set(x-f*.4,y,-.5);
+    msVivi(o,1.3,(o,k)=>{const t=k*1.3,e=easeOutBack(Math.min(1,t/.22)),rug=1+.06*Math.sin(t*30)*(t<.8?1:0);o.scale.set(1.75*e*rug*f,1.75*e*rug,1.75*e*rug);msU(o,'uDis',t>.75?(t-.75)/.55*1.2:0);});
+    msOnda(x+f*1.2,y+1.6,3.2,pal,.55,true,f);msSigillo(x,y,1,2.2,pal,1,'sig_natura');return true;},
+  // --- astromante ---
+  buconero:(x,y,dur,b,pal)=>{const g=msGruppo(x,y+1.4,0),d=mkF('buco_nero',pal,{rip:[1,2],vel:[-.6,-1.2],cal:1.2,int:1.1}),n=MS.geo.get('nucleo_nero');if(!d)return false;d.rotation.x=-1.15;g.add(d);
+    let nn=null;if(n){nn=new THREE.Mesh(n,new THREE.MeshBasicMaterial({color:0x000000,transparent:true}));nn.renderOrder=4;g.add(nn);}
+    const d2=mkF('buco_nero',pal,{rip:[1,2],vel:[.6,-1.6],cal:.8,int:.8});if(d2){d2.rotation.x=-1.15;d2.rotation.z=.6;g.add(d2);}
+    msVivi(g,dur,(g,k,dt)=>{const t=k*dur,e=easeOutBack(Math.min(1,t/.3)),fine=t>dur-.3?(t-(dur-.3))/.3:0,s=(1-fine*.8)*e;d.scale.setScalar(2.6*s);d.rotation.z-=dt*2.5;if(d2){d2.scale.setScalar(1.9*s);d2.rotation.z-=dt*4;}
+      if(nn){nn.scale.setScalar(1.25*s);nn.material.opacity=1-fine;}if(Math.random()<.6){const a=rand(0,TAU),r=rand(2,3.5);burst(x+Math.cos(a)*r,y+1.4+Math.sin(a)*r*.5,pal[1],1,1,0,0);}
+      if(k>=1&&nn)nn.material.dispose();});return true;},
+  supernova:(x,y,a,b,pal)=>{const s=mkF('stella',pal,{rip:[1,1],vel:[0,-1],cal:1.4,int:1.3}),r=mkF('raggi',pal,{rip:[1,2],vel:[-2,0],cal:1.2});if(!s||!r)return false;s.position.set(x,y+1.2,.2);r.position.set(x,y+1.2,-.1);
+    let boom=false;msVivi(s,.55,(s,k,dt)=>{s.scale.setScalar(lerp(2.2,.5,easeOutQuart(k)));s.rotation.y+=dt*9;});
+    msVivi(r,1.1,(r,k,dt)=>{const t=k*1.1;r.rotation.y+=dt*.6;r.scale.setScalar(t<.5?lerp(3,1,t/.5):1+(t-.5)*14);msU(r,'uDis',t>.55?(t-.55)/.55*1.2:0);
+      if(t>=.5&&!boom){boom=true;msScoppio(x,y+1.2,2.1,pal,true);msOnda(x,y+.05,9,pal,.8);msOnda(x,y+1.2,7,pal,.6,true,1);for(let i=0;i<6;i++)msStellaVola(x,y+1.2,i/6*TAU,pal);}});return true;},
+  // --- negromante ---
+  anima:(x,y,a,b,pal)=>{const m=mkF('anima',pal,{rip:[2,1],vel:[-2.6,.3],cal:1.2});if(!m)return false;m.scale.setScalar(.9);const hx=(x+a)/2,hy=Math.max(y,b)+1.6;
+    msVivi(m,.55,(m,k)=>{const u=easeOutQuart(k),px=(1-u)*(1-u)*x+2*(1-u)*u*hx+u*u*a,py=(1-u)*(1-u)*y+2*(1-u)*u*hy+u*u*b,dx=2*(1-u)*(hx-x)+2*u*(a-hx),dy=2*(1-u)*(hy-y)+2*u*(b-hy);
+      m.position.set(px,py,.3);m.rotation.z=Math.atan2(dy,dx);msU(m,'uDis',k>.8?(k-.8)/.2*1.2:0);if(k>=1)burst(a,b,pal[1],8,3,1,0.2);});return true;},
+  miasma:(x,y,dur,b,pal)=>{const N=[];for(let i=0;i<3;i++){const n=mkF('nube',pal,{rip:[1.2,1.2],vel:[.25,-.5],cal:.75,int:.75});if(!n)return false;n.position.set(x+(i-1)*1.4,y+.3,-.3+i*.2);N.push(n);
+      msVivi(n,dur,(n,k,dt)=>{const t=k*dur,e=Math.min(1,t/.4);n.scale.set(1.5*e,.9*e,1.1*e);n.rotation.y+=dt*.3*(i-1);msU(n,'uDis',t>dur-.5?(t-(dur-.5))/.5*1.2:.1);});}
+    if(!msSpec()){let tt=0;const o=new THREE.Object3D();fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt<=0&&k<.85){tt=.55;msTeschio(x+rand(-2.4,2.4),y+.3,pal);}});}return true;},
+  // --- paladino ---
+  aurora:(x,y,a,b,pal)=>{const r=mkF('raggi',pal,{rip:[1,2],vel:[-2.5,0],cal:1.2});if(!r)return false;r.position.set(x,y+1.2,-.3);
+    msVivi(r,.9,(r,k,dt)=>{r.scale.setScalar(.5+3.2*easeOutQuart(k));r.rotation.y+=dt*.8;msU(r,'uDis',Math.max(0,(k-.35)/.65)*1.2);});
+    msOnda(x,y+.05,5,pal,.6);msCorona(x,y,1.4,pal,.7,1.6);msAureola(x,y+2.5,.9,pal);return true;},
+  egida:(x,y,dur,f,pal)=>{const seg=msSegui(x,y),g=msGruppo(x,y,0),A=[];for(const s of [1,-1]){const w=mkF('fenice_ala',pal,{rip:[1.3,1.2],vel:[-1.6,.2],cal:1.1,int:.95});if(!w)return false;w.position.set(0,1.55,-.35);w.scale.set(-s*.8,.8,.8);g.add(w);A.push(w);}
+    const h=mkF('aureola',pal,{rip:[1,2],vel:[-1,0],cal:1.2});if(h){h.position.set(0,2.55,0);g.add(h);}const c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],int:.55});if(c){c.position.y=1.05;g.add(c);}
+    if(msSpec())dur=Math.min(dur,1.5);
+    msVivi(g,dur,(g,k,dt)=>{const [px,py]=seg(),t=k*dur;g.position.set(px,py,0);const e=easeOutBack(Math.min(1,t/.3)),fine=t>dur-.35?(t-(dur-.35))/.35:0;
+      A.forEach((w,i)=>{w.rotation.z=(i?-1:1)*(.15+Math.sin(t*5)*.18);w.scale.set((i?1:-1)*.8*e,.8*e,.8*e);msU(w,'uDis',fine*1.2);});
+      if(h){h.scale.setScalar(e);h.rotation.y+=dt*1.5;msU(h,'uDis',fine*1.2);}if(c){c.scale.setScalar(1.45*e);msU(c,'uA',.5*(1-fine));}});return true;},
+  // --- arciere ---
+  bersaglio:(x,y,dur,r,pal)=>{msSigillo(x,y,dur||1,r||2,pal,1,'sig_bersaglio');return true;},
+  // --- samurai ---
+  iaido:(x,y,a,b,pal)=>{const len=Math.abs(a-x),m=mkF('fendente',pal,{rip:[3,1],vel:[-4,0],cal:1.4,int:1.2});if(!m)return false;m.position.set((x+a)/2,y+1.05,.3);m.rotation.z=a>=x?-Math.PI/2:Math.PI/2;
+    msVivi(m,.55,(m,k)=>{const w=k<.2?k/.2:1;m.scale.set(.12+.25*(k<.2?1-k/.2:0),Math.max(1,len/1.9)*w,1);msU(m,'uDis',k>.35?(k-.35)/.65*1.2:0);});
+    for(let i=0;i<10;i++)burst(lerp(x,a,rand(0,1)),y+1+rand(-.2,.2),0xffc0cc,1,1.5,.6,-0.3);return true;},
+  // --- monaco ---
+  palmo:(x,y,f,b,pal)=>{const m=mkF('palmo',pal,{rip:[2,1.5],vel:[-1.6,.4],cal:1.2,int:1.1});if(!m)return false;m.position.set(x+f*1.1,y+1.2,.2);m.scale.set(1.5*f,1.5,1.5);
+    msVivi(m,.5,(m,k)=>{m.position.x=x+f*(1.1+1.6*easeOutQuart(k));m.scale.set(1.5*f*(1+k*.4),1.5*(1+k*.4),1.5);msU(m,'uDis',k>.35?(k-.35)/.65*1.2:0);});
+    msOnda(x+f*1.6,y+1.1,2.6,pal,.45,true,f);return true;},
+  pugni:(x,y,f,dur,pal)=>{if(!MS.geo.get('pugno'))return false;const seg=msSegui(x,y);let tt=0;const o=new THREE.Object3D();
+    fxAdd(o,dur,(o,k,dt)=>{tt-=dt||0;if(tt>0)return;tt=.045;const [px,py]=seg(),ff=msSpec()?f:(P.face||f),m=mkF('pugno',pal,{rip:[2,1],vel:[-3,0],cal:1.25,int:1.1});if(!m)return;
+      const yy=py+rand(.6,1.7),zz=rand(-.3,.4),x0=px+ff*.5;m.position.set(x0,yy,zz);m.scale.set(.75*ff,.75,.75);
+      msVivi(m,.2,(m,k)=>{m.position.x=x0+ff*(.4+1.3*easeOutQuart(k));msU(m,'uDis',k>.4?(k-.4)/.6*1.2:0);});});return true;},
+  // --- ninja ---
+  fumo:(x,y,a,b,pal)=>{for(let i=0;i<4;i++){const n=msMesh('nube',msFuoco(MS_PAL.fumo,{rip:[1.2,1.2],vel:[.2,-.6],cal:.9,normale:true}));if(!n)return false;n.position.set(x+rand(-1.2,1.2),y+rand(.3,1.3),rand(-.3,.4));
+      const s=rand(.9,1.3);msVivi(n,1.4,(n,k)=>{const e=easeOutQuart(Math.min(1,k*3));n.scale.set(s*1.4*e,s*e,s*e);n.position.y+=.004;msU(n,'uDis',k>.45?(k-.45)/.55*1.1:0);});}
+    msSigillo(x,y,.8,1.6,pal,1,'sig_enso');return true;},
+  // --- carte ---
+  esecuzione:(x,y,a,b,pal)=>{for(const r of [.75,-.75]){const s=mkF('fendente',pal,{rip:[2,1],vel:[-3,0],cal:1.4,int:1.2});if(!s)return false;s.position.set(x,y,.3);s.rotation.z=r+Math.PI/2;
+      msVivi(s,.4,(s,k)=>{s.scale.setScalar(.55+.5*easeOutQuart(k));msU(s,'uDis',k*1.2);});}msTeschio(x,y+.6,pal,true);return true;},
+  giravolta:(x,y,r,b,pal)=>{const s=mkF('fendente',pal,{rip:[2,1],vel:[-3,0],cal:1.2});if(!s)return false;s.position.set(x,y,0);s.rotation.x=Math.PI/2;
+    msVivi(s,.3,(s,k,dt)=>{s.rotation.z+=dt*22;s.scale.setScalar(r*(.6+.5*easeOutQuart(k)));msU(s,'uDis',k*1.2);});return true;},
+  spine:(x,y,a,b,pal)=>{for(let i=0;i<3;i++){const r=mkS('rovi','rovi',{glow:1});if(!r)return false;const xx=x+(i-1)*.7;r.position.set(xx,y,-.2+i*.2);r.rotation.y=rand(0,TAU);
+      msVivi(r,.45,(r,k)=>{const e=easeOutBack(Math.min(1,k*4));r.scale.setScalar(.55*e*(k>.6?1-(k-.6)/.4:1));});}return true;},
+  gelo:(x,y,r,b,pal)=>{const c=mkS('corona_ghiaccio','ghiaccio');if(!c)return false;c.position.set(x,Math.max(0,y-1),0);
+    msVivi(c,.6,(c,k)=>{const e=easeOutBack(Math.min(1,k*5));c.scale.set(r*.6*e,r*.5*e*(k>.6?1-(k-.6)/.4:1),r*.45*e);msU(c,'uA',k>.7?(1-k)/.3:1);});return true;},
+  barriera:(x,y,a,b,pal)=>{const c=mkF('cupola',pal,{rip:[2,2],vel:[.3,-.4],cal:1.3});if(!c)return false;c.position.set(x,y+1.05,0);
+    msVivi(c,.45,(c,k)=>{c.scale.setScalar(1.3+.7*easeOutQuart(k));msU(c,'uDis',k*1.2);});return true;},
+  respiro:(x,y,a,b,pal)=>{msAureola(x,y+2.5,1,pal);msCorona(x,y,1,pal,.8,1.5);msSigillo(x,y,.9,1.8,pal,1,'sig_natura');return true;},
+  eco:(x,y,d,len,pal)=>{const s=mkF('fendente',pal,{rip:[2,1],vel:[-3,0],cal:1.3,int:1.1});if(!s)return false;s.position.set(x,y,.2);s.scale.set(.9*d,1.1,1);
+    msVivi(s,.32,(s,k)=>{s.position.x=x+d*len*easeOutQuart(k);msU(s,'uDis',k>.5?(k-.5)/.5*1.2:0);});return true;},
+  aura:(x,y,r,b,pal)=>{msCorona(x,0,r*.55,pal,.6,.7);return true;},
+};
+function msFoglia(x,y,pal,dur){const l=mkF('foglia',pal,{rip:[1,1],vel:[-1,0],cal:1.2});if(!l)return;l.position.set(x,y,rand(-.2,.3));const v={x:rand(-2,2),y:rand(1.5,3.5),r:rand(-8,8)};
+  msVivi(l,dur,(l,k,dt)=>{v.y-=4*dt;l.position.x+=v.x*dt;l.position.y+=v.y*dt;l.rotation.z+=v.r*dt;l.rotation.y+=v.r*.5*dt;l.scale.setScalar(1.2);msU(l,'uDis',k>.6?(k-.6)/.4*1.2:0);});}
+function msTeschio(x,y,pal,grande){const t=mkF('teschio',pal,{rip:[2,2],vel:[0,-1.2],cal:1.15,int:1.1});if(!t)return;t.position.set(x,y,.2);t.rotation.y=-Math.PI/2;
+  msVivi(t,grande?.75:1.1,(t,k)=>{const e=easeOutBack(Math.min(1,k*4));t.scale.setScalar((grande?1.1:.7)*e);t.position.y=y+k*(grande?.6:1.6);msU(t,'uDis',k>.5?(k-.5)/.5*1.2:0);});}
+function msAureola(x,y,s,pal){const h=mkF('aureola',pal,{rip:[1,2],vel:[-1,0],cal:1.2});if(!h)return;h.position.set(x,y,0);msVivi(h,.9,(h,k,dt)=>{h.scale.setScalar(s*easeOutBack(Math.min(1,k*3)));h.rotation.y+=dt*2;msU(h,'uDis',k>.6?(k-.6)/.4*1.2:0);});}
+function msStellaVola(x,y,a,pal){const s=mkF('stella',pal,{rip:[1,1],vel:[0,-1],cal:1.3});if(!s)return;const v={x:Math.cos(a)*9,y:Math.sin(a)*9};s.position.set(x,y,.2);
+  msVivi(s,.6,(s,k,dt)=>{s.position.x+=v.x*dt;s.position.y+=v.y*dt;s.rotation.y+=dt*12;s.scale.setScalar(.9*(1-k*.5));msU(s,'uDis',k>.5?(k-.5)/.5*1.2:0);});}
+// fulmine spesso al posto della riga sottile (un nastro modellato, tre varianti)
+function msSaetta(x1,y1,x2,y2,z,pal){const m=mkF('saetta'+((Math.random()*3)|0),pal||MS_PAL.tempesta,{rip:[3,1],vel:[-6,0],cal:1.5,int:1.2});if(!m)return;
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);m.position.set(x1,y1,z==null?.8:z);m.rotation.z=Math.atan2(dy,dx);m.scale.set(L,3.2+L*.08,3.2+L*.08);
+  msVivi(m,.24,(m,k)=>{msU(m,'uA',Math.random()<.25?.3:1);msU(m,'uDis',k*1.1);});}
+
+/* ---------- proiettili delle mosse rifatte ---------- */
+function msProjGruppo(parti,sz,spin,anim){const g=new THREE.Group();for(const q of parti)if(q)g.add(q);if(!g.children.length)return null;g.scale.setScalar(sz);const mats=[];g.traverse(q=>{if(q.material)mats.push(q.material);});
+  g.userData.anima=(dt,ang)=>{for(const m of mats)if(m.uniforms)m.uniforms.uT.value+=dt;if(spin){g.rotation.z+=dt*spin;}else g.rotation.z=ang;anim&&anim(dt,ang);};g.userData.via=()=>{for(const m of mats)m.dispose();};return g;}
+function msLookProj(o){const P_=MS_PAL,k=o.kind,c=o.col,sz=o.sz||1;
+  if(k==='spear')return msProjGruppo([mkF('lancia_luce',P_.lanciere,{rip:[3,1],vel:[-3,0],cal:1.2,int:1.15})],1.05,0);
+  if(k==='knife'){if(c===0xff4a4a)return msProjGruppo([mkS('shuriken','acciaio',{glow:1.2,rim:.8}),mkF('shuriken',P_.ninja,{cal:.9})],1.1,-26);return msProjGruppo([mkF('pugnale',P_.assassino,{rip:[2,1],vel:[-3,0],cal:1.3,int:1.2})],1.1,0);}
+  if(k==='bone')return msProjGruppo([mkS('lama','osso',{glow:.6})],1.2,-18);
+  if(k==='wave')return msProjGruppo([mkF('fendente',P_.samurai,{rip:[2.5,1],vel:[-3.5,0],cal:1.35,int:1.2})],(sz||2)*.9,0,null);
+  if(k==='arrow'&&c===0xd9e8a1)return msProjGruppo([mkF('freccia',P_.arciere,{rip:[3,1],vel:[-3,0],cal:1.3,int:1.2})],1.15,0);
+  if(k==='bolt'){
+    if(c===0x8fdcff&&sz>=1.5)return msProjGruppo([mkS('ghiacciolo','ghiaccio'),mkF('cometa_cuore',P_.criomante,{vel:[-3.2,.2],cal:.8})],.85,0);
+    if(c===0xbfe6ff&&sz<1)return msProjGruppo([(()=>{const m=mkS('cristallo','ghiaccio');if(m)m.rotation.z=Math.PI/2;return m;})()],.8,0);
+    if(c===0xc7a8ff&&sz<1)return msProjGruppo([mkF('stella',P_.astromante,{cal:1.3,int:1.2})],1.05,-10);
+    if(c===0xffe08a&&sz>=1.8)return msProjGruppo([mkF('martello',P_.paladino,{rip:[2,2],vel:[0,-1],cal:1.25,int:1.15})],1.25,-16);
+    if(c===0xffffff&&Math.abs(sz-1.4)<.05){const w1=mkF('fenice_ala',P_.arciere,{cal:1.1}),w2=mkF('fenice_ala',P_.arciere,{cal:1.1});if(w1){w1.scale.set(.32,.32,.32);w1.position.set(-.3,.05,0);}if(w2){w2.scale.set(.32,-.32,.32);w2.position.set(-.3,-.05,0);}
+      return msProjGruppo([mkF('freccia',P_.arciere,{rip:[3,1],vel:[-3,0],cal:1.4,int:1.25}),w1,w2],2.1,0);}}
+  return null;}
+
+/* ---------- ingresso unico (anche per chi guarda) ---------- */
+// tipo, x, y, due numeri a piacere, classe (per i colori e il sigillo)
+function fxMossa(tipo,x,y,a,b,pc){const f=MSF[tipo];if(!f||!msTutto())return false;const pal=MS_PAL[pc]||MS_PAL.fuoco;try{return f(x,y,a,b,pal,pc)!==false;}catch(e){console.warn('mossa',tipo,e);return false;}}
+// chiamato da abilityFx (08): cerchio di lancio della classe
+function msLancio(n,cls,x,y){if(!cls||!msTutto())return false;fxMossa('lancio',x,y,n,0,MS_PAL[cls.id]?cls.id:(cls.base&&MS_PAL[cls.base]?cls.base:'cavaliere'));return true;}
+// chiamato da spawnProj (09): aspetto nuovo dei proiettili delle mosse
+function msProiettile(o){if(o.owner!=='p'||!msTutto())return null;let g=null;
+  if(o.kind==='cometa')g=msCometa(MS_PAL.fuoco,(o.sz||2.2)*0.58);
+  else if(o.kind==='meteor'&&(o.look==='lava'||o.col===0xff6a18))g=msMeteoraProj(MS_PAL.fuoco,1.45);
+  else g=msLookProj(o);
+  if(!g)return null;o.fxa=msProjAnima;o.onVia=()=>{g.userData.via();if(o.kind==='spear'&&o.vy<-5&&o.y<.6){msOnda(o.x,.05,2,MS_PAL.lanciere,.4);msCorona(o.x,0,.6,MS_PAL.lanciere,.4);}};
+  if(o.kind==='spear'&&o.vy<-20)msSigillo(o.x,0,.45,1.1,MS_PAL.lanciere,1,'sig_lancia');
+  return g;}
+function msProjAnima(p,dt){const a=p.mesh.userData.anima;if(a)a(dt,Math.atan2(p.vy,p.vx));if(p.kind==='wave')p.mesh.scale.x=Math.abs(p.mesh.scale.x)*(p.vx<0?-1:1);
+  if(Math.random()<.5)burst(p.x-Math.sign(p.vx||1)*0.6,p.y,p.col||0xffb347,1,1.2,0.5,-0.2);}
+// esplosioni dei proiettili con un effetto proprio
+function msBoom(p,x,y){if(p.fxBoom)fxMossa(p.fxBoom,x,y,0,p.fxS||1,'mago');}
+
+/* ---------- agganci alle mosse (le regole di gioco non cambiano: qui si aggiunge solo l'aspetto) ---------- */
+const MS_AB={
+  scudo:(x,y,f)=>fxMossa('cupola',x,y,2,f,'cavaliere'),
+  carica:(x,y,f)=>fxMossa('ariete',x,y,f,.42,'cavaliere'),
+  bastione:(x,y)=>fxMossa('bastione',x,y,0,0,'cavaliere'),
+  furia:(x,y)=>fxMossa('furia',x,y,6,0,'berserker'),
+  turbine:(x,y,f)=>fxMossa('turbine',x,y,1.4,f,'berserker'),
+  tempestalame:(x,y,f)=>fxMossa('turbine',x,y,1.4,f,'samurai'),
+  terremoto:(x,y)=>{for(let i=0;i<3;i++)later(i*0.35,()=>fxMossa('slam',P.x,P.y,i,0,'berserker'));},
+  drago:(x,y,f)=>fxMossa('drago_su',x,y,f,0,'lanciere'),
+  ascesa:(x,y,f)=>fxMossa('drago_su',x,y,f,0,'monaco'),
+  nova:(x,y)=>fxMossa('nova',x,y,0,0,'criomante'),
+  bufera:(x,y,f)=>fxMossa('bufera',x,y,3,f,'criomante'),
+  spine:(x,y)=>{nearest(3,x,14).forEach((e,i)=>later(0.12*i,()=>fxMossa('rovi',e.x,0,1.1,0,'druido')));},
+  rigenera:(x,y)=>fxMossa('linfa',x,y,6,0,'druido'),
+  orso:(x,y,f)=>fxMossa('orso',x,y,f,0,'druido'),
+  gravita:(x,y,f)=>fxMossa('buconero',clamp(x+f*4,G.bounds.left+0.5,rightBound(P)-0.5),0,2.4,0,'astromante'),
+  supernova:(x,y)=>fxMossa('supernova',x,y,0,0,'astromante'),
+  raccolto:(x,y)=>{for(const e of foes()){const dx=e.x-x,dy=(e.y+e.h/2)-(y+1);if(Math.hypot(dx,dy*0.8)<5+e.w/2)fxMossa('anima',e.x,e.y+e.h/2,x,y+1.1,'negromante');}},
+  nube:(x,y,f)=>fxMossa('miasma',clamp(x+f*3,G.bounds.left+0.5,rightBound(P)-0.5),0,5,0,'negromante'),
+  lucesacra:(x,y)=>fxMossa('aurora',x,y,0,0,'paladino'),
+  scudodivino:(x,y,f)=>fxMossa('egida',x,y,4,f,'paladino'),
+  pioggiafrecce:(x,y,f)=>{const t=nearest(1,x,14)[0];fxMossa('bersaglio',t?t.x:x+f*6,0,1.3,2.4,'arciere');},
+  palmo:(x,y,f)=>fxMossa('palmo',x,y,f,0,'monaco'),
+  centopugni:(x,y,f)=>fxMossa('pugni',x,y,f,1.1,'monaco'),
+  fumogeno:(x,y)=>fxMossa('fumo',x,y,0,0,'ninja'),
+};
+// prima della mossa: alcune hanno bisogno di sapere da dove si parte
+const _daMs=doAbility;
+doAbility=function(id){const x=P.x,y=P.y,f=P.face||1;
+  if(id==='iaido'){const r=_daMs.apply(this,arguments);later(0.29,()=>fxMossa('iaido',x,y,P.x,0,'samurai'));return r;}
+  if(id==='pioggiafrecce'||id==='spine'||id==='raccolto'){const h=MS_AB[id];if(h&&msTutto())h(x,y,f);return _daMs.apply(this,arguments);}
+  const r=_daMs.apply(this,arguments);const h=MS_AB[id];if(h&&msTutto())try{h(x,y,f);}catch(e){console.warn('mossa',id,e);}return r;};
+// passo d'ombra (assassino): effetto da dove parte a dove arriva
+const _ssMs=shadowStep;shadowStep=function(t,nc){const x=P.x,y=P.y,r=_ssMs.apply(this,arguments);fxMossa('ombra',x,y,P.x,P.y,'assassino');return r;};
+// atterraggio del drago (lanciere e monaco)
+const _diMs=dragonImpact;dragonImpact=function(){const r=_diMs.apply(this,arguments);fxMossa('drago_giu',P.x,P.y,P.face||1,0,G.cls&&G.cls.id==='monaco'?'monaco':'lanciere');return r;};
+// fulmini: un nastro spesso sopra la riga di sempre (anche da chi guarda)
+const _ltMs=lightning;lightning=function(x1,y1,x2,y2,z){const r=_ltMs.apply(this,arguments);if(msTutto())msSaetta(x1,y1,x2,y2,z);return r;};
+if(typeof FXF!=='undefined'&&FXF.l){const l0=FXF.l;FXF.l=function(x1,y1,x2,y2,z){const r=l0.apply(this,arguments);if(msTutto())msSaetta(x1,y1,x2,y2,z);return r;};}
+// carte: raccogli-anime (le anime volano verso di te) e lame rotanti modellate
+const _keMs=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keMs.apply(this,arguments);
+  if(e&&!was&&e.dead&&!e.net&&e.pvp==null&&lvC('anime')&&cardOn()&&!P.dead)fxMossa('anima',e.x,e.y+e.h/2,P.x,P.y+1.1,'negromante');return r;};
+function msLameNuove(){if(!BLADES.g||BLADES.nuove||!msTutto())return;BLADES.nuove=true;
+  BLADES.list.forEach(b=>{for(const c of [...b.children])b.remove(c);const s=mkS('lama','acciaio',{glow:1.2,rim:.9}),gl=mkF('lama',MS_PAL.cavaliere,{cal:.9,int:.9});if(s){s.rotation.z=-Math.PI/2;b.add(s);}if(gl){gl.rotation.z=-Math.PI/2;gl.scale.setScalar(1.15);b.add(gl);}});}
+
+if(typeof FXF!=='undefined'&&typeof fxWrap==='function'){FXF.M=fxMossa;fxMossa=fxWrap('M',fxMossa);}
+// le forme si scaricano appena si sceglie un eroe (una volta sola: poi restano sul telefono)
+const msPrepara=()=>{try{msCarica('fuoco');msCarica('eroi');}catch(e){}};
+const _scMs=setClass;setClass=function(i){const r=_scMs.apply(this,arguments);msPrepara();return r;};
+const _srMs=startRun;startRun=function(){msPrepara();return _srMs.apply(this,arguments);};
+const _ufMs=updFloor;updFloor=function(dt){_ufMs(dt);if(!MS.pronti.has('eroi')||!MS.pronti.has('fuoco'))msPrepara();else msLameNuove();};
+if(window.__T)Object.assign(window.__T,{msCarica,fxMossa:(...a)=>fxMossa(...a),MS,doAbility:id=>doAbility(id),colpisci:(...a)=>hitEnemy(...a),uccidi:e=>killEnemy(e)});
 /* =========================================================
    COMBATTERE CON LA TESTA
    1) avviso: poco prima che un colpo arrivi si accende una stella gialla (schivala: schivata perfetta) o un punto esclamativo rosso

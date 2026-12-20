@@ -419,16 +419,21 @@ function fxVortex(x,y,col,dur,r){const o=new THREE.Object3D();return fxAdd(o,dur
 function fxAura(col,dur){const o=new THREE.Object3D();return fxAdd(o,dur,(o,k)=>{if(!hero)return;for(const m of hero.mats)if(m.emissive){m.emissive.setHex(col);m.emissiveIntensity=0.9*(1-k);}});}
 function abilityFx(n,ab){const col=G.cls.fx||CLS_COL[G.cls.id]||0x7ff0e4,x=P.x,y=P.y,big=n===3,css='#'+col.toString(16).padStart(6,'0');
   G.abilSlow=big?0.55:n===2?0.3:0.16;
-  fxRing(x,y+0.06,0,col,big?7:n===2?5:3.6,big?0.8:0.55);fxRing(x,y+1.1,0,0xffffff,big?4.5:2.8,0.45,true,Math.PI/2);if(big)fxRing(x,y+0.06,0,0xffffff,4,0.5);
+  // classi con le mosse rifatte (92-mosse-nuove.js): cerchio di lancio nuovo; le altre quello di prima
+  const nuovo=typeof msLancio==='function'&&msLancio(n,G.cls,x,y);
+  if(nuovo){burst(x,y+1.2,col,big?46:n===2?30:20,big?11:8,3,0.4);burst(x,y+1.2,0xffffff,big?18:8,6,2,0.2);}
+  else{fxRing(x,y+0.06,0,col,big?7:n===2?5:3.6,big?0.8:0.55);fxRing(x,y+1.1,0,0xffffff,big?4.5:2.8,0.45,true,Math.PI/2);if(big)fxRing(x,y+0.06,0,0xffffff,4,0.5);
   fxPillar(x,y,0,col,big?1.6:n===2?1.1:0.8,big?11:7,big?0.9:0.55);
   burst(x,y+1.2,col,big?80:n===2?50:32,big?13:9,3,0.4);burst(x,y+1.2,0xffffff,big?36:16,7,2,0.2);
-  for(let i=0;i<(big?14:8);i++){const a=i/(big?14:8)*TAU;burst(x+Math.cos(a)*1.2,y+0.2,col,2,4,5,-0.2,Math.sin(a)*0.8);}
+  for(let i=0;i<(big?14:8);i++){const a=i/(big?14:8)*TAU;burst(x+Math.cos(a)*1.2,y+0.2,col,2,4,5,-0.2,Math.sin(a)*0.8);}}
   shake(big?0.7:n===2?0.4:0.25);G.camPunch=Math.max(G.camPunch||0,big?0.7:0.4);G.hitstop=Math.max(G.hitstop,big?0.08:0.03);
   const sp=$('abilSplash');sp.style.setProperty('--c',css);sp.querySelector('b').textContent=ab.name+(big?'!':'');sp.classList.remove('on','big');void sp.offsetWidth;sp.classList.add('on');if(big)sp.classList.add('big');
   if(n>1){const fl=$('abilFlash');fl.style.setProperty('--c',css);fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}
-  fxSigil(x,y,0,col,big?4.2:n===2?3:2.2,big?1.4:1);fxRays(x,y+1.2,0,col,big?18:12,big?6:4,big?0.6:0.45);fxVortex(x,y,col,big?0.9:0.6,big?1.4:1);fxAura(col,big?0.9:0.6);
+  if(!nuovo){fxSigil(x,y,0,col,big?4.2:n===2?3:2.2,big?1.4:1);fxRays(x,y+1.2,0,col,big?18:12,big?6:4,big?0.6:0.45);fxVortex(x,y,col,big?0.9:0.6,big?1.4:1);}
+  fxAura(col,big?0.9:0.6);
   for(let i=0;i<(big?4:2);i++)later(i*0.06,()=>spawnGhost(col));
-  if(big){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}}
+  if(big&&!nuovo){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}
+  else if(big)later(0.12,()=>{burst(x,y+0.3,col,40,14,2,0.6);shake(0.5);});}
 const FX=()=>G.cls.fx||0x7ff0e4;
 function later(t,fn){const a=G.inAbil;G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
 function updTimers(dt){for(const k of G.timers){k.t-=dt;if(k.t<=0&&!k.done){k.done=true;if(!P.dead)k.fn();}}if(G.timers.some(k=>k.done))G.timers=G.timers.filter(k=>!k.done);}
@@ -474,10 +479,14 @@ function doAbility(id){
     xs.forEach((x,i)=>later(0.08*i,()=>pProj({x:clamp(x,L,R),y:CEIL-0.5,vx:0,vy:-34,w:0.5,h:1.8,dmg:weaponDamage()*1.3,life:0.6,kind:'spear',kb:3,pierce:true})));sfx('thrust');break;}
   case 'mille':nearest(5,P.x,16).forEach((e,i)=>later(0.13*i,()=>{if(!e.dead)shadowStep(e);}));P.invul=Math.max(P.invul,0.9);break;
   // --- mago del fuoco ---
-  case 'palla':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*16,vy:0,kind:'bolt',col:0xff7a2e,sz:2.2,w:1,h:1,dmg:weaponDamage()*1.6,boom:2.6,effect:'fuoco',life:1.3});sfx('orb');break;
+  case 'palla':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*16,vy:0,kind:msTutto()?'cometa':'bolt',col:0xff7a2e,sz:2.2,w:1,h:1,dmg:weaponDamage()*1.6,boom:2.6,effect:'fuoco',life:1.3,fxBoom:'scoppio',fxS:1.15});
+    if(msTutto())burst(cx+f*0.4,cy,0xffd27a,18,6,1,0.2);sfx('orb');break;
   case 'meteora':{const xs=nearest(5,P.x,16).map(e=>e.x);while(xs.length<5)xs.push(P.x+f*rand(2,10));
+    if(msTutto()){   // rifatta: un sigillo a terra segna dove cade ogni meteora, che arriva in diagonale e si schianta
+      const T=(CEIL-0.4)/26;xs.forEach((x0,i)=>{const x=clamp(x0+rand(-0.5,0.5),L,R),da=clamp(x-f*rand(3,5),L,R);fxMossa('sigillo',x,0,0.42+0.16*i+T,1.5);
+        later(0.16*i+0.12,()=>pProj({x:da,y:CEIL,vx:(x-da)/T,vy:-26,kind:'meteor',look:'lava',col:0xff6a18,w:1.2,h:1.2,dmg:weaponDamage()*1.5,boom:2.4,effect:'fuoco',life:2,fxBoom:'impatto',fxS:1}));});sfx('roar');break;}
     xs.forEach((x,i)=>later(0.18*i,()=>pProj({x:clamp(x+rand(-0.5,0.5),L,R),y:CEIL,vx:rand(-2,2),vy:-26,kind:'meteor',w:1.2,h:1.2,dmg:weaponDamage()*1.5,boom:2.4,effect:'fuoco',life:2})));sfx('roar');break;}
-  case 'fenice':P.chargeT=0.6;P.chargeKind='fenice';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.7);burst(P.x,P.y+1,0xff7a2e,30,6,2);sfx('dash');break;
+  case 'fenice':P.chargeT=0.6;P.chargeKind='fenice';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.7);burst(P.x,P.y+1,0xff7a2e,30,6,2);fxMossa('fenice',P.x,P.y,f,1.5);sfx('dash');break;
   // --- strega del gelo ---
   case 'lanciaghiaccio':P.throwT=0.3;pProj({x:cx,y:cy,vx:f*26,vy:0,kind:'bolt',col:0x8fdcff,sz:1.6,w:1.4,h:0.6,dmg:weaponDamage()*2,pierce:true,effect:'gelo',life:1});sfx('thrust');break;
   case 'nova':burst(P.x,P.y+1,0x8fdcff,60,12,1,0.2);burst(P.x,P.y+1,0xffffff,20,8,1);shake(0.35);sfx('zap');aoe(P.x,P.y+1,5,1.1,{stun:2,effect:'gelo',kb:4});break;
@@ -506,8 +515,8 @@ function doAbility(id){
   case 'giudizio':P.throwT=0.32;pProj({x:cx,y:cy,vx:f*22,vy:0,kind:'bolt',col:0xffe08a,sz:2,w:1.4,h:1.2,dmg:weaponDamage()*1.8,pierce:true,life:1.1,kb:10});sfx('heavy');break;
   case 'scudodivino':P.shieldT=4;for(let i=0;i<8;i++)later(i*0.5,()=>{burst(P.x,P.y+1,0xffe08a,14,5,1,0.2);aoe(P.x,P.y+1,2.6,0.4,{kb:5,noCombo:true});});break;
   // --- arciere ---
-  case 'raffica':for(let i=0;i<5;i++)later(i*0.08,()=>{P.atk=null;startAttack(true);const am=aimAngle(P.x+P.face*0.8,P.y+1.35,P.face)||0;pProj({x:P.x+P.face*0.8,y:P.y+1.35,vx:P.face*32*Math.cos(am),vy:32*Math.sin(am)+rand(-0.5,0.5),kind:'arrow',w:0.8,h:0.55,homing:2.2,dmg:weaponDamage()*0.9,life:0.8});sfx('arrow');});break;
-  case 'pioggiafrecce':{const tg=nearest(1,P.x,14)[0],cx2=tg?tg.x:P.x+f*6;for(let i=0;i<16;i++)later(0.25+i*0.06,()=>pProj({x:clamp(cx2+rand(-3,3),L,R),y:CEIL,vx:f*-2,vy:-30,kind:'arrow',w:0.3,h:0.8,dmg:weaponDamage()*0.8,life:0.7}));P.throwT=0.3;sfx('arrow');break;}
+  case 'raffica':for(let i=0;i<5;i++)later(i*0.08,()=>{P.atk=null;startAttack(true);const am=aimAngle(P.x+P.face*0.8,P.y+1.35,P.face)||0;pProj({x:P.x+P.face*0.8,y:P.y+1.35,vx:P.face*32*Math.cos(am),vy:32*Math.sin(am)+rand(-0.5,0.5),kind:'arrow',col:0xd9e8a1,w:0.8,h:0.55,homing:2.2,dmg:weaponDamage()*0.9,life:0.8});sfx('arrow');});break;
+  case 'pioggiafrecce':{const tg=nearest(1,P.x,14)[0],cx2=tg?tg.x:P.x+f*6;for(let i=0;i<16;i++)later(0.25+i*0.06,()=>pProj({x:clamp(cx2+rand(-3,3),L,R),y:CEIL,vx:f*-2,vy:-30,kind:'arrow',col:0xd9e8a1,w:0.3,h:0.8,dmg:weaponDamage()*0.8,life:0.7}));P.throwT=0.3;sfx('arrow');break;}
   case 'colpopreciso':P.throwT=0.32;later(0.15,()=>{pProj({x:P.x+P.face,y:P.y+1.35,vx:P.face*40,vy:0,kind:'bolt',col:0xffffff,sz:1.4,w:1.6,h:0.6,dmg:weaponDamage()*3.5,pierce:true,life:0.8,kb:12});shake(0.3);sfx('heavy');});break;
   // --- samurai ---
   case 'iaido':P.chargeT=0.28;P.chargeKind='iaido';P.chargeSet=new Set();P.invul=Math.max(P.invul,0.4);sfx('dash');break;

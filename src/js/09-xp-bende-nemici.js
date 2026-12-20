@@ -704,7 +704,7 @@ const sonicGeo=new THREE.RingGeometry(0.35,0.6,20,1,-1.1,2.2),sonicMat=new THREE
 const spearGeo=cap3(0.07,1.8,8);spearGeo.rotateZ(Math.PI/2);const spearMat=new THREE.MeshBasicMaterial({color:0x9ff5ec});
 const knifeGeo=new THREE.ConeGeometry(0.07,0.5,8);knifeGeo.rotateZ(-Math.PI/2);const knifeMat=new THREE.MeshBasicMaterial({color:0xd7b8ff});
 const meteorGeo=sph(0.7,20,14),meteorMat=new THREE.MeshBasicMaterial({color:0xff7a2e});
-const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
+const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,cometa:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
 // colpo magico: nucleo bianco, alone colorato, coda luminosa orientata sulla direzione, scintille dietro
 const boltGeo=sph(0.17,14,10),boltTailGeo=(()=>{const g=new THREE.ConeGeometry(0.2,1.4,12,1,true);g.rotateZ(Math.PI/2);g.translate(-0.62,0,0);return g;})();
 const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMaterial({color:0xffffff}),
@@ -713,8 +713,8 @@ const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMa
 function spawnProj(o){
   if(G.scene!=='tower')return;
   o.dead=false;o.hit=new Set();o.g=o.g||0;
-  const pm=o.owner==='p';let m;
-  switch(o.kind){
+  const pm=o.owner==='p';let m=typeof msProiettile==='function'?msProiettile(o):null;   // aspetto nuovo delle mosse rifatte (92)
+  if(!m)switch(o.kind==='cometa'?'bolt':o.kind){
   case 'orb':m=new THREE.Mesh(orbGeo,pm?orbMatP:orbMatE);o.halo=new THREE.Mesh(haloGeo,pm?haloMatP:haloMatE);m.add(o.halo);break;
   case 'wave':m=new THREE.Mesh(waveGeo,waveMat);m.scale.set((o.vx>0?1:-1)*(o.sz||1),o.sz||1,1);break;
   case 'arrow':m=new THREE.Mesh(arrowGeo,arrowMat);break;
@@ -739,10 +739,10 @@ function updProjs(dt){
       if(b){const a=Math.atan2(b.y+b.h/2-p.y,b.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
     else if(p.homing&&!P.dead){const a=Math.atan2(P.y+1-p.y,P.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}
     p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p')boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);else meteorBoom(p);continue;}
+    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p'){msBoom(p,p.x,0.5);boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);}else meteorBoom(p);continue;}
     if(p.kind==='spear'&&p.vy<-5&&p.y<0.2){p.dead=true;burst(p.x,0.2,0x7ff0e4,10,4,2);continue;}
     if(p.life<=0||p.x<-HALF+0.4||p.x>GATE_X||(GROUNDED[p.kind]&&p.y<0.1)){p.dead=true;
-      if(p.boom&&p.owner==='p')boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);
+      if(p.boom&&p.owner==='p'){msBoom(p,p.x,Math.max(0.4,p.y));boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}
       if(p.kind==='bolt')burst(p.x,Math.max(0.2,p.y),p.col||0xb48cff,10,4,1);
       if(p.kind==='orb')burst(p.x,Math.max(0.2,p.y),0xd7a8ff,6,3,1);else if(p.kind==='glob'||p.kind==='fire')burst(p.x,Math.max(0.2,p.y),p.kind==='glob'?0x9ae06a:0xff7a2e,6,3,1);continue;}
     const y1=p.kind==='shock'?p.y:p.y-p.h/2;
@@ -754,11 +754,12 @@ function updProjs(dt){
     }else{
       for(const e of G.enemies){if(e.dead||e.spawnT>0||p.hit.has(e)||(p.ghost&&e.pvp!=null))continue;
         if(overlap(p.x-p.w/2,p.x+p.w/2,y1,y1+p.h,e)){p.hit.add(e);hitEnemy(e,p.dmg,p.vx>0?1:-1,{kb:p.kb||4,effect:p.effect,upx:p.upx});
-          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom)boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
+          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='cometa'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom){msBoom(p,p.x,p.y);boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);}else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
       if(p.kind==='shock'&&Math.random()<0.6)burst(p.x,0.2,0x7ff0e4,1,2,2);
       if(p.kind==='spear'&&Math.random()<0.7)burst(p.x-Math.sign(p.vx)*0.8,p.y,0x7ff0e4,1,1,0,0);
     }
     p.mesh.position.set(p.x,p.kind==='shock'?p.y+0.5:p.y,0);
+    if(p.fxa){p.fxa(p,dt);continue;}
     if(p.kind==='wave')p.mesh.material.opacity=Math.min(0.85,p.life*3);
     else if(p.kind==='arrow'||p.kind==='spear'||p.kind==='knife'||p.kind==='sonic')p.mesh.rotation.z=Math.atan2(p.vy,p.vx);
     else if(p.kind==='bolt'){p.mesh.rotation.z=Math.atan2(p.vy,p.vx);if(p.mesh.userData.halo)p.mesh.userData.halo.scale.setScalar(1.15+Math.sin(G.time*30+p.x)*0.15);
@@ -766,6 +767,6 @@ function updProjs(dt){
     else if(p.kind==='bone')p.mesh.rotation.z+=dt*14;
     else if((p.kind==='fire'||p.kind==='meteor')&&Math.random()<0.5)burst(p.x,p.y,0xff7a2e,1,1,1,-0.3);
   }
-  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){scene.remove(G.projs[i].mesh);G.projs.splice(i,1);}}
+  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){const q=G.projs[i];scene.remove(q.mesh);if(q.onVia)q.onVia();G.projs.splice(i,1);}}
 }
 

@@ -234,7 +234,7 @@ updProjs=function(dt){
       if(noFoes&&p.homing){let b=null,bd=14;for(const q of bs){const d=Math.hypot(q.g.position.x-p.x,0.7-p.y);if(d<bd){bd=d;b=q;}}
         if(b){const a=Math.atan2(0.7-p.y,b.g.position.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),k=Math.max(p.homing,3),na=cur+clamp(wrapA(a-cur),-k*dt,k*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
       for(const b of bs){if(b.dead)continue;if(Math.abs(b.g.position.x-p.x)<0.6+p.w/2&&p.y<1.5&&p.y>-0.2){if(!p.bHit)p.bHit=new Set();if(p.bHit.has(b))continue;p.bHit.add(b);breakBarrel(b,p.vx>0?1:-1);
-        if(!p.pierce&&p.kind!=='shock'&&p.kind!=='wave'){p.dead=true;burst(p.x,p.y,p.col||0xb48cff,10,4,1);if(p.boom)boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}break;}}}}
+        if(!p.pierce&&p.kind!=='shock'&&p.kind!=='wave'){p.dead=true;burst(p.x,p.y,p.col||0xb48cff,10,4,1);if(p.boom){msBoom(p,p.x,Math.max(0.4,p.y));boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}}break;}}}}
   return _upP(dt);};
 
 /* ---------- armature intonate al personaggio ---------- */
