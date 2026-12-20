@@ -2025,6 +2025,7 @@ const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
 const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
+const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
 // i punti dei livelli si spendono su queste statistiche
 const PSTATS=[
@@ -6102,6 +6103,7 @@ function updOrbs(dt){
 }
 function gainXP(v){
   const c=G.cls,pr=prog(c.id);if(pr.lv>=MAX_LV)return;
+  if(pr.lv>=XP2_LV)v*=2;   // dal livello 50 l'esperienza vale doppio
   pr.xp+=v;G.runXp+=v;sfx('xp');
   while(pr.lv<MAX_LV&&pr.xp>=xpNeed(pr.lv)){pr.xp-=xpNeed(pr.lv);pr.lv++;levelUp(c);}
 }
@@ -6761,7 +6763,7 @@ function syncEnemy(e,dt){
     p.head.rotation.x=-fl*0.3;p.core.emissiveIntensity=(e.hp<e.maxHp*0.5?2.2:1.4)+Math.sin(t*6)*0.3;break;}
   case 'dragon':{
     p.body.rotation.y=e.face*Math.PI/2;
-    const air=e.phase!==2&&!(st==='posa'&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
+    const air=e.phase!==2&&!((st==='posa'||e.brk>0)&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
     for(const wg of p.wings)wg.rotation.x=(air?0.95:0.35)+Math.sin(t*fs)*amp;
     p.g.rotation.x+=((air?(st==='swoop'?0.25:-0.05):0)-p.g.rotation.x)*damp(dt,6);
     const mv=!air&&Math.abs(e.vx)>0.3;p.legs.forEach((l,i)=>{l.rotation.x=air?0.7:mv?Math.sin(t*5+i*Math.PI)*0.4:0;});
@@ -8591,7 +8593,7 @@ function mpMsg(m,from){
   case 's':{const pid=MP.host?from:m.pid;if(pid===MP.myPid)break;if(MP.host){m.pid=pid;MP.bcast(m,pid);}mpRecvState(pid,m);break;}
   case 'e':if(!MP.host)mpApplySnap(m);break;
   case 'hit':if(MP.host){MP.hitFrom=from;try{mpRemoteHit(m);}finally{MP.hitFrom=null;}}break;
-  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)hurtPlayer(m.d,m.fx,m.eff);break;
+  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor){if(m.sch)cbOspite(m.fx);else hurtPlayer(m.d,m.fx,m.eff);}break;
   case 'xp':if(!MP.host&&G.scene==='tower'&&m.f===G.floor&&!P.dead)dropXP(m.x,m.y,m.v);break;
   case 'proj':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_spawnProj(Object.assign({},m.o));break;
   case 'warn':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_addWarn(m.x,m.w,m.d,()=>{});break;
@@ -8693,7 +8695,7 @@ updEnemy=function(e,dt){
 };
 const _hurtPlayer=hurtPlayer;
 hurtPlayer=function(d,fx,eff){
-  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&!(R.invul>0)&&!(R.dashT>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
+  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&R.dashT>0){MP.sendTo(R.pid,{t:'hurt',f:G.floor,fx,sch:1});return;}if(R&&!R.dead&&!(R.invul>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
   return _hurtPlayer(d,fx,eff);
 };
 const _spawnProj=spawnProj;
@@ -8720,7 +8722,7 @@ function mpRemoteHit(m){if(G.scene!=='tower'||m.f!==G.floor)return;const e=G.ene
 function mpSnap(){
   const l=[];for(const e of G.enemies){if(e.dead)continue;
     l.push([e.id,e.type,r2(e.x),r2(e.y),r2(e.vx),r2(e.vy),e.face,e.state||'',r2(e.t),r2(e.warn),Math.round(e.hp),Math.round(e.maxHp),r2(e.stunT),r2(e.slowT),e.onGround?1:0,e.phased?1:0,
-      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'']);}
+      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'',...eqFoto(e)]);}
   return {t:'e',f:G.floor,q:G.queue.slice(),cl:G.cleared?1:0,l};}
 
 /* ---------- ospiti: i nemici sono "marionette" mosse dall'host ---------- */
@@ -8732,7 +8734,7 @@ function mpApplySnap(s){
     if(!e){e=_spawnEnemy(a[1],{x:a[2],summon:true});e.net=true;e.id=id;e.summon=!!a[21];e.x=a[2];e.y=a[3];MP.emap.set(id,e);
       if(a[20]){e.elite=true;e.sc=1.2;for(const m of e.parts.mats){m.userData.baseE=ELITE_GOLD;m.userData.baseI=0.25;}}}
     e.nx=a[2];e.ny=a[3];e.vx=a[4];e.vy=a[5];bufPush(e,{t:performance.now(),x:a[2],y:a[3],z:0,vx:a[4],vy:a[5]});e.face=a[6];e.state=a[7];e.t=a[8];e.warn=a[9];e.hp=a[10];e.maxHp=a[11];e.stunT=a[12];e.slowT=a[13];e.onGround=!!a[14];e.phased=!!a[15];
-    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';}
+    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';eqLeggi(e,a);}
   for(const e of G.enemies)if(e.net&&!e.dead&&!seen.has(e.id)){e.hp=0;e.critKill=false;killEnemy(e);}
   if(s.cl&&!G.cleared&&aliveCount()===0&&!G.queue.length){G.cleared=true;STATS.floors++;burst(GATE_X,2.5,0xffc56b,30,5,3,0.2);sfx('clear');sfx('gate');lockM.emissive.setHex(0x7fe08a);}
 }
@@ -10093,7 +10095,7 @@ buildHero=function(cls){const R=_bhS(cls);const v=varOf(cls.id);if(v)recolor(R.r
 // rotazione giornaliera: 3 eroi diversi, modello e colore diversi (uguale per tutti i giocatori)
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
 function dailySkins(){let s=(dayNo()*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
+  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
     out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;}
@@ -11907,11 +11909,18 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-19b';
+const NEWS_V='2026-12-20';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
 <li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>
+<li><b>Avviso prima dei colpi</b>: stella gialla, schiva quando l'anello si chiude; punto esclamativo rosso, allontanati. Si spegne dalle impostazioni.</li>
+<li><b>Schivata perfetta più chiara</b>: il nemico resta stordito e il tuo colpo dopo è un contrattacco, anche con arco e magie.</li>
+<li><b>Equilibrio</b>: guardiani e nemici grossi hanno una barra gialla. Svuotala e crollano a terra.</li>
+<li><b>Cambia colpo</b>: ripetere sempre la stessa mossa rende meno, alternarle rende di più.</li>
+<li><b>Premi di ogni eroe</b>: casse e skin Bronzo, Argento, Oro e Ossidiana, dal livello 10 all'80. Li ritiri al piedistallo.</li>
+<li><b>Punti ed esperienza</b>: 2 punti per livello dal 41, al massimo 20 per statistica, ed esperienza doppia dal livello 50.</li>
+<li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago ogni tanto atterra a riprendere fiato.</li>
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
@@ -13449,7 +13458,7 @@ function specApplySnap(s){if(!SPEC.built||G.scene!=='tower'||s.f!==G.floor)retur
     if(!e){if(budget<=0)continue;budget--;try{e=_spawnEnemy(a[1],{x:a[2],summon:true});}catch(err){e=null;}if(!e)continue;e.net=true;e.id=id;e.summon=!!a[21];e.x=a[2];e.y=a[3];SPEC.emap.set(id,e);
       if(a[20]){e.elite=true;e.sc=1.2;for(const m of e.parts.mats){m.userData.baseE=ELITE_GOLD;m.userData.baseI=0.25;}}}
     e.nx=a[2];e.ny=a[3];e.vx=a[4];e.vy=a[5];bufPush(e,{t:performance.now(),x:a[2],y:a[3],z:0,vx:a[4],vy:a[5]});e.face=a[6];e.state=a[7];e.t=a[8];e.warn=a[9];e.hp=a[10];e.maxHp=a[11];e.stunT=a[12];e.slowT=a[13];e.onGround=!!a[14];e.phased=!!a[15];
-    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';}
+    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';eqLeggi(e,a);}
   let gone=0;for(const e of G.enemies)if(e.net&&!e.dead&&!seen.has(e.id)&&SPEC.emap.has(e.id))specKill(e);
   for(const e of G.enemies)if(e.dead)gone++;if(gone>8)G.enemies=G.enemies.filter(e=>!e.dead);
   if(s.cl&&!G.cleared&&!G.queue.length&&!G.enemies.some(e=>!e.dead)){G.cleared=true;lockM.emissive.setHex(0x7fe08a);}}
@@ -13598,7 +13607,7 @@ const PITY_N=10;let PITY=store.get('crpity',0);
 const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0;
 // stesse skin per tutti finché non le rinnovi tu
 dailySkins=function(){let s=((dayNo()*2654435761)+skrrN()*0x9E3779B1)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
+  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
     out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;};
@@ -18757,6 +18766,182 @@ function fexColata(b){const x=b.x,y=b.y,f=G.floor;sfx('boom');shake(.14);
 function fexArco(b){let p={x:b.x,y:b.y+b.h/2},L=foes().filter(e=>e!==b),n=0;const salta=(e,q)=>{lightning(q.x,q.y,e.x,e.y+e.h/2);later(.05,()=>lightning(q.x,q.y,e.x,e.y+e.h/2));fxRing(e.x,e.y+e.h/2,0,0x7af2ff,1.3,.3,true);burst(e.x,e.y+e.h/2,0x7af2ff,12,5,2);burst(e.x,e.y+e.h/2,0xffffff,5,3,2);fexColpo(e,e===b?.9:1.15,{kb:2,ky:3,hs:.4,stun:e.type==='boss'?0:.8});};
   sfx('zap');shake(.12);lightning(b.x,b.y+7,b.x,b.y+b.h/2);salta(b,{x:b.x+rand(-.4,.4),y:b.y+6});
   while(n<5&&L.length){L.sort((u,v)=>Math.hypot(u.x-p.x,u.y+u.h/2-p.y)-Math.hypot(v.x-p.x,v.y+v.h/2-p.y));const e=L.shift();if(Math.hypot(e.x-p.x,e.y+e.h/2-p.y)>8)break;const q=p;n++;later(.07*n,()=>{if(!e.dead){sfx('zap');salta(e,q);}});p={x:e.x,y:e.y+e.h/2};}}
+/* =========================================================
+   COMBATTERE CON LA TESTA
+   1) avviso: poco prima che un colpo arrivi si accende una stella gialla (schivala: schivata perfetta) o un punto esclamativo rosso
+      (colpo ad area: spostati). Un anello si chiude e tocca la stella proprio quando il colpo arriva. Si spegne dalle impostazioni.
+   2) equilibrio: guardiani, élite, bruti e minotauri hanno una seconda barra gialla. Scende con schivate perfette, contrattacchi e colpi vari;
+      vuota, il nemico crolla a terra e per un po' prende il 50% di danno in più.
+   3) colpi vari: ripetere sempre la stessa mossa rende meno, alternarle rende di più. Nei primi dieci piani non c'è penalità.
+   In co-op l'equilibrio lo tiene chi ospita (messaggio 'eq' e due numeri in fondo alla fotografia dei nemici).
+   ========================================================= */
+const CB={e:null,src:null,rosso:false,zona:false,inAtk:false,dopo:0,ult:9};
+const cbOn=()=>G.scene==='tower'&&!G.pvp;
+/* ---------- equilibrio ---------- */
+const eqTipo=e=>!e||e.pvp!=null||G.pvp||isThief(e)?null:e.type==='boss'?{k:.42,reg:6,ferma:2.8,imm:8}:e.type==='brute'||e.type==='minotaur'||e.champ?{k:.8,reg:12,ferma:2.4,imm:5}:e.elite?{k:1.1,reg:14,ferma:2.2,imm:4}:null;
+const eqOspite=()=>MP.live()&&!MP.host;
+const cbFermo=e=>e.type==='boss'||!TYPES[e.type]?'move':TYPES[e.type].fly?'hover':'move';
+function eqTogli(e,n){if(!(n>0)||e.dead)return;const T=eqTipo(e);if(!T)return;if(eqOspite()){if(e.net)MP.send({t:'eq',f:G.floor,id:e.id,n:r2(n)});return;}
+  if(e.brk>0||e.eqImm>0||e.spawnT>0)return;e.eq=(e.eq==null?100:e.eq)-n*T.k;e.eqT=0;if(e.eq<=0)eqRompi(e,T);}
+function eqRompi(e,T){if(e.vanish||e.state==='trans'){e.eq=1;return;}   // mentre svanisce o cambia fase non può cadere: cade al colpo dopo
+  Object.assign(e,{eq:0,brk:T.ferma,stunT:Math.max(e.stunT||0,T.ferma),warn:0,act:null,pull:null,t:0,hitstun:0,state:cbFermo(e),vx:-(e.face||1)*2.5,landT:.25});eqFesta(e);}
+function eqFesta(e){sfx('eqRotto');shake(.4);G.hitstop=Math.max(G.hitstop,.12);popNum(e.x,e.y+e.h+1,'Equilibrio spezzato!','crit');fxRing(e.x,e.y+e.h*.5,.2,0xffe27a,2.2+e.w*.6,.45,true);burst(e.x,e.y+e.h*.6,0xffe27a,34,8,4,.3);padRumble(.6);}
+function cbStordisci(e,s){if(e.dead||e.type==='boss')return;if(eqOspite()){if(e.net)MP.send({t:'eq',f:G.floor,id:e.id,st:s});return;}if(e.phased||e.state==='fuse')return;e.stunT=Math.max(e.stunT||0,s);e.warn=0;e.state=cbFermo(e);e.t=0;e.cd=Math.max(e.cd||0,.6);}
+const _mmCb=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='eq')return _mmCb.apply(this,arguments);if(!MP.host||G.scene!=='tower'||m.f!==G.floor)return;const e=G.enemies.find(x=>x.id===m.id&&!x.dead);if(!e)return;if(+m.st>0)cbStordisci(e,Math.min(1.2,+m.st));if(+m.n>0)eqTogli(e,Math.min(60,+m.n));};
+// numeri da mandare agli ospiti e a chi guarda
+const eqFoto=e=>eqTipo(e)?[Math.max(0,Math.round(e.eq==null?100:e.eq)),e.brk>0?1:0]:[100,0];
+function eqLeggi(e,a){const b=!!a[31];if(b&&!e.brk)eqFesta(e);e.eq=a[30]==null?100:a[30];e.brk=b?1:0;}
+const _ueCb=updEnemy;updEnemy=function(e,dt){const era=CB.e;CB.e=e;try{
+    if(!(e.spawnT>0)&&!e.net){if(e.eqImm>0)e.eqImm-=dt;
+      if(e.brk>0){e.brk-=dt;if(e.fly&&e.y>.42)e.y=Math.max(.4,e.y-13*dt);if(e.brk<=0){const T=eqTipo(e);e.brk=0;e.eq=100;e.eqImm=T?T.imm:4;}}
+      else if(e.eq<100&&(e.eqT=(e.eqT||0)+dt)>3.5){const T=eqTipo(e);e.eq=Math.min(100,e.eq+(T?T.reg:12)*dt);}}
+    return _ueCb.apply(this,arguments);}finally{CB.e=era;}};
+// le raffiche già partite si fermano quando il guardiano crolla
+const _bsCb=bkSeq;bkSeq=function(e,n,gap,fn){return _bsCb(e,n,gap,i=>{if(!(e.brk>0))fn(i);});};
+/* ---------- colpi vari ---------- */
+const VAR={q:[],k:1,t:0},VAR_K=[1,1.15,1.1,1,.92,.86,.8],VAR_P={nl:5,sl:7,dl:8,ul:8,na:7,sa:7,da:10,ua:7};
+const varPrincipiante=()=>PD(G.floor)<=10;
+function varSegna(id){if(!cbOn()){VAR.k=1;return;}if(G.time-VAR.t>4)VAR.q.length=0;VAR.t=G.time;VAR.q.push(id);if(VAR.q.length>6)VAR.q.shift();let k=VAR_K[VAR.q.filter(x=>x===id).length];if(VAR.q.length<3||varPrincipiante()&&k<1)k=VAR.q.length<3?1:Math.max(1,k);VAR.k=k;
+  if(k<=.86)ntip('vario','Cambia colpo','Se ripeti sempre la stessa mossa fai meno danno. Alterna colpi in alto, in basso, in corsa e in aria: fai fino al 15% di danno in più.');}
+const _saCb=startAttack;startAttack=function(v){const r=_saCb.apply(this,arguments);if(!v&&P.atk)varSegna(P.atk.mv);return r;};
+const _usCb=useSlot;useSlot=function(n){const k=SLOT[n]&&SLOT[n].cd,c=k?P[k]:0,r=_usCb.apply(this,arguments);if(k&&P[k]>0&&!(c>0))varSegna('ab'+n);return r;};
+const _uaCb=updAttack;updAttack=function(){CB.inAtk=true;try{return _uaCb.apply(this,arguments);}finally{CB.inAtk=false;}};
+const _spCb=spawnProj;spawnProj=function(o){if(o&&o.owner==='e'&&CB.e)o.src=CB.e;
+  if(o&&o.owner==='p'&&CB.inAtk&&!G.inAbil&&!MP.ghost&&cbOn()&&P.atk&&P.atk.casted&&typeof o.dmg==='number'){o.dmg*=VAR.k;
+    if(P.pdT>0){P.pdT=0;o.dmg*=3;o.ctr=1;popNum(P.x,P.y+2.7,'Contrattacco!','crit');shake(.25);}}   // anche chi combatte da lontano ha il suo contrattacco
+  return _spCb.apply(this,arguments);};
+const _heCb=hitEnemy;hitEnemy=function(e,base,dir,o){if(!e||!cbOn()||e.pvp!=null||typeof base!=='number')return _heCb.apply(this,arguments);o=o||{};
+  let w=o.env?18:o.card||o.noCombo?1.2:G.inAbil?7:4;if(o.melee&&!G.inAbil&&P.atk&&!o.card&&!o.env&&!o.noCombo){base*=VAR.k;w=(VAR_P[P.atk.mv]||5)+(P.atk.fin?4:0)+(P.pdT>0?18:0);if(VAR.k>1)w*=1.2;else if(VAR.k<1)w*=.7;}
+  if(e.brk>0)base*=1.5;const r=_heCb.call(this,e,base,dir,o);if(r&&!e.dead)eqTogli(e,w);return r;};
+/* ---------- da chi arriva il colpo, e schivata perfetta ---------- */
+const cbArea=e=>e&&(e.type==='imp'||e.type==='brute'||e.type==='fungus'&&e.mode==='puff'||e.arch==='dragon'&&e.state==='stompWind');
+function cbDa(fx){CB.rosso=CB.zona;if(CB.e){CB.rosso=CB.rosso||!!cbArea(CB.e);return CB.e;}
+  for(const p of G.projs)if(p.owner==='e'&&(Math.abs(p.x-p.vx-fx)<.01||p.kind==='meteor'&&Math.abs(p.x-fx)<.01)){if(p.kind==='meteor')CB.rosso=true;return p.src||G.boss;}
+  let b=null,bd=1.2;for(const e of G.enemies){const d=Math.abs(e.x-fx);if(!e.dead&&d<bd){bd=d;b=e;}}return b;}
+const _hpCb=hurtPlayer;hurtPlayer=function(d,fx,eff){if(MP.redir>=0||MP.ghost||!cbOn())return _hpCb.apply(this,arguments);const s=CB.src,r=CB.rosso;CB.src=cbDa(fx);
+  try{if(CB.dopo>0&&!(P.dashT>0)&&P.pdDash!==P.dashN&&G.state==='play'&&!P.dead&&!(P.invul>0)&&!(P.shieldT>0)){P.pdDash=P.dashN;perfectDodge(fx);return;}   // un soffio di tolleranza a fine scatto
+    return _hpCb.apply(this,arguments);}finally{CB.src=s;CB.rosso=r;}};
+const _pdCb=perfectDodge;perfectDodge=function(fx){const e=CB.src;if(CB.rosso){popNum(P.x,P.y+2.6,'Schivato','info');return;}_pdCb.apply(this,arguments);P.invul=Math.max(P.invul,.55);altSpegni(true);   // il resto della combo non ti prende
+  if(!e||e.dead)return;if(eqTipo(e))eqTogli(e,e.type==='boss'?36:42);else if(Math.abs(e.x-P.x)<5)cbStordisci(e,1);};
+// in co-op chi ospita avvisa l'ospite che il colpo lo ha mancato mentre scattava
+function cbOspite(fx){if(CB.ult>.4||P.pdDash===P.dashN||P.dead||G.state!=='play')return;P.pdDash=P.dashN;CB.src=cbDa(fx);try{perfectDodge(fx);}finally{CB.src=null;CB.rosso=false;}}
+const _uwCb=updWarns;updWarns=function(){CB.zona=true;try{return _uwCb.apply(this,arguments);}finally{CB.zona=false;}};
+// conta il momento in cui premi: se scatti quando un colpo sta per arrivarti addosso (entro PD_W secondi) è perfetta, anche se lo scatto ti porta già fuori portata
+const PD_W=.20;
+function cbScatto(){if(!cbOn()||G.state!=='play'||P.dead||P.pdT>1.5)return;let b=null,m=PD_W;for(const e of G.enemies)if(!e.dead&&e._fra!=null&&e._fra<=m){m=e._fra;b=e;}for(const p of G.projs)if(!p.dead&&p._fra!=null&&p._fra<=m){m=p._fra;b=p;}
+  if(!b)return;P.pdDash=P.dashN;CB.rosso=false;CB.src=b.owner?b.src||G.boss:b;try{perfectDodge(b.x);}finally{CB.src=null;}}
+/* ---------- suoni ---------- */
+Object.assign(SFX,{avviso(){note(1760,{type:'triangle',dur:.10,vol:.075,f2:2400});note(3520,{type:'sine',dur:.06,vol:.02});},avvisoR(){note(300,{type:'square',dur:.16,vol:.055,f2:215,lp:1400});note(450,{type:'triangle',dur:.12,vol:.05,f2:320});},
+  eqRotto(){hiss({dur:.35,vol:.22,f:2600,f2:500,q:.7});note(196,{type:'square',dur:.32,vol:.12,f2:70,lp:1600});note(988,{type:'triangle',dur:.45,vol:.07,f2:740});}});
+/* ---------- avviso ---------- */
+const avvisoOn=()=>SETTINGS.avviso!==false;
+const ALT={L:.36,pool:[],ult:-9,zT:-9};
+{const st=new THREE.Shape();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/2,r=i%2?.17:.78;st[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
+  const ex=new THREE.Shape();ex.moveTo(-.17,.70);ex.lineTo(.17,.70);ex.lineTo(.10,-.18);ex.lineTo(-.10,-.18);const pt=new THREE.Shape();pt.moveTo(-.14,-.36);pt.lineTo(.14,-.36);pt.lineTo(.14,-.64);pt.lineTo(-.14,-.64);
+  ALT.geo=[new THREE.ShapeGeometry(st),new THREE.ShapeGeometry([ex,pt]),new THREE.RingGeometry(.90,1,40)];for(const g of ALT.geo)g.userData.keep=true;
+  const M=c=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,depthTest:false,depthWrite:false});m.userData.keep=true;return m;};
+  for(let i=0;i<3;i++){const g=new THREE.Group(),c=M(0xffffff),k=M(0x1a0d06),r=M(0xffffff),a=new THREE.Mesh(ALT.geo[0],c),b=new THREE.Mesh(ALT.geo[0],k),q=new THREE.Mesh(ALT.geo[2],r);b.position.z=-.01;b.scale.setScalar(1.32);b.renderOrder=60;a.renderOrder=61;q.renderOrder=59;for(const x of [a,b,q]){x.userData.skipOl=true;g.add(x);}g.visible=false;scene.add(g);ALT.pool.push({g,a,b,q,c,r,on:false});}}
+function altSpegni(soloGialli){for(const s of ALT.pool)if(s.on&&!(soloGialli&&s.rosso)){s.on=false;s.g.visible=false;}}
+function altAccendi(o,rem,rosso,k){if(G.time-ALT.ult<.09)return false;const s=ALT.pool.find(x=>!x.on);if(!s||ALT.pool.filter(x=>x.on).length>=2)return false;ALT.ult=G.time;
+  Object.assign(s,{on:true,o,rem:Math.max(.05,rem),tot:Math.max(.12,rem),t:0,rosso,k:k||1});s.a.geometry=s.b.geometry=ALT.geo[rosso?1:0];s.c.color.setHex(rosso?0xff4a30:0xffe14a);s.r.color.setHex(rosso?0xff4a30:0xfff3b0);sfx(rosso?'avvisoR':'avviso');
+  if(rosso)ntip('avviso-r','Punto esclamativo rosso','È un colpo che prende tutta la zona: allontanati o salta via. Lo scatto ti salva, ma qui non dà la schivata perfetta.');
+  else ntip('avviso','Stella gialla: schiva!','Un nemico sta per colpirti. Quando l\'anello si chiude sulla stella premi Schivata: se passi attraverso il colpo è una schivata perfetta e il tuo prossimo attacco è un contrattacco. L\'avviso si può spegnere dalle impostazioni.');
+  return true;}
+// tra quanto un nemico in corsa o in picchiata arriva addosso all'eroe
+function altArriva(e,alto){const x1=P.x-P.w/2-e.w/2,x2=P.x+P.w/2+e.w/2,y1=P.y-e.h,y2=P.y+P.h;for(let t=0;t<.46;t+=.03){const x=e.x+(e.vx||0)*t,y=Math.max(0,e.y+(e.vy||0)*t+(e.fly?0:.5*GRAV*t*t));if(x>x1&&x<x2&&(alto||y>y1&&y<y2))return t;}return null;}
+const ALT_W={guard:[.5,2.9],knight:[.6,3.1],shade:[.38,3.2]};
+// una mossa dei guardiani che colpisce subito, appena finita la carica (le altre hanno già i loro segni a terra o i loro proiettili)
+function altDiretta(m){if(m.dir==null){const s=m.f.toString(),p=L=>Math.min(...L.map(x=>{const i=s.indexOf(x);return i<0?1e9:i;}));const a=p(['bkSwing(','bkDash(','e.act=','hurtPlayer(']),b=p(['bkWarn(','bkLater(','bkJump(','bkHold(','bkSeq(','bkPool(']);m.dir=a<1e9&&a<b;}return m.dir;}
+function altFra(e,dt){const dx=P.x-e.x,ax=Math.abs(dx),dy=Math.abs(P.y-e.y),w=e.warn||0,v=w>(e._aw||0)?(w-(e._aw||0))/Math.max(dt,1e-3):0,lento=e.slowT>0?.55:1;e._aw=w;CB.rs=false;
+  if(e.type==='boss'){if(e.arch==='dragon'){if(e.state==='stompWind'){CB.rs=true;return ax<4.3&&P.y<2.4?.6-e.t:null;}if(e.state==='tailWind')return ax<5.6?.45-e.t:null;if(e.state==='swoop')return altArriva(e,e.y-P.y<4.5);return null;}
+    const st=e.state||'';if((e.act||/^(charge|dash|dive)$/.test(st))&&Math.abs(e.vx)>8)return altArriva(e);if(!(w>0)||!(v>0)||!st.endsWith('Wind'))return null;const K=e.mv&&e.mv.p===st?altDiretta(e.mv):/^(swipe|combo|dash|slam|stomp)/.test(st);return K&&ax<(st==='dashWind'?11:7.2)&&dy<4.5?(1-w)/v+(st==='dashWind'?Math.max(0,ax-3)/22:0):null;}
+  const W=ALT_W[e.type];if(W)return e.state==='wind'&&ax<W[1]&&dy<2.4?((1-w)*W[0]+.04)/lento:null;
+  switch(e.type){
+  case 'brute':CB.rs=true;return e.state==='wind'&&Math.abs(P.x-e.x-e.face*1.9)<2.3&&P.y-e.y<2.6?(1-w)*.9/lento:null;
+  case 'imp':CB.rs=true;return e.state==='fuse'&&ax<2.9&&dy<2.6?(.75-e.t)/lento:null;
+  case 'fungus':CB.rs=true;return e.state==='wind'&&e.mode==='puff'&&ax<3.8&&dy<3?(1-w)*.6/lento:null;
+  case 'scorpion':return e.state==='wind'&&e.mode==='claw'&&ax<3.5?((1-w)*.45+.04)/lento:null;
+  case 'minotaur':return e.state==='charge'?altArriva(e):e.state==='wind'&&e.mode==='swing'&&ax<4.2?((1-w)*.7+.05)/lento:null;
+  case 'bat':return e.state==='dive'?altArriva(e):e.state==='wind'&&w>0?((1-w)*.45+Math.max(0,Math.hypot(ax,P.y+1-e.y)-1)/(13*spdMul(G.floor)))/lento:null;
+  case 'wraith':return e.state==='dash'?altArriva(e):e.state==='wind'&&w>0?((1-w)*.55+Math.max(0,Math.hypot(ax,P.y+.6-e.y)-.9)/14)/lento:null;case 'spider':return e.state==='leap'?altArriva(e):e.state==='wind'&&e.mode==='leap'&&w>0?((1-w)*.4+Math.max(.06,.85*(1-(e.w/2+P.w/2)/Math.max(.5,ax))))/lento:null;
+  case 'slime':{if(!e.onGround)return altArriva(e);const d=Math.max(0,ax-e.w/2-P.w/2);return d<2.2&&dy<1.6&&!(e.kbT>0)?Math.max(0,e.hopT)+d/(e.speed*1.7):null;}
+  case 'gargoyle':{const g=Math.max(0,(e.y-P.y-1.9)/24);return e.state==='dive'?(ax<e.w/2+.9?g:null):e.state==='wind'&&w>0&&ax<3.2?(1-w)*.6/lento+g:null;}}
+  return null;}
+function altTick(dt){const vivo=cbOn()&&G.state==='play'&&!P.dead&&!G.safe&&!G.killcam,on=avvisoOn();if(!vivo){altSpegni();return;}if(!on)altSpegni();
+  if(dt>0){for(const e of G.enemies){if(e.dead||e.spawnT>0||e.stunT>0||e.brk>0||e.hitstun>0){e._al=false;e._aw=0;e._fra=null;continue;}const r=altFra(e,dt),rs=CB.rs;e._fra=rs?null:r;if(r==null||r>ALT.L+.12){e._al=false;continue;}if(on&&!e._al&&r<=ALT.L&&r>=.08&&altAccendi(e,r,rs,e.type==='boss'?1.35:1))e._al=true;}
+    for(const p of G.projs){p._fra=null;if(p.owner!=='e'||p.dead||p.kind==='meteor')continue;const vv=p.vx*p.vx+p.vy*p.vy;if(vv<9)continue;const dx=P.x-p.x,dy=P.y+1-p.y,t=(dx*p.vx+dy*p.vy)/vv;if(t<0||t>.6)continue;
+      if(Math.abs(p.x+p.vx*t-P.x)>.8||Math.abs(p.y+p.vy*t-.5*(p.g||0)*t*t-P.y-1)>1.5)continue;const r=Math.max(0,t-(.35+p.w/2+(Math.abs(p.vy)>Math.abs(p.vx)?.6:0))/Math.sqrt(vv));p._fra=r;if(!on||p._al||r>.32)continue;if(r<.13){p._al=true;continue;}const s=p.src||p;if(s._alP>G.time-.5){p._al=true;continue;}if(altAccendi(p,r,false,.8)){p._al=true;s._alP=G.time;}}
+    if(on&&G.time-ALT.zT>.6)for(const w of G.warns){const r=w.max-w.t;if(w.done||w.cancel||w._al||r>.62||Math.abs(w.x-P.x)>w.w/2+.35)continue;if(altAccendi(P,r,true,1)){w._al=true;ALT.zT=G.time;break;}}}
+  for(const s of ALT.pool){if(!s.on)continue;s.t+=dt;s.rem-=dt;const o=s.o;if(s.rem<-.10||o.dead||o!==P&&(o.stunT>0||o.hitstun>0)){s.on=false;s.g.visible=false;continue;}
+    let x,y;if(o===P){x=P.x;y=P.y+3.1;}else if(o.kind&&o.owner){x=o.x;y=o.y;}else{const d=P.x>=o.x?1:-1;x=o.x+d*(o.w*.5+.35);y=Math.min(CEIL-1.2,o.y+o.h+(o.type==='boss'?.1:.45));}
+    const u=clamp(s.t/.07,0,1),via=s.rem<0?1+s.rem/.10:1,k=s.k*(u<1?.5+.8*u:1.12+.10*Math.sin(s.t*34))*Math.max(.01,via);s.g.visible=true;s.g.position.set(x,y,1.3);s.g.scale.setScalar(1);s.a.scale.setScalar(k*1.15);s.b.scale.setScalar(k*1.62);
+    if(!s.rosso){s.a.rotation.z=s.b.rotation.z=(1-u)*1.2;}else s.a.rotation.z=s.b.rotation.z=0;const q=clamp(s.rem/s.tot,0,1);s.q.visible=s.rem>0;s.q.scale.setScalar(s.k*lerp(.80,2.1,q));s.r.opacity=.95-.5*q;}}
+/* ---------- barre e scritte ---------- */
+const EQ_M=new THREE.MeshBasicMaterial({color:0xffe14a}),EQ_F=new THREE.MeshBasicMaterial({color:0x2a2008}),EQ_G=new THREE.PlaneGeometry(1.06,.075);EQ_M.userData.keep=EQ_F.userData.keep=EQ_G.userData.keep=true;
+const _seCb=syncEnemy;syncEnemy=function(e,dt){const r=_seCb.apply(this,arguments),p=e.parts;if(!p||!p.bar||p.noBar||e.type==='boss')return r;const on=!e.dead&&!!eqTipo(e)&&(e.brk>0||e.eq<100);
+  if(on){if(!p.eqB){const g=p.eqB=new THREE.Group(),f=new THREE.Mesh(EQ_G,EQ_F);f.scale.set(1.06,1.5,1);p.eqV=new THREE.Mesh(EQ_G,EQ_M);p.eqV.position.z=.012;f.position.z=.006;g.position.y=-.16;f.userData.skipOl=p.eqV.userData.skipOl=true;g.add(f,p.eqV);p.bar.add(g);}
+    p.bar.visible=true;const k=e.brk>0?0:clamp(e.eq/100,0,1);p.eqV.scale.x=Math.max(.001,k);p.eqV.position.x=-(1-k)*.53;}
+  if(p.eqB)p.eqB.visible=on;return r;};
+{const b=$('bossBar'),d=document.createElement('div');d.className='boss-eq';d.innerHTML='<i></i>';d.setAttribute('aria-hidden','true');b.appendChild(d);const v=document.createElement('em');v.id='comboVar';$('combo').appendChild(v);
+  const l=document.createElement('label');l.className='check';l.innerHTML='<input type="checkbox" id="optAvviso"><span>Avviso prima dei colpi nemici</span>';$('optShake').closest('label').before(l);const on=()=>{$('optAvviso').checked=avvisoOn();};
+  $('optAvviso').addEventListener('change',()=>{SETTINGS.avviso=$('optAvviso').checked;store.set('settings',SETTINGS);});const _osCb=openSettings;openSettings=function(){const r=_osCb.apply(this,arguments);on();return r;};on();
+  const st=document.createElement('style');st.textContent=`.boss-eq{height:6px;margin:3px auto 0;width:72%;background:#1a1408;border:1px solid #4a3a14;overflow:hidden}.boss-eq i{display:block;height:100%;background:#ffe14a;transform-origin:50% 50%}.boss-eq.rotto{border-color:#fff3b0;animation:eqLam .22s steps(2) infinite}.boss-eq.rotto i{background:#fff}
+@keyframes eqLam{50%{background:#8a6a1a}}#comboVar{display:block;font-style:normal;font-weight:700;font-size:12px;min-height:1.2em;color:#7ff0e4;text-shadow:1px 1px 0 #000}#comboVar.giu{color:#ff9a7a}@media (max-height:480px){.boss-eq{height:5px;margin-top:2px}}@media (prefers-reduced-motion:reduce){.boss-eq.rotto{animation:none}}`;document.head.appendChild(st);
+  const i=d.firstChild;let va='',ea='';const _uhCb=updHud;updHud=function(){const r=_uhCb.apply(this,arguments),B=G.boss;if(B){const x=B.brk>0?1:clamp((B.eq==null?100:B.eq)/100,0,1),k=x.toFixed(3);if(k!==ea){ea=k;i.style.transform=`scaleX(${k})`;}d.classList.toggle('rotto',B.brk>0);}
+    const fresco=G.time-VAR.t<1.6&&cbOn(),t=!fresco?'':VAR.k>=1.1?'Colpi vari +'+Math.round((VAR.k-1)*100)+'%':VAR.k<=.92?'Ripetitivo −'+Math.round((1-VAR.k)*100)+'%':'';if(t!==va){va=t;v.textContent=t;v.classList.toggle('giu',VAR.k<1);}return r;};}
+const _spwCb=spawnEnemy;spawnEnemy=function(){const e=_spwCb.apply(this,arguments);if(e&&eqTipo(e)&&cbOn()&&!G.tutorial)ntip('equilibrio','Barra gialla: equilibrio','Guardiani e nemici grossi hanno una seconda barra gialla. Scende con schivate perfette, contrattacchi e colpi diversi: quando è vuota crollano e subiscono il 50% di danno in più.');return e;};
+const _upCb=update;update=function(dt){const era=P.dashT>0;_upCb.apply(this,arguments);if(P.dashT>0&&!era)cbScatto();if(P.dashT>0){CB.ult=0;CB.dopo=.06;}else{CB.ult+=dt;CB.dopo-=dt;}altTick(dt);};
+/* =========================================================
+   IL PERCORSO DELL'EROE: ogni eroe ha i suoi premi, dal livello 10 all'80, sempre più rari
+   Casse con un oggetto per lui e quattro skin che non si vendono: Bronzo, Argento, Oro e Ossidiana, coi suoi colori.
+   Nessun bonus permanente. Chi ha già superato un livello trova il premio pronto da ritirare al piedistallo (scheda col regalo).
+   Ritirati in store 'percorso' {eroe:[livelli]}. Dal livello 50 l'esperienza vale doppio (XP2_LV, file 01 e 09).
+   ========================================================= */
+Object.assign(VARS,{bronzo:{n:'Bronzo',p:0,c:'#d08a4a',premio:20,r:2},argento:{n:'Argento',p:0,c:'#dfe8f2',premio:40,r:3},oro:{n:'Oro',p:0,c:'#ffcf4a',premio:60,r:4},ossidiana:{n:'Ossidiana',p:0,c:'#b48cff',premio:80,r:5}});
+const PRC=[{lv:10,r:1},{lv:20,v:'bronzo',r:2},{lv:30,r:2},{lv:40,v:'argento',r:3},{lv:50,r:3},{lv:60,v:'oro',r:4},{lv:70,r:4},{lv:80,v:'ossidiana',r:5}];
+const PRC_OK=store.get('percorso',{});
+const prcKey=(c,v)=>sKey(c.id,SKINPICK[c.id]||0,v),prcFatto=(c,x)=>!!(PRC_OK[c.id]&&PRC_OK[c.id].includes(x.lv));
+const prcPronti=c=>c&&SKINS[c.id]&&isUnlocked(c)?PRC.filter(x=>prog(c.id).lv>=x.lv&&!prcFatto(c,x)):[];
+/* ---------- i colori delle quattro skin ---------- */
+const prcTinta=c=>{const h={};new THREE.Color(c.fx||c.colors&&c.colors.main||0x5fa8ff).getHSL(h);return h;};
+// M: metallo (pieno, chiaro, scuro) · S: lo stesso colore sulla stoffa · H: il colore dell'eroe (scuro, medio)
+function prcCol(v,c){const h=prcTinta(c),T=(s,l)=>new THREE.Color().setHSL(h.h,Math.min(1,h.s*s),l).getHex();
+  return v==='bronzo'?{M:[0xb87840,0xe6a862,0x7c4a26],S:0xa8642c,H:[T(.75,.22),T(.65,.36)]}:v==='argento'?{M:[0xdde7f2,0xf6faff,0x93a6bd],S:0xc4d0de,H:[T(.9,.34),T(.85,.50)]}
+    :v==='oro'?{M:[0xf2c03c,0xfff0b4,0xb07a1e],S:0xe0a21e,H:[T(.85,.15),T(.85,.26)]}:{M:[0x2a2440,T(1.25,.62),0x171226],S:0x1a1428,H:[T(1.2,.48),T(1.1,.32)]};}
+// il metallo va sulla parte più grande del vestito, qualunque sia: placche per chi ha l'armatura, tunica o pelliccia per gli altri
+const PRC_NO=new Set(['pelle','capelli','bocca','bianco','iride','scuro','osso']);
+function prcPal(v,c,D){const C=prcCol(v,c),Q={acciaio:C.M[0],acciaio2:C.M[2],oro:C.M[1],gemma:C.H[v==='ossidiana'?0:1]},n={};if(D&&D.slot)for(let i=0;i<D.n;i++){const k=EVS[D.slot[i]];n[k]=(n[k]||0)+1;}
+  const L=(D&&D.slot?Object.keys(n):['stoffa','stoffa2','stoffa3','cuoio','cuoio2','pelo','lana']).filter(k=>!PRC_NO.has(k)&&!/^(acciaio|acciaio2|oro|gemma)$/.test(k)).sort((a,b)=>(n[b]||0)-(n[a]||0)),arm=(n.acciaio||0)>(n[L[0]]||0)*.8;
+  const giro=arm?[C.H[0],C.H[1],C.M[2],C.M[1]]:[C.S,C.H[0],C.M[2],C.H[1]];L.forEach((k,i)=>{Q[k]=giro[i]!=null?giro[i]:C.M[2];});return Q;}
+const _bsPr=buildSkin;buildSkin=function(cls){const R=_bsPr.apply(this,arguments);if(R&&R.root)R.root.userData.cid=cls.id;return R;};
+const _rcPr=recolor;recolor=function(root,v){if(!VARS[v]||!VARS[v].premio)return _rcPr.apply(this,arguments);const c=clsOf(root&&root.userData&&root.userData.cid)||G.cls,R=root.userData&&root.userData.vero,Q=prcPal(v,c,R&&R.evD);
+  if(R){const D=R.evD,k='v_'+v;let q=D[k];if(!q){q=Object.assign({},R.pal);for(const s in Q)if(q[s]!=null)q[s]=Q[s];D[k]=q;}R.pal=q;R.pelle.geometry=evGeo(D,q,v);R.pelle.geometry.boundingSphere=R.pelle.geometry.boundingSphere||evLim.clone();return;}
+  // corpo leggero, finché quello vero non è arrivato: il grigio diventa metallo, il resto stoffa
+  const done=new Map(),h={};root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(!m.color||m.userData&&m.userData.keep)return;let n=done.get(m);if(!n){m.color.getHSL(h);const pelle=h.h>.02&&h.h<.13&&h.s>.2&&h.s<.8&&h.l>.42&&h.l<.88;if(pelle||h.l<.09)n=m;else{n=m.clone();n.userData=Object.assign({},m.userData);n.color.setHex(h.s<.14?(h.l>.5?Q.acciaio:Q.acciaio2):h.h>.09&&h.h<.17?Q.oro:h.l>.4?Q.stoffa2:Q.stoffa);}done.set(m,n);}o.material=n;});};
+const _wsPr=wrSkins;wrSkins=function(){const L=_wsPr.apply(this,arguments);for(const x of L)if(x.k){const V=VARS[sParse(x.k).v];if(V&&V.premio)x.sub=`${RARITY[V.r].name} · premio del livello ${V.premio}`;}return L;};
+/* ---------- ritirare ---------- */
+const PRC_CASSA=['','viandante','eroe','leggenda','mitica'],PRC_NOME=['','Cassa di','Cassa rara di','Cassa epica di','Cassa leggendaria di'];
+const prcTitolo=(c,x)=>x.v?`Skin «${VARS[x.v].n}»`:'Cassa dell\'eroe';
+function prcRitira(lv){const c=G.cls,x=PRC.find(q=>q.lv===lv);if(!x||!prcPronti(c).includes(x))return;(PRC_OK[c.id]=PRC_OK[c.id]||[]).push(lv);store.set('percorso',PRC_OK);
+  if(x.v){const k=prcKey(c,x.v);if(!OWNS.includes(k))OWNS.push(k);store.set('shopskins',OWNS);SSEL[c.id]=k;store.set('shopskinsel',SSEL);setClass(G.clsIdx);const R=RARITY[x.r];sfx('legend');burst(PED_X,1.4,R.hex,60,6,4,.2,PED_Z);fxRing(PED_X,1.2,PED_Z,R.hex,3,.7,true);toast(`${skinName(k)}`,`Skin ${R.name} di ${c.name}: la indossi già. Per cambiarla vai all'armadio`);}
+  else{const f=Math.max(5,STATS.best||1),o=Math.random()<.5?makeWeapon(c.weapon,x.r,f):makeGear(pick(Object.keys(GEAR)),x.r,f);invAdd(o);saveInv();crateShow({id:PRC_CASSA[x.r],n:`${PRC_NOME[x.r]} ${c.name}`},o);}
+  renderSelect();renderClassChip();}
+/* ---------- la scheda al piedistallo ---------- */
+const PRC_ICO='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M1 5h14v3H1zM2 9h5v6H2zM9 9h5v6H9zM4 2h3v2H4zM9 2h3v2H9zM7 3h2v2H7z"/></svg>';
+const PRC_SKIN='<svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M5 1h6v5H5zM3 7h10v6H3zM1 8h2v5H1zM13 8h2v5h-2zM4 13h3v2H4zM9 13h3v2H9z"/></svg>';
+function prcHTML(c){const lv=prog(c.id).lv;return `<p class="pts-help">Più <b>${c.name}</b> sale di livello, più i premi sono rari. Queste skin non si vendono.${lv>=XP2_LV?' <b class="prc-x2">Esperienza ×2 attiva</b>':` <b>Dal livello ${XP2_LV} l'esperienza vale doppio.</b>`}</p>
+  <div class="prc">${PRC.map(x=>{const R=RARITY[x.r],ok=lv>=x.lv,f=prcFatto(c,x);return `<div class="prc-r${f?' fatto':ok?' pronto':''}" style="--rc:${R.css}"><i>${x.lv}</i><span class="prc-i">${x.v?PRC_SKIN:PRC_ICO}</span><div><b>${prcTitolo(c,x)}</b><small>${R.name}</small></div>${f?'<em>Ritirato</em>':ok?`<button data-prc="${x.lv}">Ritira</button>`:`<em>Liv. ${x.lv}</em>`}</div>`;}).join('')}</div>`;}
+const _rsPr=renderSelect;renderSelect=function(){const pr=G.selTab==='pr';if(pr&&!isUnlocked(G.cls))G.selTab='st';const r=_rsPr.apply(this,arguments),box=$('cstats'),tabs=box&&box.querySelector('.cs-tabs');if(!tabs||!SKINS[G.cls.id])return r;const n=prcPronti(G.cls).length;
+  tabs.insertAdjacentHTML('beforeend',`<button class="prc-tab${n?' glow':''}" data-tab="pr" aria-selected="${G.selTab==='pr'}" aria-label="Premi dell'eroe${n?', '+n+' da ritirare':''}" title="Premi dell'eroe">${PRC_ICO}${n?`<b>${n}</b>`:''}</button>`);
+  if(G.selTab==='pr'){let q=tabs.nextSibling;while(q){const s=q.nextSibling;q.remove();q=s;}tabs.insertAdjacentHTML('afterend',prcHTML(G.cls));}return r;};
+$('cstats').addEventListener('click',e=>{const b=e.target.closest('[data-prc]');if(b)prcRitira(+b.dataset.prc);});
+const _rcPrC=renderClassChip;renderClassChip=function(){const r=_rcPrC.apply(this,arguments),n=prcPronti(G.cls).length,s=$('clsChip')&&$('clsChip').querySelector('small');if(n&&s&&!prog(G.cls.id).pts)s.innerHTML=`<b class="pts-due">${n===1?'Un premio':n+' premi'} da ritirare al piedistallo</b>`;return r;};
+const _luPr=levelUp;levelUp=function(c){const r=_luPr.apply(this,arguments),lv=prog(c.id).lv,x=PRC.find(q=>q.lv===lv);if(x&&SKINS[c.id])setTimeout(()=>toast(`Premio di ${c.name}!`,`${prcTitolo(c,x)} · ${RARITY[x.r].name}. Si ritira al piedistallo`),lv===LV_ABIL2||lv===LV_ABIL3?3200:300);if(lv===XP2_LV)setTimeout(()=>toast('Esperienza doppia!',`Da adesso ${c.name} guadagna il doppio dell'esperienza`),3300);return r;};
+renderClassChip();
+{const st=document.createElement('style');st.textContent=`.cs-tabs:has(.prc-tab) button{flex:1 1 auto;letter-spacing:0;text-transform:none;font-size:11px;min-width:0;padding-inline:2px;white-space:nowrap}.cs-tabs .prc-tab.prc-tab{flex:0 0 auto;min-width:38px;display:inline-flex;align-items:center;justify-content:center;gap:4px}.cs-tabs .prc-tab b{font-size:11px;color:#201204;background:#ffb347;min-width:16px;padding:0 3px;line-height:16px}
+.prc{display:grid;gap:4px}.prc-r{display:grid;grid-template-columns:24px 26px minmax(0,1fr) auto;align-items:center;gap:7px;padding:5px 7px 5px 5px;min-height:40px;background:rgba(255,255,255,.04);border:1px solid transparent}.prc-r>i{font-style:normal;font-family:var(--f-display);font-size:16px;text-align:right;color:var(--ink-2)}
+.prc-i{display:grid;place-items:center;color:var(--rc)}.prc-r b{display:block;font-size:12.5px;line-height:1.2}.prc-r small{font-size:11px;color:var(--rc)}.prc-r em{font-style:normal;font-size:11px;color:var(--ink-2)}.prc-r.pronto{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent)}.prc-r.pronto>i{color:var(--ink)}.prc-r.fatto{opacity:.55}
+.prc-r button{min-height:32px;padding:4px 10px;font-size:12px;font-weight:700;background:var(--rc);color:#14100a;border:0;cursor:pointer}.prc-x2{color:#7fe08a}`;document.head.appendChild(st);}
 requestAnimationFrame(frame);
 })();
 </script>

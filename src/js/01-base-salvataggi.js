@@ -180,6 +180,7 @@ const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
 const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
+const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
 // i punti dei livelli si spendono su queste statistiche
 const PSTATS=[

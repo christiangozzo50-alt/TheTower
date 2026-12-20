@@ -21,6 +21,7 @@ function updOrbs(dt){
 }
 function gainXP(v){
   const c=G.cls,pr=prog(c.id);if(pr.lv>=MAX_LV)return;
+  if(pr.lv>=XP2_LV)v*=2;   // dal livello 50 l'esperienza vale doppio
   pr.xp+=v;G.runXp+=v;sfx('xp');
   while(pr.lv<MAX_LV&&pr.xp>=xpNeed(pr.lv)){pr.xp-=xpNeed(pr.lv);pr.lv++;levelUp(c);}
 }
@@ -680,7 +681,7 @@ function syncEnemy(e,dt){
     p.head.rotation.x=-fl*0.3;p.core.emissiveIntensity=(e.hp<e.maxHp*0.5?2.2:1.4)+Math.sin(t*6)*0.3;break;}
   case 'dragon':{
     p.body.rotation.y=e.face*Math.PI/2;
-    const air=e.phase!==2&&!(st==='posa'&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
+    const air=e.phase!==2&&!((st==='posa'||e.brk>0)&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
     for(const wg of p.wings)wg.rotation.x=(air?0.95:0.35)+Math.sin(t*fs)*amp;
     p.g.rotation.x+=((air?(st==='swoop'?0.25:-0.05):0)-p.g.rotation.x)*damp(dt,6);
     const mv=!air&&Math.abs(e.vx)>0.3;p.legs.forEach((l,i)=>{l.rotation.x=air?0.7:mv?Math.sin(t*5+i*Math.PI)*0.4:0;});

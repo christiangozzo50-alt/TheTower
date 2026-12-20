@@ -1,0 +1,15 @@
+import {apri} from './banco.mjs';const a=await apri({w:700,h:400}),b=await apri({w:700,h:400});await a.p.waitForTimeout(2500);
+const pre=h=>`(()=>{openNameGate=()=>{};document.getElementById('nameGate').hidden=true;ntip=()=>{};avvScegli=()=>null;planHazards=()=>[];UNL.best=100;PROG.cavaliere={lv:80,xp:0,pts:0,alloc:{},x2:1};setClass(0);window.__T=performance.now();window.requestAnimationFrame=()=>0;performance.now=()=>window.__T;pixRender=()=>{};window.__passi=n=>{for(let i=0;i<n;i++){window.__T+=16.7;frame(window.__T);}};G.state='menu';startRun();startFloor(21);G.fade=0;G.fadeTarget=0;__passi(160);G.queue=[];for(const e of [...G.enemies]){e.dead=true;scene.remove(e.parts.root);}G.enemies=[];window.__out=[];MP.live=()=>true;MP.host=${h};MP.send=m=>window.__out.push(m);MP.bcast=()=>{};MP.sendTo=(p,m)=>window.__out.push([p,m]);MP.count=()=>2;MP.myPid=${h?0:1};return 1;})()`;
+await a.X(pre(true));await b.X(pre(false));
+await a.X(`(()=>{const e=spawnEnemy('brute',{x:3});e.spawnT=0;e.hp=e.maxHp=1e9;e.eq=60;const g=spawnEnemy('guard',{x:-3});g.elite=false;g.ename='';g.spawnT=0;g.hp=g.maxHp=1e9;return 1;})()`);
+const invia=async()=>{const s=await a.X(`JSON.parse(JSON.stringify(mpSnap()))`);await b.X(`mpApplySnap(${JSON.stringify(s)});1`);return s.l.map(x=>x.length+':'+x[30]+','+x[31]);};
+const leggi=async()=>await b.X(`G.enemies.filter(e=>!e.dead).map(e=>[e.type,e.eq,e.brk])`);
+console.log('foto',await invia(),'ospite vede',await leggi());
+await b.X(`window.__out=[];const e=G.enemies.find(e=>e.type==='brute');hitEnemy(e,100,1,{});1`);let m=await b.X(`window.__out`);console.log('ospite manda',JSON.stringify(m));
+for(const x of m)await a.X(`MP.players.set(1,MP.players.get(1)||{pid:1,x:0,y:0,dead:false});mpMsg(${JSON.stringify(x)},1);1`).catch(e=>console.log('E',String(e).slice(0,200)));
+console.log('host dopo il colpo',await a.X(`G.enemies.filter(e=>!e.dead).map(e=>[e.type,e.eq,1e9-e.hp])`));
+await b.X(`window.__out=[];P.x=G.enemies.find(e=>e.type==='guard').x+2;P.dashN++;CB.ult=0;P.invul=0;G.state='play';mpMsg({t:'hurt',f:21,fx:G.enemies.find(e=>e.type==='guard').x,sch:1},0);1`);m=await b.X(`window.__out`);console.log('schivata ospite',await b.X(`[STATS.pdodge,P.pdT]`),JSON.stringify(m));
+for(const x of m)await a.X(`mpMsg(${JSON.stringify(x)},1);1`);console.log('guardia stordita',await a.X(`G.enemies.filter(e=>!e.dead).map(e=>[e.type,e.stunT])`));
+await a.X(`const e=G.enemies.find(e=>e.type==='brute');e.eq=1;eqTogli(e,9);1`);console.log('foto',await invia(),await leggi());
+console.log('danno ospite sul nemico a terra',await b.X(`(()=>{window.__out=[];const e=G.enemies.find(e=>e.type==='brute');S.crit=-9;hitEnemy(e,100,1,{noCombo:true});return window.__out.map(x=>x.t+':'+(x.d||x.n));})()`));
+console.log(a.err.concat(b.err).filter(x=>!/Canvas2D|404/.test(x)).slice(0,6));await a.chiudi();await b.chiudi();

@@ -75,3 +75,10 @@ Ha due abiti con le stesse postazioni: la cantina del castello in pietra (`src/j
 ## Skin esclusiva: Falena
 Skin dell'Assassino riservata ai nomi in `FAL.chi`, in cima a `src/js/90-falena.js` (frasi, punti aura, pose, alone e polvere dei colpi sono lì).
 Forma: `modelli/eroi/falena.py` → `eroi/assassino3-4.bin`. I punti aura sono solo per scena.
+
+## Combattimento e premi degli eroi
+
+- `src/js/97-equilibrio.js`: avviso prima dei colpi (`altFra` calcola tra quanti secondi arriva), schivata perfetta (`PD_W`, finestra in secondi), barra dell'equilibrio (`eqTipo`) e colpi vari (`VAR_K`). L'interruttore è `SETTINGS.avviso`.
+- `src/js/98-percorso-eroe.js`: premi per livello di ogni eroe (`PRC`) e le quattro skin che non si vendono.
+- Punti: `PT_MAX`, `ptLiv` e `XP2_LV` in `01-base-salvataggi.js`. Dal piano 40 di ogni torre si ferma tutto ciò che passa da `PF` (`03-dati-gioco.js`).
+- Prove: `strumenti/bot.mjs` gioca da solo, `strumenti/avviso.mjs` misura l'anticipo dell'avviso per ogni nemico, `strumenti/coop2.mjs` controlla i dati scambiati in co-op.

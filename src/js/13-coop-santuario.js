@@ -119,7 +119,7 @@ function mpMsg(m,from){
   case 's':{const pid=MP.host?from:m.pid;if(pid===MP.myPid)break;if(MP.host){m.pid=pid;MP.bcast(m,pid);}mpRecvState(pid,m);break;}
   case 'e':if(!MP.host)mpApplySnap(m);break;
   case 'hit':if(MP.host){MP.hitFrom=from;try{mpRemoteHit(m);}finally{MP.hitFrom=null;}}break;
-  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)hurtPlayer(m.d,m.fx,m.eff);break;
+  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor){if(m.sch)cbOspite(m.fx);else hurtPlayer(m.d,m.fx,m.eff);}break;
   case 'xp':if(!MP.host&&G.scene==='tower'&&m.f===G.floor&&!P.dead)dropXP(m.x,m.y,m.v);break;
   case 'proj':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_spawnProj(Object.assign({},m.o));break;
   case 'warn':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_addWarn(m.x,m.w,m.d,()=>{});break;
@@ -221,7 +221,7 @@ updEnemy=function(e,dt){
 };
 const _hurtPlayer=hurtPlayer;
 hurtPlayer=function(d,fx,eff){
-  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&!(R.invul>0)&&!(R.dashT>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
+  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&R.dashT>0){MP.sendTo(R.pid,{t:'hurt',f:G.floor,fx,sch:1});return;}if(R&&!R.dead&&!(R.invul>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
   return _hurtPlayer(d,fx,eff);
 };
 const _spawnProj=spawnProj;
@@ -248,7 +248,7 @@ function mpRemoteHit(m){if(G.scene!=='tower'||m.f!==G.floor)return;const e=G.ene
 function mpSnap(){
   const l=[];for(const e of G.enemies){if(e.dead)continue;
     l.push([e.id,e.type,r2(e.x),r2(e.y),r2(e.vx),r2(e.vy),e.face,e.state||'',r2(e.t),r2(e.warn),Math.round(e.hp),Math.round(e.maxHp),r2(e.stunT),r2(e.slowT),e.onGround?1:0,e.phased?1:0,
-      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'']);}
+      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'',...eqFoto(e)]);}
   return {t:'e',f:G.floor,q:G.queue.slice(),cl:G.cleared?1:0,l};}
 
 /* ---------- ospiti: i nemici sono "marionette" mosse dall'host ---------- */
@@ -260,7 +260,7 @@ function mpApplySnap(s){
     if(!e){e=_spawnEnemy(a[1],{x:a[2],summon:true});e.net=true;e.id=id;e.summon=!!a[21];e.x=a[2];e.y=a[3];MP.emap.set(id,e);
       if(a[20]){e.elite=true;e.sc=1.2;for(const m of e.parts.mats){m.userData.baseE=ELITE_GOLD;m.userData.baseI=0.25;}}}
     e.nx=a[2];e.ny=a[3];e.vx=a[4];e.vy=a[5];bufPush(e,{t:performance.now(),x:a[2],y:a[3],z:0,vx:a[4],vy:a[5]});e.face=a[6];e.state=a[7];e.t=a[8];e.warn=a[9];e.hp=a[10];e.maxHp=a[11];e.stunT=a[12];e.slowT=a[13];e.onGround=!!a[14];e.phased=!!a[15];
-    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';}
+    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';eqLeggi(e,a);}
   for(const e of G.enemies)if(e.net&&!e.dead&&!seen.has(e.id)){e.hp=0;e.critKill=false;killEnemy(e);}
   if(s.cl&&!G.cleared&&aliveCount()===0&&!G.queue.length){G.cleared=true;STATS.floors++;burst(GATE_X,2.5,0xffc56b,30,5,3,0.2);sfx('clear');sfx('gate');lockM.emissive.setHex(0x7fe08a);}
 }

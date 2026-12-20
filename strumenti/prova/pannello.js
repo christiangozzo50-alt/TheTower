@@ -1,8 +1,8 @@
 /* SOLO PROVA PRIVATA: tutto sbloccato e pannello per saltare ai piani (non sta nel gioco vero) */
 {const _sg=store.get;store.get=function(k,d){return k==='intro-seen'||k==='tut-done'?true:k==='news-v'?NEWS_V:_sg.call(store,k,d);};for(const k of ['intro-seen','tut-done'])store.set(k,true);
  for(const c of CLASSES)UNL.u[c.id]=1;UNL.starter=UNL.starter||'cavaliere';UNL.best=Math.max(UNL.best,100);saveUnl();
- for(const c of CLASSES)if(SKINS[c.id]){SKKEEP[c.id]=altSkins(c.id).slice();for(let s=0;s<SKINS[c.id].length;s++)for(const v in VARS){const k=sKey(c.id,s,v);if((v!=='venom'||c.id==='assassino'&&s===0)&&!OWNS.includes(k))OWNS.push(k);}}
- for(const c of CLASSES){const p=prog(c.id);if(p.lv<MAX_LV){p.pts+=MAX_LV-p.lv;p.lv=MAX_LV;p.xp=0;}}store.set('prog',PROG);resetStats();P.hp=S.maxHp;P.stam=S.stamMax;try{setupAbilUi();}catch(e){}
+ for(const c of CLASSES)if(SKINS[c.id]){SKKEEP[c.id]=altSkins(c.id).slice();for(let s=0;s<SKINS[c.id].length;s++)for(const v in VARS){const k=sKey(c.id,s,v);if(!VARS[v].premio&&(v!=='venom'||c.id==='assassino'&&s===0)&&!OWNS.includes(k))OWNS.push(k);}}
+ for(const c of CLASSES){const p=prog(c.id);if(p.lv<MAX_LV){p.pts+=ptTot(MAX_LV)-ptTot(p.lv);p.lv=MAX_LV;p.xp=0;}}store.set('prog',PROG);resetStats();P.hp=S.maxHp;P.stam=S.stamMax;try{setupAbilUi();}catch(e){}
  store.set('skinkeep',SKKEEP);store.set('shopskins',OWNS);
  for(const c of COS_LIST)if(!COS.own.includes(c.id))COS.own.push(c.id);saveCos();for(const o of RUN_ITEMS)RI.n[o.id]=RI_MAX;saveRI();
  for(const k of bestKeys()){const b=BEST[k]||(BEST[k]={s:0,k:0});b.s=1;b.k=Math.max(b.k||0,1);}store.set('bestiary',BEST);
