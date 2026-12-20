@@ -18376,15 +18376,16 @@ const _ebE=enBestia;enBestia=function(e,o,w,u){if(!T2.on||e.arch!=='golem')retur
    Forme: eroi/filatrice<n>, c_filatrice (zampe), c_fruste, c_famiferro (programmi: modelli/ferro_eroi/filatrice.py)
    ========================================================= */
 /* ---------- la frusta: modelli e modo di tenerla ---------- */
-WMODELS.frusta=[{n:'Frusta di cavo'},{n:'Nerbo',dmg:1.12,cd:1.08,len:.94},{n:'Gatto a tre code',dmg:.95,crit:.05,len:.92},{n:'Catena',dmg:1.06,cd:1.05,len:1.04},{n:'Coda di scorpione',crit:.06,dmg:.96,len:1.02}];
-WNEW.frusta=[0,1,2,3,4];
+WMODELS.frusta=[{n:'Frusta di cavo'},{n:'Nerbo',dmg:1.12,cd:1.08,len:.94},{n:'Gatto a tre code',dmg:.95,crit:.05,len:.92},{n:'Catena',dmg:1.06,cd:1.05,len:1.04},{n:'Coda di scorpione',crit:.06,dmg:.96,len:1.02},{n:'Colata',dmg:1.08,len:1.04},{n:'Arco Voltaico',dmg:1.08,len:1.06}];   // le ultime due sono le esclusive (file 96)
+WNEW.frusta=[0,1,2,3,4,5,6];
 // s: tratto ripetuto · r: spessore in mano e in punta · l: lunghezza di un tratto · gira: un tratto sì e uno no di traverso · n: code
-const FRU_T=[{s:'cavo',r:[.034,.019],l:.14},{s:'treccia',r:[.046,.024],l:.15},{s:'treccia',r:[.027,.016],l:.14,n:3},{s:'anello',r:[.040,.034],l:.105,gira:1},{s:'lamella',r:[.048,.028],l:.14}];
-const fruPal=(v,r,ec)=>{const P_=avPal(r,ec);if(v===1||v===2){P_.cuoio=[0x5a3424,0x3f6a44,0x2c4690,0x5a2a8a,0xa83226,0x7a1426,0x3a7aa8][r];}return P_;};
+const FRU_T=[{s:'cavo',r:[.034,.019],l:.14},{s:'treccia',r:[.046,.024],l:.15},{s:'treccia',r:[.027,.016],l:.14,n:3},{s:'anello',r:[.040,.034],l:.105,gira:1},{s:'lamella',r:[.048,.028],l:.14},{s:'colata',r:[.046,.034],l:.135,gira:1},{s:'elettro',r:[.044,.030],l:.120}];
+const FRU_PAL={5:{acciaio:0x5a4448,acciaio2:0x2c2226,oro:0xc87a3a,cuoio:0x3a2220,gemma:0xff6a1e},6:{acciaio:0xcfe0f0,acciaio2:0x2e4468,oro:0xf0b450,cuoio:0x20304c,gemma:0x7af2ff}};
+const fruPal=(v,r,ec)=>{const P_=avPal(r,FRU_PAL[v]?null:ec);if(FRU_PAL[v])return Object.assign(P_,FRU_PAL[v]);if(v===1||v===2){P_.cuoio=[0x5a3424,0x3f6a44,0x2c4690,0x5a2a8a,0xa83226,0x7a1426,0x3a7aa8][r];}return P_;};
 WEAPONS.frusta=WMODELS.frusta.map((m,v)=>({name:m.n,desc:'',make(g,K){const r=Math.max(0,RARITY.indexOf(K.R)),D=EV.on&&avPezzo('fruste.manico'+v);
   if(!D){cvCarica('fruste').then(()=>avArrivate('frusta'));mesh(new THREE.CylinderGeometry(.022,.026,.32,8),toon(0x4a3426),0,0,0,g,true);return -.2;}
   const ec=K.gem?K.gem.color.getHex():null,pal=fruPal(v,r,ec),k='fr'+v+r+'|'+ec,G_=g;avMesh(D,pal,k,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;
-  const T=FRU_T[v],F=g.userData.fru={g,G_,v,T,pal,k,code:[],L:1.6,viva:0,r},rot=new THREE.Group();g.add(rot);avMesh(avPezzo('fruste.rotolo'+v),pal,k,rot);rot.position.y=-.02;F.rot=rot;g.userData.tipZ=0;return -.2;}}));
+  const T=FRU_T[v],F=g.userData.fru={g,G_,v,T,pal,k,code:[],L:1.6,viva:0,r},rot=new THREE.Group();g.add(rot);avMesh(avPezzo('fruste.rotolo'+v),pal,k,rot);rot.position.y=-.02;rot.rotation.y=Math.PI/2;F.rot=rot;g.userData.tipZ=0;return -.2;}}));
 // la corda: N punti che seguono la fisica o il colpo, e sopra i tratti d'acciaio
 const FRU_N=17,fruA=new THREE.Vector3(),fruB=new THREE.Vector3(),fruC=new THREE.Vector3(),fruQ=new THREE.Quaternion(),fruQ2=new THREE.Quaternion(),fruM=new THREE.Matrix4(),fruI=new THREE.Matrix4(),fruS=new THREE.Vector3(),fruY=new THREE.Vector3(0,1,0),fruU=new THREE.Vector3();
 function fruNasce(F){const n=F.T.n||1,D=avPezzo('fruste.'+F.T.s),Dp=avPezzo('fruste.punta'+F.v);if(!D||!Dp)return false;F.M=Math.round(4.0/F.T.l);
@@ -18426,6 +18427,7 @@ function fruTick(R,dt){const W_=R.wpnF,F=W_&&W_.userData.fru;if(!F||!(dt>0))retu
     c.a.count=c.h.count=n;c.a.instanceMatrix.needsUpdate=c.h.instanceMatrix.needsUpdate=true;c.p.position.copy(fruC);c.p.quaternion.copy(fruQ);c.p.scale.setScalar(Math.min(1.3,sc)*(mostra?.8:1.15));});
   // scia della punta, solo nel colpo
   {const t=F.tr,c=F.code[0],Pn=c.P,e=(FRU_N-1)*3,h=(FRU_N-4)*3,v=t.v,on=fase===2;v.unshift([Pn[e],Pn[e+1],Pn[e+2],Pn[h],Pn[h+1],Pn[h+2],on?0:1]);if(v.length>t.n)v.pop();const p=t.m.geometry.attributes.position.array,ag=t.m.geometry.attributes.aAge.array;let vede=false;for(let i=0;i<t.n;i++){const q=v[Math.min(i,v.length-1)];if(i)q[6]=Math.min(1,q[6]+dt*(7/ t.n)*1.6);p.set([q[3],q[4],q[5],q[0],q[1],q[2]],i*6);ag[i*2]=ag[i*2+1]=q[6];if(q[6]<1)vede=true;}t.m.visible=vede&&!!(A||X);t.m.geometry.attributes.position.needsUpdate=t.m.geometry.attributes.aAge.needsUpdate=true;}}
+const _avF=avCarica;avCarica=function(t){return t==='frusta'?cvCarica('fruste'):_avF.apply(this,arguments);};   // le fruste stanno in un file loro
 /* ---------- come si porta e come si colpisce ---------- */
 ATK_AMP.frusta=1.05;
 PORTA.frusta={m:15,osc:.12,g:{h:[-.06,-.40,.27],d:[-.10,.35,.93]},c:{h:[-.15,-.56,.05],d:[-.16,-.45,.86]},r:{h:[-.18,-.46,-.10],d:[-.30,-.20,-.92]},via:{h:[-.27,-.42,.10],d:[-.93,-.16,.10]}};
@@ -18496,11 +18498,43 @@ const _sfFl=startFloor;startFloor=function(f){for(const w of FILA.reti){scene.re
    Stesso montaggio dei pezzi della prima torre (file 70): qui ci sono solo i temi, i nomi e il regalo di chi viene liberato.
    Forme: eroi/elmo|fregio|corazza|guanti<rarità>_<n>, con n da 11 in su (programma: modelli/oggetti/equip_ferro.py)
    ========================================================= */
-// per rarità: [tema, n, carattere, nomi di elmo corazza guanti, colori]. Le altre rarità arrivano con le prossime zone
+// per rarità: [tema, n, carattere (+1 più vita o velocità, -1 più armatura o critico), nomi di elmo corazza guanti, colori]
 const FOT=[
- [['operaio',11,1,['Coppola da operaio','Grembiule da operaio','Guanti da lavoro'],{stoffa2:0x5a6a72,cuoio:0x7a5232,cuoio2:0x4a3222,oro:0xb08a4a,gemma:0xffb85a,acciaio:0xa2aab4,lana:0xd8ccb0,stoffa:0xa83a2c}]],
- [['caldaia',11,-1,['Elmo a vapore','Corazza a vapore','Guanti a pistone'],{acciaio:0xa2644a,acciaio2:0x4a4e58,oro:0xd0a04a,gemma:0xff9a3a,cuoio:0x4a3226,cuoio2:0x33241c,lana:0xf0e6cc,stoffa:0xc03a2a}]],
- [['filanda',11,1,['Pettine della Filanda','Corsetto della Filanda','Aghi della Filanda'],{acciaio:0x6f7a8c,acciaio2:0x3e4452,oro:0xc09a54,gemma:0xff4a52,stoffa:0xc02838,cuoio:0x3a2a30,cuoio2:0x2a1e24}]],[],[],[],[]];
+ [['operaio',11,1,['Coppola da operaio','Grembiule da operaio','Guanti da lavoro'],{stoffa2:0x5a6a72,cuoio:0x7a5232,cuoio2:0x4a3222,oro:0xb08a4a,gemma:0xffb85a,acciaio:0xa2aab4,lana:0xd8ccb0,stoffa:0xa83a2c}],
+  ['carbonaio',12,-1,['Cappuccio del Carbonaio','Saio del Carbonaio','Fasce del Carbonaio'],{stoffa:0x5c564c,cuoio:0x6a4a30,cuoio2:0x3a2c22,lana:0xc0aa80,scuro:0x1a1a20}],
+  ['fattorino',13,1,['Tamburello del Fattorino','Giubba del Fattorino','Guanti bianchi'],{stoffa:0xa8322e,oro:0xd8aa4a,cuoio:0x7a5030,cuoio2:0x2e2220,bianco:0xf0ece2,lana:0xe4dac8}],
+  ['mozzo',14,1,['Berretta del Mozzo','Maglione del Mozzo','Mezziguanti di corda'],{stoffa2:0x2c4468,lana:0xe2d8c2,oro:0xc8a050,cuoio:0x7a5636,cuoio2:0xa08458}],
+  ['saldatore',15,-1,['Maschera da saldatore','Corpetto da saldatore','Guantoni da saldatore'],{cuoio:0x8a5a34,cuoio2:0x54361f,acciaio:0x9aa2ac,acciaio2:0x555c68,oro:0xc08a40,gemma:0x7affb0,stoffa:0x3a6a8a}]],
+ [['caldaia',11,-1,['Elmo a vapore','Corazza a vapore','Guanti a pistone'],{acciaio:0xa2644a,acciaio2:0x4a4e58,oro:0xd0a04a,gemma:0xff9a3a,cuoio:0x4a3226,cuoio2:0x33241c,lana:0xf0e6cc,stoffa:0xc03a2a}],
+  ['ferroviere',12,1,['Chepì del Ferroviere','Giacca del Ferroviere','Guanti del Ferroviere'],{stoffa2:0x2c3c56,stoffa:0xb03a34,oro:0xe0b050,cuoio:0x5a3c28,cuoio2:0x33241c,lana:0xf0e6cc}],
+  ['lampista',13,-1,['Casco del Lampista','Imbracatura del Lampista','Guanti del Lampista'],{acciaio:0xc89a3c,acciaio2:0x565c66,cuoio:0x6e5238,cuoio2:0x3c2c20,stoffa:0xc8562e,oro:0xb88a44,gemma:0xffe08a,lana:0xd0bc90}],
+  ['pompiere',14,-1,['Elmo del Pompiere','Giaccone del Pompiere','Guanti del Pompiere'],{oro:0xe2ae48,stoffa:0xc22e26,stoffa2:0x2a303e,cuoio:0x5a3826,cuoio2:0x2e2420,acciaio:0xc2c8d0,gemma:0xffb04a}],
+  ['ingranaggio',15,1,['Elmo a ingranaggi','Corazza a ingranaggi','Guanti a ingranaggi'],{acciaio:0x8c929c,acciaio2:0x4c525e,oro:0xc8923e,cuoio:0x5a4030,stoffa:0x3a7a72,gemma:0x7af0d0}]],
+ [['filanda',11,1,['Pettine della Filanda','Corsetto della Filanda','Aghi della Filanda'],{acciaio:0x6f7a8c,acciaio2:0x3e4452,oro:0xc09a54,gemma:0xff4a52,stoffa:0xc02838,cuoio:0x3a2a30,cuoio2:0x2a1e24}],
+  ['fonditore',12,-1,['Crogiolo del Fonditore','Corazza di colata','Guanti di colata'],{acciaio:0x7a6258,acciaio2:0x3a3438,gemma:0xff7a22,oro:0xb07a40,cuoio:0x4a3226,cuoio2:0x2c2220}],
+  ['locomotiva',13,-1,['Elmo della Locomotiva','Corazza della Locomotiva','Guanti a biella'],{acciaio:0x8a92a0,acciaio2:0x2e3a44,oro:0xd8a848,stoffa:0xb82e28,cuoio:0x3c2c24,gemma:0xffe69a}],
+  ['telegrafo',14,1,['Cuffie del Telegrafista','Giubba del Telegrafista','Guanti a bobina'],{stoffa2:0x3c5a66,cuoio:0x6a4430,acciaio2:0x444c5a,acciaio:0xaab2bc,oro:0xd09a4a,bianco:0xeef0ea,gemma:0x6ae0ff,stoffa:0x2e2a34}],
+  ['aviatore',15,1,['Casco dell\'Aviatore','Giubbotto dell\'Aviatore','Guanti dell\'Aviatore'],{cuoio:0x7c4e2e,cuoio2:0x4a2e1e,lana:0xeadfc6,oro:0xd8a64a,acciaio:0xb8c0ca,stoffa:0xc8402e,gemma:0x8ad8ff}]],
+ [['trivella',11,-1,['Elmo a trivella','Corazza a trivella','Pugni a trivella'],{acciaio:0x7c7098,acciaio2:0x3a3250,oro:0xd09a3a,gemma:0xc07aff,cuoio:0x4a3830,stoffa:0x7a4aa8}],
+  ['palombaro',12,-1,['Scafandro da testa','Scafandro del Palombaro','Manopole del Palombaro'],{oro:0xc8824a,acciaio:0xb0764a,acciaio2:0x5a5a52,stoffa:0xb8a47a,cuoio:0x5a4432,gemma:0x7ae0e8,lana:0xd8c8a0}],
+  ['artigliere',13,1,['Chiodo dell\'Artigliere','Corazza dell\'Artigliere','Guanti dell\'Artigliere'],{acciaio:0x5a6a5a,acciaio2:0x363e3c,oro:0xd0a04a,stoffa:0x8a2e34,stoffa2:0x3e4c44,cuoio:0x5a3e28,gemma:0xffa04a}],
+  ['serra',14,1,['Corona della Serra','Corazza della Serra','Guanti di rampicante'],{acciaio:0x5c8a74,acciaio2:0x2e4e42,oro:0xc8b060,gemma:0x9aff9a,stoffa:0xe05a9a,stoffa2:0x4a9a4a,osso:0xe8e4b0,bianco:0xd8f4ea}],
+  ['veleno',15,-1,['Maschera dello Speziale','Veste dello Speziale','Guanti dello Speziale'],{stoffa2:0x2e2a38,cuoio:0x4a3a34,cuoio2:0x2c2226,acciaio:0x7a8088,acciaio2:0x444a52,oro:0xb89850,gemma:0xa8f03a,osso:0xe0d8c0}]],
+ [['dinamo',11,-1,['Elmo della Dinamo','Corazza della Dinamo','Guanti della Dinamo'],{acciaio:0x4a5670,acciaio2:0x2c3446,oro:0xe08a3c,gemma:0x7ad8ff,cuoio:0x2e2a34,bianco:0xf0f0ea}],
+  ['orologio',12,1,['Quadrante dell\'Orologiaio','Corazza dell\'Orologiaio','Guanti dell\'Orologiaio'],{acciaio:0x9a6e3a,acciaio2:0x4e3420,oro:0xf0bc4a,bianco:0xfaf4e0,gemma:0xff7a4a,cuoio:0x4a2e22,stoffa:0x8a3040}],
+  ['corvomec',13,1,['Becco del Corvo meccanico','Penne del Corvo meccanico','Artigli del Corvo meccanico'],{acciaio:0x3e4456,acciaio2:0x22263a,oro:0xd89a3e,gemma:0xff5a3a,stoffa:0x2a2434,cuoio:0x2e262c}],
+  ['ammiraglio',14,-1,['Bicorno dell\'Ammiraglio','Uniforme dell\'Ammiraglio','Guanti dell\'Ammiraglio'],{stoffa:0x243c6e,stoffa2:0x1a2a4c,oro:0xf0bc48,bianco:0xf6f2e8,lana:0xf0ead8,gemma:0xff5a5a,cuoio:0x3a2a24,acciaio:0xc8d0dc}],
+  ['tempesta',15,1,['Corona di scintille','Corazza di scintille','Guanti di scintille'],{acciaio:0x666c9c,acciaio2:0x363a5c,oro:0xe8a848,gemma:0xc89aff,bianco:0xf6f4ff,cuoio:0x3a3450}]],
+ [['cristallo',11,1,['Cupola di cristallo','Corazza di cristallo','Guanti di cristallo'],{acciaio:0xb85a78,acciaio2:0x742a46,oro:0xf4c25a,gemma:0xffa8c0,bianco:0xfff4f6,stoffa:0xb82a4a,cuoio:0x5a2232}],
+  ['burattinaio',12,-1,['Volto del Burattinaio','Giubba del Burattinaio','Mani del Burattinaio'],{stoffa:0xa81e36,stoffa2:0x2a1a2c,bianco:0xfaf2e6,oro:0xe8b04a,gemma:0xff6a80,lana:0xf0e0d0,cuoio:0x5a3024,acciaio:0xc8b0a0,acciaio2:0x5a3040}],
+  ['altoforno',13,-1,['Elmo dell\'Altoforno','Corazza dell\'Altoforno','Pugni dell\'Altoforno'],{acciaio:0x5e3a38,acciaio2:0x2c1e22,oro:0xc8703a,gemma:0xff5a1e,cuoio:0x2a1c1c,stoffa:0xa02a1e}],
+  ['corazzata',14,-1,['Torretta della Corazzata','Scafo della Corazzata','Cannoni della Corazzata'],{acciaio:0x8a4048,acciaio2:0x4a2a34,oro:0xe0a850,gemma:0xff9a4a,stoffa:0xd8d0c8,cuoio:0x3a2428}],
+  ['idra',15,1,['Teste dell\'Idra','Spire dell\'Idra','Fauci dell\'Idra'],{acciaio:0x3e9a7a,acciaio2:0x7a2440,oro:0xe8b85a,gemma:0xff5a7a,osso:0xf4ecd0,stoffa:0x8a2a4a,cuoio:0x3a2028,bianco:0xd8f8ea}]],
+ [['motore',11,-1,['Corona del Motore eterno','Corazza del Motore eterno','Mani del Motore eterno'],{acciaio:0x4596ae,acciaio2:0x265670,oro:0xf0cc6a,gemma:0x6af4ff,cuoio:0x3a4a5a,stoffa:0x2a8a9a}],
+  ['vapore',12,1,['Nube del Primo Vapore','Corazza del Primo Vapore','Mani del Primo Vapore'],{acciaio:0x7fa8c4,acciaio2:0x4a7090,oro:0xe8b87a,gemma:0x6ae0f4,lana:0xffffff,bianco:0xffffff,cuoio:0x6a7a8a,stoffa:0xd08a5a}],
+  ['fulmine',13,1,['Diadema del Fulmine','Corazza del Fulmine','Mani del Fulmine'],{acciaio:0x5068c4,acciaio2:0x27307a,oro:0xf8d860,gemma:0x8af0ff,bianco:0xffffff,cuoio:0x2a3460}],
+  ['orazero',14,-1,['Aureola dell\'Ora Zero','Corazza dell\'Ora Zero','Mani dell\'Ora Zero'],{acciaio:0x47968f,acciaio2:0x245a5c,oro:0xf4cc62,bianco:0xfffaf0,gemma:0x9afff0,cuoio:0x4a5a6a}],
+  ['magnate',15,-1,['Cilindro del Magnate','Marsina del Magnate','Guanti del Magnate'],{stoffa2:0x1e2634,stoffa:0x1f8a8a,oro:0xffd25a,gemma:0xaefcff,bianco:0xfaf8f0,lana:0xf4f0e8,cuoio:0x2a2e3a,acciaio:0xd8e4ee,acciaio2:0x4a5a70}]]];
 FOT.forEach((L,r)=>L.forEach(a=>{OG.T[a[0]]={k:a[0],r,i:a[1],b:a[2],n:a[3],c:a[4],fe:1};}));
 feVesti=(g,mod)=>{const L=FOT[g.rarity|0]||[];const t=typeof mod==='string'?OG.T[mod]:L.length?OG.T[pick(L)[0]]:null;if(!t||t.r!==(g.rarity|0))return g;const n=t.n[OGS.indexOf(g.slot)];ogVesti(g,t);g.name=n;if(EV.on&&G.scene==='tower'&&G.state!=='menu')ogCarica(g);return g;};
 const _uiFo=upgradeItem;upgradeItem=function(o){const r=_uiFo.apply(this,arguments);if(o&&o.fe&&o.slot){delete o.mod;const L=FOT[o.rarity|0]||[];if(L.length){const t=OG.T[L[0][0]];o.mod=t.k;o.name=t.n[OGS.indexOf(o.slot)];}else o.name=FE_GN[o.slot][o.rarity];}return r;};
@@ -18629,6 +18663,34 @@ if(FERRO_OK&&(ICF.ios||ICF.android)){const b=document.createElement('button');b.
 {const st=document.createElement('style');st.textContent=`#icona{z-index:120;background:rgba(8,7,12,.9)}#icona .icf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start;max-width:640px;width:calc(100% - 32px);box-sizing:border-box;padding:18px 20px;background:#17131c;border:2px solid #4a3a30;text-align:left}#icona .icf img{width:148px;height:148px;border-radius:32px;image-rendering:pixelated;box-shadow:0 0 0 3px #000,0 10px 40px rgba(255,150,60,.35)}#icona .icf h2{margin:2px 0 8px}#icona .icf p{margin:0 0 8px;line-height:1.45}#icona .icf ol{margin:0 0 10px;padding-left:20px;display:grid;gap:5px;line-height:1.4}#icona .icf .icf-n{font-size:13px;color:var(--ink-2)}#icona .icf .eyebrow{text-align:left}#icona .icf .row{display:flex;gap:10px;justify-content:flex-start;margin-top:6px}#icfL{width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px;background:#14121a;color:var(--ink);border:1px solid var(--edge);user-select:all}
 @media (max-height:460px){#icona .icf{gap:14px;padding:10px 14px}#icona .icf img{width:84px;height:84px;border-radius:20px}#icona .icf h2{font-size:22px;margin:0 0 4px}#icona .icf p,#icona .icf ol{font-size:12.5px;margin-bottom:5px;line-height:1.3;gap:2px}#icona .icf .icf-n{font-size:12px}}`;document.head.appendChild(st);}
 icfMetti();
+/* =========================================================
+   LE DUE ARMI ESCLUSIVE DELLA TORRE DI FERRO
+   - Colata (solo Mitica): ogni 6 colpi il metallo fuso si rovescia addosso al nemico e resta a terra a bruciare.
+   - Arco Voltaico (solo Divina): ogni 6 colpi una scarica salta da un nemico all'altro, fino a sei, e li stordisce.
+   Come Zannadrago ed Eclissi della prima torre: modelli 5 e 6 del tipo d'arma, colori propri, non si fondono e non si potenziano.
+   Ogni eroe nuovo avrà la sua versione: si aggiunge il tipo d'arma a FEX e i modelli 5 e 6 al suo WMODELS.
+   ========================================================= */
+const FEX={tipi:{frusta:5},5:{n:'Colata',r:5,q:.12,fx:'fuoco',pk:'colata'},6:{n:'Arco Voltaico',r:6,q:.15,fx:'fulmine',pk:'arcovolt'},n:0,t:-1,busy:false};   // tipi: quanti modelli normali ha
+PERKS.colata={name:'Metallo fuso',from:1e6,minR:99,desc:'ogni 6 colpi il metallo fuso si rovescia sul nemico e per tre secondi brucia chi ci passa sopra'};
+PERKS.arcovolt={name:'Scarica a catena',from:1e6,minR:99,desc:'ogni 6 colpi una scarica salta da un nemico all\'altro, fino a sei, e li stordisce'};
+const _mwEx=makeWeapon;makeWeapon=function(type,r,f,v){const N=FEX.tipi[type];if(!N)return _mwEx.apply(this,arguments);
+  if(v==null){v=Math.floor(Math.random()*N);for(const x of [5,6])if(FEX[x].r===r&&Math.random()<FEX[x].q)v=x;}else if(FEX[v]&&v>=N&&FEX[v].r!==r)v=Math.floor(Math.random()*N);
+  const w=_mwEx.call(this,type,r,f,v),x=v>=N&&FEX[v];if(x){w.name=x.n;w.effect=x.fx;w.perk=x.pk;}return w;};
+/* ---------- poteri ---------- */
+const fexColpo=(e,m,o)=>{FEX.busy=true;try{hitEnemy(e,Math.max(1,weaponDamage()*m),e.x>=P.x?1:-1,Object.assign({noCombo:true,card:true,unblockable:true},o));}finally{FEX.busy=false;}};
+const _heEx=hitEnemy;hitEnemy=function(e,base,dir,o){const h0=e&&!e.dead?e.hp:null,r=_heEx.apply(this,arguments),pk=G.weapon&&G.weapon.perk;
+  if(h0!=null&&(pk==='colata'||pk==='arcovolt')&&(r||e.hp<h0)&&!FEX.busy&&!G.pvp&&!MP.ghost&&!(o&&(o.noCombo||o.env||o.card||o.chained))&&G.scene==='tower'&&G.time!==FEX.t){FEX.t=G.time;if(++FEX.n>=6){FEX.n=0;try{pk==='colata'?fexColata(e):fexArco(e);}catch(x){console.warn('potere',x);}}}return r;};
+const fexG=new THREE.CircleGeometry(1,28);fexG.userData.keep=true;
+function fexColata(b){const x=b.x,y=b.y,f=G.floor;sfx('boom');shake(.14);
+  for(let i=0;i<9;i++)later(.028*i,()=>{const h=b.h+1.9-i*.28;burst(x+rand(-.2,.2),y+Math.max(.2,h),i%2?0xff6a1e:0xffc04a,5,2,-3,.1);});
+  later(.22,()=>{if(G.floor!==f)return;sfx('slam');burst(x,y+.3,0xff8a2e,26,6,4,.4);burst(x,y+.3,0xffe08a,10,4,5,.3);fxRing(x,y+.06,0,0xff6a1e,2.4,.4);for(const e of foes())if(Math.abs(e.x-x)<1.7+e.w/2&&Math.abs(e.y-y)<2.2)fexColpo(e,1.0,{kb:3,ky:4,hs:.4,effect:'fuoco'});
+    const g=new THREE.Group(),a=new THREE.Mesh(fexG,new THREE.MeshBasicMaterial({color:0x3a1410,transparent:true})),c=new THREE.Mesh(fexG,new THREE.MeshBasicMaterial({color:0xff6a1e,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})),d=new THREE.Mesh(fexG,new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    a.position.y=.018;c.position.y=.030;d.position.y=.038;for(const m of [a,c,d]){m.rotation.x=-Math.PI/2;g.add(m);}g.position.set(x,y,0);let tk=0;
+    fxAdd(g,3.0,(m,k)=>{const n=Math.min(1,k*9)*(k>.82?1-(k-.82)/.18*.4:1),o=k>.75?(1-k)/.25:1,p=1+.05*Math.sin(G.time*7);a.scale.set(1.75*n,.80*n,1);c.scale.set(1.60*n*p,.70*n*p,1);d.scale.set(1.0*n/p,.40*n/p,1);a.material.opacity=.8*o;c.material.opacity=.85*o;d.material.opacity=.7*o;
+      if(Math.random()<.35)burst(x+rand(-1.3,1.3),y+.1,Math.random()<.5?0xff8a2e:0xffd070,1,1,3,.1);if(G.floor!==f)return;const q=Math.floor(k*3/.5);if(q>tk){tk=q;for(const e of foes())if(Math.abs(e.x-x)<1.55+e.w/2&&e.y<y+1)fexColpo(e,.12,{kb:0,ky:0,hs:.1,effect:'fuoco'});}},true);});}
+function fexArco(b){let p={x:b.x,y:b.y+b.h/2},L=foes().filter(e=>e!==b),n=0;const salta=(e,q)=>{lightning(q.x,q.y,e.x,e.y+e.h/2);later(.05,()=>lightning(q.x,q.y,e.x,e.y+e.h/2));fxRing(e.x,e.y+e.h/2,0,0x7af2ff,1.3,.3,true);burst(e.x,e.y+e.h/2,0x7af2ff,12,5,2);burst(e.x,e.y+e.h/2,0xffffff,5,3,2);fexColpo(e,e===b?.9:1.15,{kb:2,ky:3,hs:.4,stun:e.type==='boss'?0:.8});};
+  sfx('zap');shake(.12);lightning(b.x,b.y+7,b.x,b.y+b.h/2);salta(b,{x:b.x+rand(-.4,.4),y:b.y+6});
+  while(n<5&&L.length){L.sort((u,v)=>Math.hypot(u.x-p.x,u.y+u.h/2-p.y)-Math.hypot(v.x-p.x,v.y+v.h/2-p.y));const e=L.shift();if(Math.hypot(e.x-p.x,e.y+e.h/2-p.y)>8)break;const q=p;n++;later(.07*n,()=>{if(!e.dead){sfx('zap');salta(e,q);}});p={x:e.x,y:e.y+e.h/2};}}
 requestAnimationFrame(frame);
 })();
 </script>

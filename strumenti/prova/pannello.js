@@ -14,8 +14,8 @@
  for(const s in GEAR)OGT.forEach((L,r)=>L.forEach((T,i)=>{const id='pv_'+s+r+'_'+T[0];if(!ha.has(id))INV.items.push({id,g:makeGear(s,r,RARITY_FROM[r],i+1)});}));for(let i=0;i<6;i++){const id='pv_fus'+i;if(!ha.has(id)){const w=makeWeapon(G.cls.weapon,2,20,0);w.name='Lama del viandante';INV.items.push({id,w});}}saveInv();FRAG.n=Math.max(FRAG.n,9000);saveFrag();
  STATS.wins=Math.max(1,STATS.wins||0);
  // armadio della Torre di Ferro: i completi nuovi e le fruste
- if(T2.pronta){const t0=TORRE;torreMetti(2);const hb=new Set(INV.items.map(i=>i.id));FOT.forEach((L,r)=>L.forEach(T=>{for(const s of OGS){const id='pf_'+s+r+'_'+T[0];if(!hb.has(id))INV.items.push({id,g:makeGear(s,r,[101,103,110][r]||110,T[0])});}}));
-  for(let r=4;r>=0;r--)for(let v=0;v<5;v++){const id='pf_frusta'+r+v;if(!hb.has(id))INV.items.push({id,w:makeWeapon('frusta',r,105,v)});}saveInv();feDono('filatrice');torreMetti(t0);}
+ if(T2.pronta){const t0=TORRE;torreMetti(2);const hb=new Set(INV.items.map(i=>i.id));FOT.forEach((L,r)=>L.forEach(T=>{for(const s of OGS){const id='pf_'+s+r+'_'+T[0];if(!hb.has(id))INV.items.push({id,g:makeGear(s,r,[101,103,111,131,161,186,200][r]||110,T[0])});}}));
+  for(let r=4;r>=0;r--)for(let v=0;v<5;v++){const id='pf_frusta'+r+v;if(!hb.has(id))INV.items.push({id,w:makeWeapon('frusta',r,105,v)});}for(const [r,v] of [[6,6],[5,5]]){const id='pf_frusta'+r+v;if(!hb.has(id))INV.items.unshift({id,w:makeWeapon('frusta',r,195,v)});}saveInv();feDono('filatrice');torreMetti(t0);}
  const PR={vivo:true,forte:true,ferro:false};
  const _hp=hurtPlayer;hurtPlayer=function(d,...a){return _hp.call(this,PR.vivo&&!G.pvp?Math.min(d,Math.max(0,(P.hp-1)*.05)):d,...a);};
  const _he=hitEnemy;hitEnemy=function(e,b,...a){return _he.call(this,e,(T2.on?PR.ferro:PR.forte)&&!G.pvp?b*(T2.on?6:1+G.floor*.35):b,...a);};

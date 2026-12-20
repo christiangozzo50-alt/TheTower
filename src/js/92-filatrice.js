@@ -7,15 +7,16 @@
    Forme: eroi/filatrice<n>, c_filatrice (zampe), c_fruste, c_famiferro (programmi: modelli/ferro_eroi/filatrice.py)
    ========================================================= */
 /* ---------- la frusta: modelli e modo di tenerla ---------- */
-WMODELS.frusta=[{n:'Frusta di cavo'},{n:'Nerbo',dmg:1.12,cd:1.08,len:.94},{n:'Gatto a tre code',dmg:.95,crit:.05,len:.92},{n:'Catena',dmg:1.06,cd:1.05,len:1.04},{n:'Coda di scorpione',crit:.06,dmg:.96,len:1.02}];
-WNEW.frusta=[0,1,2,3,4];
+WMODELS.frusta=[{n:'Frusta di cavo'},{n:'Nerbo',dmg:1.12,cd:1.08,len:.94},{n:'Gatto a tre code',dmg:.95,crit:.05,len:.92},{n:'Catena',dmg:1.06,cd:1.05,len:1.04},{n:'Coda di scorpione',crit:.06,dmg:.96,len:1.02},{n:'Colata',dmg:1.08,len:1.04},{n:'Arco Voltaico',dmg:1.08,len:1.06}];   // le ultime due sono le esclusive (file 96)
+WNEW.frusta=[0,1,2,3,4,5,6];
 // s: tratto ripetuto · r: spessore in mano e in punta · l: lunghezza di un tratto · gira: un tratto sì e uno no di traverso · n: code
-const FRU_T=[{s:'cavo',r:[.034,.019],l:.14},{s:'treccia',r:[.046,.024],l:.15},{s:'treccia',r:[.027,.016],l:.14,n:3},{s:'anello',r:[.040,.034],l:.105,gira:1},{s:'lamella',r:[.048,.028],l:.14}];
-const fruPal=(v,r,ec)=>{const P_=avPal(r,ec);if(v===1||v===2){P_.cuoio=[0x5a3424,0x3f6a44,0x2c4690,0x5a2a8a,0xa83226,0x7a1426,0x3a7aa8][r];}return P_;};
+const FRU_T=[{s:'cavo',r:[.034,.019],l:.14},{s:'treccia',r:[.046,.024],l:.15},{s:'treccia',r:[.027,.016],l:.14,n:3},{s:'anello',r:[.040,.034],l:.105,gira:1},{s:'lamella',r:[.048,.028],l:.14},{s:'colata',r:[.046,.034],l:.135,gira:1},{s:'elettro',r:[.044,.030],l:.120}];
+const FRU_PAL={5:{acciaio:0x5a4448,acciaio2:0x2c2226,oro:0xc87a3a,cuoio:0x3a2220,gemma:0xff6a1e},6:{acciaio:0xcfe0f0,acciaio2:0x2e4468,oro:0xf0b450,cuoio:0x20304c,gemma:0x7af2ff}};
+const fruPal=(v,r,ec)=>{const P_=avPal(r,FRU_PAL[v]?null:ec);if(FRU_PAL[v])return Object.assign(P_,FRU_PAL[v]);if(v===1||v===2){P_.cuoio=[0x5a3424,0x3f6a44,0x2c4690,0x5a2a8a,0xa83226,0x7a1426,0x3a7aa8][r];}return P_;};
 WEAPONS.frusta=WMODELS.frusta.map((m,v)=>({name:m.n,desc:'',make(g,K){const r=Math.max(0,RARITY.indexOf(K.R)),D=EV.on&&avPezzo('fruste.manico'+v);
   if(!D){cvCarica('fruste').then(()=>avArrivate('frusta'));mesh(new THREE.CylinderGeometry(.022,.026,.32,8),toon(0x4a3426),0,0,0,g,true);return -.2;}
   const ec=K.gem?K.gem.color.getHex():null,pal=fruPal(v,r,ec),k='fr'+v+r+'|'+ec,G_=g;avMesh(D,pal,k,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;
-  const T=FRU_T[v],F=g.userData.fru={g,G_,v,T,pal,k,code:[],L:1.6,viva:0,r},rot=new THREE.Group();g.add(rot);avMesh(avPezzo('fruste.rotolo'+v),pal,k,rot);rot.position.y=-.02;F.rot=rot;g.userData.tipZ=0;return -.2;}}));
+  const T=FRU_T[v],F=g.userData.fru={g,G_,v,T,pal,k,code:[],L:1.6,viva:0,r},rot=new THREE.Group();g.add(rot);avMesh(avPezzo('fruste.rotolo'+v),pal,k,rot);rot.position.y=-.02;rot.rotation.y=Math.PI/2;F.rot=rot;g.userData.tipZ=0;return -.2;}}));
 // la corda: N punti che seguono la fisica o il colpo, e sopra i tratti d'acciaio
 const FRU_N=17,fruA=new THREE.Vector3(),fruB=new THREE.Vector3(),fruC=new THREE.Vector3(),fruQ=new THREE.Quaternion(),fruQ2=new THREE.Quaternion(),fruM=new THREE.Matrix4(),fruI=new THREE.Matrix4(),fruS=new THREE.Vector3(),fruY=new THREE.Vector3(0,1,0),fruU=new THREE.Vector3();
 function fruNasce(F){const n=F.T.n||1,D=avPezzo('fruste.'+F.T.s),Dp=avPezzo('fruste.punta'+F.v);if(!D||!Dp)return false;F.M=Math.round(4.0/F.T.l);
@@ -57,6 +58,7 @@ function fruTick(R,dt){const W_=R.wpnF,F=W_&&W_.userData.fru;if(!F||!(dt>0))retu
     c.a.count=c.h.count=n;c.a.instanceMatrix.needsUpdate=c.h.instanceMatrix.needsUpdate=true;c.p.position.copy(fruC);c.p.quaternion.copy(fruQ);c.p.scale.setScalar(Math.min(1.3,sc)*(mostra?.8:1.15));});
   // scia della punta, solo nel colpo
   {const t=F.tr,c=F.code[0],Pn=c.P,e=(FRU_N-1)*3,h=(FRU_N-4)*3,v=t.v,on=fase===2;v.unshift([Pn[e],Pn[e+1],Pn[e+2],Pn[h],Pn[h+1],Pn[h+2],on?0:1]);if(v.length>t.n)v.pop();const p=t.m.geometry.attributes.position.array,ag=t.m.geometry.attributes.aAge.array;let vede=false;for(let i=0;i<t.n;i++){const q=v[Math.min(i,v.length-1)];if(i)q[6]=Math.min(1,q[6]+dt*(7/ t.n)*1.6);p.set([q[3],q[4],q[5],q[0],q[1],q[2]],i*6);ag[i*2]=ag[i*2+1]=q[6];if(q[6]<1)vede=true;}t.m.visible=vede&&!!(A||X);t.m.geometry.attributes.position.needsUpdate=t.m.geometry.attributes.aAge.needsUpdate=true;}}
+const _avF=avCarica;avCarica=function(t){return t==='frusta'?cvCarica('fruste'):_avF.apply(this,arguments);};   // le fruste stanno in un file loro
 /* ---------- come si porta e come si colpisce ---------- */
 ATK_AMP.frusta=1.05;
 PORTA.frusta={m:15,osc:.12,g:{h:[-.06,-.40,.27],d:[-.10,.35,.93]},c:{h:[-.15,-.56,.05],d:[-.16,-.45,.86]},r:{h:[-.18,-.46,-.10],d:[-.30,-.20,-.92]},via:{h:[-.27,-.42,.10],d:[-.93,-.16,.10]}};

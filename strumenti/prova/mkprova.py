@@ -10,7 +10,7 @@ def r(a,b):
 M=json.load(open(Q+'/pacchetti.json')); nuovi=sorted(f[:-6] for f in os.listdir(R+'/eroi') if f.endswith('-4.bin') and f[:-6] not in M)
 pac={}
 NOVE={'fuochista0','pistolero0','minatrice0','palombaro0','speziale0','galvanista0','orologiaia0','illusionista0','corazziera0'}   # eroi da guardare al piedistallo
-for n in nuovi: q='ferroB' if n in NOVE else 'ferroA'; pac.setdefault(q,{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]=q
+for n in nuovi: m=re.match(r'(?:elmo|fregio|corazza|guanti)(\d)_1\d$',n); q='ferroP'+m[1] if m else 'ferroB' if n in NOVE else 'ferroA'; pac.setdefault(q,{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]=q
 import shutil
 for n in ('icon-ferro-192.png','icon-ferro-180.png','icon-192.png','icon-180.png'): shutil.copy(R+'/'+n,D+'/'+n)
 for k,v in pac.items(): json.dump(v,open(f'{D}/eroi/pacco_{k}-4.json','w')); print(k,list(v),os.path.getsize(f'{D}/eroi/pacco_{k}-4.json')//1024,'KB')

@@ -69,13 +69,24 @@ def zampa3():
     P=Pezzo('z3'); P.add(sf((0,0,0),.028,9,6),'oro'); P.add(lama([(0,.01),(0,.18),(0,.40),(0,.60)],[.016,.026,.018,.001],[.016,.014,.010,.001],[.020,.018,.012,.002],20),'acciaio'); return P,240
 def manico(k):
     """manico della frusta: impugnatura al centro, la corda esce da +y 0,17. k = modello"""
-    P=Pezzo('m%d'%k); L=[.17,.20,.15,.18,.17][k]
+    P=Pezzo('m%d'%k); L=[.17,.20,.15,.18,.17,.19,.19][k]
     if k==0: P.add(t([(0,-.13,0),(0,0,0),(0,L,0)],[.021,.024,.016],10),'cuoio'); [P.add(tr((0,y,0),.025,.0065,'y',12,5),'oro',ol=False) for y in (-.09,-.03,.03,.09)]; P.add(sf((0,-.155,0),.034,11,8),'oro'); P.add(to([(.020,L-.03),(.028,L-.02),(.026,L+.02),(.012,L+.04)],12),'acciaio')
     if k==1: P.add(t([(0,-.17,0),(0,L,0)],[.026,.020],9,30,bugna=lambda u,a:1+.10*math.sin(u*60+a*2)),'cuoio'); P.add(to([(.02,-.20),(.036,-.19),(.036,-.16),(.024,-.15)],12),'acciaio2'); P.add(to([(.022,L-.04),(.034,L-.03),(.030,L+.03),(.016,L+.05)],12),'acciaio2'); bull(P,giroton(6,.034,L-.01),.007,'oro')
     if k==2: P.add(t([(0,-.14,0),(0,L,0)],[.022,.022],6),'pelo'); P.add(to([(.02,-.17),(.030,-.16),(.024,-.12)],10),'oro'); P.add(to([(.024,L-.03),(.036,L),(.032,L+.03),(.010,L+.045)],12),'oro'); [P.add(sf(p,.013,7,5),'acciaio') for p in giroton(3,.018,L+.04)]
     if k==3: P.add(t([(0,-.15,0),(0,L,0)],[.020,.020],8),'cuoio'); [P.add(tr((0,-.11+i*.045,0),.022,.006,'y',10,4),'cuoio2',ol=False) for i in range(6)]; P.add(tr((0,-.185,0),.030,.010,'z',14,6),'acciaio2'); P.add(sc((0,L-.005,0),(.11,.030,.040),.008),'acciaio2'); P.add(tr((0,L+.035,0),.022,.009,'z',12,6),'acciaio')
     if k==4: P.add(t([(0,-.15,0),(0,.0,.006),(0,L-.02,0)],[.019,.023,.018],9),'stoffa'); [P.add(tr((0,-.12+i*.03,0),.021,.004,'y',10,4),'oro',ol=False) for i in range(8)]; P.add(sf((0,-.17,0),.024,9,6),'gemma'); P.add(lama([(-.09,L-.02),(0,L),(.09,L-.02)],[.004,.016,.004],[.004,.016,.004],[.012,.026,.012],12),'oro'); P.add(to([(.018,L-.02),(.026,L),(.014,L+.04)],10),'acciaio')
+    if k==5:   # Colata: manico di ghisa con la grata accesa e due becchi da cui esce il metallo
+        P.add(t([(0,-.15,0),(0,.04,0)],[.026,.024],8),'cuoio'); [P.add(tr((0,-.13+i*.036,0),.027,.005,'y',12,4),'oro',ol=False) for i in range(5)]; P.add(to([(.020,-.20),(.044,-.19),(.046,-.165),(.026,-.15)],12),'acciaio2'); P.add(sf((0,-.205,0),.022,9,6),'gemma',ol=False)
+        P.add(to([(.026,.04),(.052,.055),(.056,.13),(.040,.17),(.030,.20)],14),'acciaio2'); P.add(to([(.0565,.070),(.0575,.075),(.0575,.112),(.0555,.117)],14,tappi=False),'gemma',ol=False); [P.add(t([(math.sin(a)*.060,.060,math.cos(a)*.060),(math.sin(a)*.060,.125,math.cos(a)*.060)],[.006],5,2),'acciaio') for a in np.linspace(0,TAU,8)[:-1]]; P.add(tr((0,.175,0),.040,.009,'y',16,6),'acciaio'); [P.add(lama([(s*.04,.06),(s*.11,.10),(s*.13,.19)],[.014,.020,.001],[.014,.016,.001],[.018,.016,.002],10),'acciaio') for s in (-1,1)]
+    if k==6:   # Arco Voltaico: bobina di rame, anelli d'oro e punte che scintillano
+        P.add(t([(0,-.14,0),(0,.03,0)],[.022,.022],8),'cuoio'); P.add(sf((0,-.165,0),.030,12,8),'gemma',ol=False); P.add(tr((0,-.142,0),.028,.007,'y',14,5),'oro'); P.add(t([(0,.03,0),(0,L,0)],[.026,.022],9),'acciaio2'); [P.add(tr((0,.055+i*.017,0),.034,.0085,'y',16,5),'oro') for i in range(6)]; [P.add(to([(.020,y-.008),(.054,y),(.020,y+.008)],16),'acciaio') for y in (.038,.160)]
+        [P.add(t([(math.sin(a)*.050,.160,math.cos(a)*.050),(math.sin(a)*.074,.205,math.cos(a)*.074),(math.sin(a)*.046,.265,math.cos(a)*.046)],[.009,.008,.001],6,7),'oro') for a in (0,TAU/3,TAU*2/3)]; P.add(sf((0,L+.015,0),.022,12,8),'gemma',ol=False)
     return P,900
+def colata():
+    """lingotto scuro spaccato, col metallo acceso dentro"""
+    P=Pezzo('colata'); P.add(t([(0,-.08,0),(0,1.08,0)],[.62],7,5),'gemma',ol=False); P.add(pi([(-.95,.16),(-1.15,.5),(-.95,.84),(-.30,.96),(.15,.70),(-.10,.48),(.20,.22),(-.30,.06)],1.5,.16,'xy'),'acciaio2'); P.add(pi([(.98,.12),(.42,.10),(.55,.42),(.30,.60),(.52,.90),(.98,.88),(1.18,.5)],1.4,.16,'xy'),'acciaio'); return P,150
+def elettro():
+    P=Pezzo('elettro'); P.add(t([(0,-.10,0),(0,1.10,0)],[.48],7,4),'gemma',ol=False); P.add(to([(.5,.14),(1.1,.22),(1.1,.42),(.5,.50)],9),'oro'); P.add(to([(.5,.58),(.88,.64),(.88,.78),(.5,.84)],9),'acciaio'); return P,130
 def cavo():
     """un tratto di cavo d'acciaio intrecciato, alto 1 (si accorcia in gioco)"""
     P=Pezzo('cavo'); P.add(t([(0,-.10,0),(0,1.10,0)],[1,1],8,12,bugna=lambda u,a:1+.16*math.sin(u*9+a*3)),'acciaio'); return P,110
@@ -92,11 +103,13 @@ def punta(k):
     if k==2: P.add(sf((0,.025,0),.022,8,6),'acciaio'); P.add(lama([(0,.03),(0,.11)],[.012,.001],[.012,.001],[.012,.001],6),'acciaio')
     if k==3: P.add(lama([(0,.0),(0,.10),(0,.30)],[.012,.048,.001],[.012,.030,.001],[.018,.022,.002],14),'acciaio'); P.add(tr((0,.0,0),.020,.008,'z',10,5),'oro')
     if k==4: P.add(lama([(0,-.01),(.0,.08),(.05,.20),(.12,.26)],[.020,.030,.022,.001],[.020,.030,.022,.001],[.018,.018,.012,.002],16),'acciaio'); P.add(sf((0,.0,0),.018,8,6),'gemma',ol=False)
-    return P,260
+    if k==5: P.add(to([(.016,-.02),(.040,.0),(.046,.06),(.030,.10)],10),'acciaio2'); P.add(t([(0,.06,0),(0,.15,0),(.015,.24,0),(0,.36,0)],[.034,.036,.020,.001],9,14),'gemma',ol=False); [P.add(lama([(s*.034,.03),(s*.075,.13),(s*.045,.25)],[.012,.020,.001],[.012,.014,.001],[.016,.014,.002],10),'acciaio') for s in (-1,1)]
+    if k==6: P.add(sf((0,.03,0),.034,11,8),'oro'); P.add(to([(.02,.05),(.046,.062),(.02,.074)],12),'acciaio'); P.add(pi([(.02,.36),(-.052,.19),(-.010,.20),(-.030,.07),(.052,.235),(.012,.228),(.058,.36)],.020,.005,'xy'),'gemma'); [P.add(t([(math.sin(a)*.030,.05,math.cos(a)*.030),(math.sin(a)*.060,.12,math.cos(a)*.060),(math.sin(a)*.030,.20,math.cos(a)*.030)],[.007,.006,.001],5,6),'oro') for a in (PI/2,-PI/2)]
+    return P,330 if k>4 else 260
 def rotolo(k):
     """frusta arrotolata: per le icone e la rastrelliera"""
-    P=Pezzo('r%d'%k); A=np.linspace(0,TAU*2.6,64); P.add(t([(math.sin(a)*(.20+.012*a/TAU)+.0,.36-math.cos(a)*(.20+.012*a/TAU)+.0,.016*a/TAU-.02) for a in A],[.017,.016,.013],6,120),['acciaio','cuoio','cuoio','acciaio2','acciaio'][k]); q,_=punta(k); agg(P,q,eu(0,0,-2.3),(math.sin(A[-1])*.232,.36-math.cos(A[-1])*.232,.03),1,None); return P,900
-FRUSTE={**{'manico%d'%k:(lambda k=k:manico(k)) for k in range(5)},**{'punta%d'%k:(lambda k=k:punta(k)) for k in range(5)},**{'rotolo%d'%k:(lambda k=k:rotolo(k)) for k in range(5)},'cavo':cavo,'treccia':treccia,'anello':anello,'lamella':lamella}
+    P=Pezzo('r%d'%k); A=np.linspace(0,TAU*2.6,64); P.add(t([(math.sin(a)*(.20+.012*a/TAU)+.0,.36-math.cos(a)*(.20+.012*a/TAU)+.0,.016*a/TAU-.02) for a in A],[.017,.016,.013],6,120),['acciaio','cuoio','cuoio','acciaio2','acciaio','gemma','oro'][k]); q,_=punta(k); agg(P,q,eu(0,0,-2.3),(math.sin(A[-1])*.232,.36-math.cos(A[-1])*.232,.03),1,None); return P,900
+FRUSTE={**{'manico%d'%k:(lambda k=k:manico(k)) for k in range(7)},**{'punta%d'%k:(lambda k=k:punta(k)) for k in range(7)},**{'rotolo%d'%k:(lambda k=k:rotolo(k)) for k in range(7)},'cavo':cavo,'treccia':treccia,'anello':anello,'lamella':lamella,'colata':colata,'elettro':elettro}
 ZAMPE=dict(zampa1=zampa1,zampa2=zampa2,zampa3=zampa3)
 # ---------- ragnetto a molla (famiglio)
 def rag_c():
