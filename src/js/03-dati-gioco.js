@@ -9,8 +9,8 @@ let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
 const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
 let TORRE=1,FERRO=false;
-// come si scrive un piano mentre si gioca: 5/1 è il quinto della Torre dei Re, 5/2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
-const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'/2':f+'/1',PNh=f=>PN(f).replace(/\/\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
+// come si scrive un piano mentre si gioca: 5-1 è il quinto della Torre dei Re, 5-2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
+const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'-2':f+'-1',PNh=f=>PN(f).replace(/-\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
 const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
       crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
