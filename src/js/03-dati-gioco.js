@@ -324,6 +324,8 @@ const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
 const maxRarity=f=>f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
 const RARITY_FROM=[1,3,11,31,61,86,100];
+// bende: un po' meno nei primi piani, un po' di più dal 20 e ancora un po' di più dal 60 (vale per barili, nemici, piani e guardiani)
+const bendeMul=f=>{const d=PD(f);return d<20?0.75:d<60?1.25:1.5;};
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
 const TIER_R=[0,2,3,4];   // Comune, Rara, Epica, Leggendaria

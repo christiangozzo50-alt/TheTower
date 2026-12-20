@@ -314,4 +314,5 @@ if(STATS.best)$('opRecord').textContent='Record: piano '+STATS.best;
 if(document.fonts&&document.fonts.load)document.fonts.load('170px Bungee').then(()=>{drawFloorNumber(G.floor);ctrLast=null;}).catch(()=>{});
 G.fade=1;G.fadeTarget=0;
 if(/debug/.test(location.search+location.hash))window.__T={startBossIntro,finishBossIntro,showTip,gameOver,collectAllItems,dropItem,towerMood,MUS,INV,openWardrobe,applyLoadout,input,MOVES,scene,wallMat,G,P,S,spawnEnemy,startFloor,openChest,prog,useAbility2,spendPoint,STATS,closeLoot,startRun,killEnemy,placeChest,setClass,hitEnemy,pause,resume,CLASSES,cineChoose,ctut:()=>G.ctut&&G.ctut.step,tut:()=>G.tut&&G.tut.step,openWardrobe2:()=>openWardrobe(),useSlot,startAttack,LV_ABIL3,FXL,closeWardrobe,hurtPlayer,UNL,openSelect,renderSelect,addFragment,cage:()=>G.cage&&[G.cage.hits,G.cage.broken,G.cage.c.id],openSafePed,closeSafePed,isSafeFloor,xrayStart,XR,hero,bedInfo:()=>[!!bedWpn,bedWpn&&bedWpn.visible,bedPicked,hero.wpnF&&hero.wpnF.visible]};
+if(window.__T)Object.assign(window.__T,{rarPiu,bendeMul,fuseOk,fuseN,maxRarity,rollRarity});
 

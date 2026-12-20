@@ -214,8 +214,11 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(o.rarity>=MAX_R)return;const grp=fuseGroup(sel);if(grp.length<5)return;
-  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,5);
+// fusione: 5 uguali per salire fino a Rara, 6 per Epica e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>r+1>=3?6:5;
+const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
+function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
+  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
   INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
@@ -240,7 +243,7 @@ function renderWardrobe(){
     $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
       <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
       ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
-      ${(()=>{const same=fuseGroup(sel);return o.rarity<MAX_R?`<div class="fuse"><span>Fusione: ${Math.min(5,same.length)}/5 oggetti uguali</span>${same.length>=5?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi 5 → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi ${N} → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
     $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
   else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
@@ -296,10 +299,10 @@ function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.lengt
     for(let i=0;i<7;i++){const m=new THREE.Mesh(chunkGeo,chunkMat(i%3?0x7a5a3a:0x55443a));m.scale.set(0.5,rand(0.6,1.3),0.25);m.position.set(bx+rand(-.3,.3),0.6,b.g.position.z);scene.add(m);
       G.chunks.push({m,vx:rand(-5,5)+P.face*3,vy:rand(4,9),vz:rand(-1.5,2),rx:rand(-10,10),rz:rand(-10,10),t:0});}
     barrelLoot(bx);}}
-// cosa c'è dentro un barile: 1,5% oggetto, 20% benda, 60,5% esperienza, 18% niente
-function barrelLoot(bx){const r=Math.random(),f=G.floor;
+// cosa c'è dentro un barile: 1,5% oggetto, benda 20% × bendeMul (15% fino al piano 19, 25% dal 20, 30% dal 60), poi esperienza fino all'82%, il resto niente
+function barrelLoot(bx){const r=Math.random(),f=G.floor,rb=0.015+0.2*bendeMul(f);
   if(r<0.015){popNum(bx,2.2,'Oggetto!','xp');openLoot(Math.random()<0.5?{weapon:makeWeapon(G.cls.weapon,rollRarity(f,0),f)}:{gear:makeGear(pick(Object.keys(GEAR)),rollRarity(f,0),f)});}
-  else if(r<0.215){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
+  else if(r<rb){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
   else if(r<0.82)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
 function updSafe(){nearSafe=null;if(!G.safe||G.state!=='play')return;for(const it of G.safeInter)if(Math.abs(P.x-it.x)<1.8&&P.y<1.6){nearSafe=it;break;}
   const pr=$('prompt');if(nearSafe){pr.hidden=false;$('promptName').textContent=nearSafe.name;$('promptSub').textContent=nearSafe.sub();$('promptKey').textContent=inputLabel('use');$('promptKey').hidden=touchUI();
@@ -323,7 +326,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
-  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
+  else if(isBossFloor(f)){const nb=1.7*bendeMul(f);for(let i=0;i<Math.floor(nb);i++)placeBandage();if(Math.random()<nb%1)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204*bendeMul(f))placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
@@ -467,6 +470,9 @@ const lootMaxR=f=>novice()&&f<20?Math.max(maxRarity(f),f>=12?3:f>=6?2:1):maxRari
 function rollRarity(f,minR){const mx=lootMaxR(f),nv=novice();minR=Math.min(minR||0,mx);
   const w=[nv?30:55,28+f*0.2,(12+f*0.5)*(nv?1.8:1),(4+f*0.35)*(nv?2:1),1+f*0.2,0.7,0.2].map((v,i)=>i<minR||i>mx?0:v);
   let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i;}return mx;}
+// una rarità in più (mercante, guardiani furiosi, élite): Epica e oltre un terzo delle volte scendono di uno,
+// e non si va mai più di una rarità sopra il massimo del piano; Leggendari solo dal piano 31
+function rarPiu(f,min){min=min||0;let r=rollRarity(f,0)+1;if(r>=3&&Math.random()<1/3)r--;const cap=Math.max(min,Math.min(lootMaxR(f)+1,maxRarity(f)>=3?4:3));return Math.min(Math.max(min,r),cap);}
 function rollUpgrades(n){
   const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):1,out=[];   // a vita piena la Pozione non serve: non esce quasi mai
   while(out.length<n&&list.length){let r=Math.random()*list.reduce((s,u)=>s+weight(u),0);for(let i=0;i<list.length;i++){if((r-=weight(list[i]))<0){out.push(list.splice(i,1)[0]);break;}}}

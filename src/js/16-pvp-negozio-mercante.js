@@ -426,7 +426,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
 // prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 2400 rubini), un po' più bassi perché li trovi in scalata.
 // Pagando con la vita si dà una parte della vita MASSIMA che cresce con la rarità (prima era il 30% della vita attuale: a vita bassa costava quasi niente)
 const MERCH_GEM=[120,260,600,1500,3200],MERCH_HP=[0.12,0.18,0.26,0.38,0.5];
-function merchOffers(){const f=G.floor,fm=1+f/100,r1=Math.min(4,rollRarity(f,0)+1),r2=Math.min(4,rollRarity(f,0)+1);
+function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
 const MB_SLOT={elmo:'Elmo',guanti:'Guanti',corazza:'Corazza'};
@@ -487,7 +487,7 @@ function furyUpdate(dt){const e=G.boss;if(!e||e.dead||!e.furious||G.state!=='pla
 const _keM=killEnemy;
 killEnemy=function(e){const was=e&&e.dead;const r=_keM.apply(this,arguments);
   if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp){const f=G.floor;BEAT[f]=(BEAT[f]||0)+1;store.set('bossbeat',BEAT);
-    if(e.furious){addCoins(25+Math.floor(f/3),e.x,e.y+e.h+1.5);const rr=Math.max(3,Math.min(4,rollRarity(f,0)+1));
+    if(e.furious){addCoins(25+Math.floor(f/3),e.x,e.y+e.h+1.5);const rr=rarPiu(f,3);
       const o=Math.random()<0.5?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f);invAdd(o);saveInv();
       setTimeout(()=>toast('Bottino del furioso',o.name+' è nell\'armadio'),1200);}}
   return r;};

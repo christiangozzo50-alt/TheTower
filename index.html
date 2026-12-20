@@ -2500,6 +2500,8 @@ const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
 const maxRarity=f=>f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
 const RARITY_FROM=[1,3,11,31,61,86,100];
+// bende: un po' meno nei primi piani, un po' di più dal 20 e ancora un po' di più dal 60 (vale per barili, nemici, piani e guardiani)
+const bendeMul=f=>{const d=PD(f);return d<20?0.75:d<60?1.25:1.5;};
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
 const TIER_R=[0,2,3,4];   // Comune, Rara, Epica, Leggendaria
@@ -6124,8 +6126,8 @@ function bossBandage(){const B=G.boss,away=B?(P.x<B.x?-1:1):-P.face,x=clamp(P.x+
   spawnBandage(x,0);burst(x,0.6,0x7fe08a,16,4,3,0.3);popNum(x,1.8,'Una benda!','info');}
 function bossBandTick(dt){const B=G.boss;if(!B||B.dead||G.scene!=='tower'||G.tutorial||G.pvp||!(B.maxHp>0)){G.bossBandT=0;return;}
   const fr=B.hp/B.maxHp,th=[0.75,0.5,0.25];B.bandN=B.bandN||0;
-  while(B.bandN<th.length&&fr<th[B.bandN]){B.bandN++;bossBandage();}
-  G.bossBandT=(G.bossBandT||0)+dt;if(G.bossBandT>21){G.bossBandT=0;if(!G.pickups.some(p=>!p.done))bossBandage();}}
+  const bm=bendeMul(G.floor);while(B.bandN<th.length&&fr<th[B.bandN]){B.bandN++;bossBandage();if(Math.random()<bm-1)setTimeout(()=>{if(G.boss===B&&!B.dead)bossBandage();},450);}
+  G.bossBandT=(G.bossBandT||0)+dt;if(G.bossBandT>21/bm){G.bossBandT=0;if(!G.pickups.some(p=>!p.done))bossBandage();}}
 function updPickups(dt){bossBandTick(dt);
   for(const p of G.pickups){p.t+=dt;p.m.position.y=p.y+0.45+Math.sin(p.t*3)*0.12;p.m.rotation.y+=dt*1.6;
     if(!P.dead&&P.hp<S.maxHp&&Math.abs(P.x-p.x)<0.9&&P.y<p.y+1.2&&P.y+P.h>p.y){p.done=true;const h=Math.round(S.maxHp*0.25);heal(h);sfx('bandage');burst(p.x,p.y+0.5,0x7fe08a,14,4,3,0.3);}}
@@ -6211,7 +6213,7 @@ function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();
   burst(e.x,e.y+e.h*0.5,e.color,boss?60:14,boss?10:6,4);sfx(bony?'bones':'die');
   if(bony)burst(e.x,e.y+1,0xf3ead7,14,5,4);
   if(!e.summon){const base=boss?40+G.floor*4:TYPES[e.type].xp;xpToKiller(e,e.x,e.y+e.h*0.6,base*(1+0.15*(G.floor-1))*(e.elite?2.5:1)*(boss?1:runXpMul()));}
-  if(!boss&&!e.summon&&Math.random()<0.0255)spawnBandage(e.x,0);
+  if(!boss&&!e.summon&&Math.random()<0.0255*bendeMul(G.floor))spawnBandage(e.x,0);
   if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.4){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
   if(!e.summon&&G.scene==='tower'){G.upKills++;if(G.upKills>=G.upNeed&&!G.upPending){G.upKills=0;G.upNeed+=6;G.upPending=true;G.upDelay=0.5;}}
   if(G.weapon&&G.weapon.perk==='schegge'&&G.scene==='tower')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;spawnProj({x:e.x,y:e.y+e.h/2,vx:Math.cos(a)*16,vy:Math.sin(a)*16,w:0.5,h:0.35,dmg:weaponDamage()*0.5,owner:'p',life:0.45,kind:'knife',kb:3});}
@@ -7050,8 +7052,11 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(o.rarity>=MAX_R)return;const grp=fuseGroup(sel);if(grp.length<5)return;
-  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,5);
+// fusione: 5 uguali per salire fino a Rara, 6 per Epica e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>r+1>=3?6:5;
+const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
+function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
+  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
   INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
@@ -7076,7 +7081,7 @@ function renderWardrobe(){
     $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
       <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
       ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
-      ${(()=>{const same=fuseGroup(sel);return o.rarity<MAX_R?`<div class="fuse"><span>Fusione: ${Math.min(5,same.length)}/5 oggetti uguali</span>${same.length>=5?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi 5 → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi ${N} → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
     $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
   else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
@@ -7132,10 +7137,10 @@ function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.lengt
     for(let i=0;i<7;i++){const m=new THREE.Mesh(chunkGeo,chunkMat(i%3?0x7a5a3a:0x55443a));m.scale.set(0.5,rand(0.6,1.3),0.25);m.position.set(bx+rand(-.3,.3),0.6,b.g.position.z);scene.add(m);
       G.chunks.push({m,vx:rand(-5,5)+P.face*3,vy:rand(4,9),vz:rand(-1.5,2),rx:rand(-10,10),rz:rand(-10,10),t:0});}
     barrelLoot(bx);}}
-// cosa c'è dentro un barile: 1,5% oggetto, 20% benda, 60,5% esperienza, 18% niente
-function barrelLoot(bx){const r=Math.random(),f=G.floor;
+// cosa c'è dentro un barile: 1,5% oggetto, benda 20% × bendeMul (15% fino al piano 19, 25% dal 20, 30% dal 60), poi esperienza fino all'82%, il resto niente
+function barrelLoot(bx){const r=Math.random(),f=G.floor,rb=0.015+0.2*bendeMul(f);
   if(r<0.015){popNum(bx,2.2,'Oggetto!','xp');openLoot(Math.random()<0.5?{weapon:makeWeapon(G.cls.weapon,rollRarity(f,0),f)}:{gear:makeGear(pick(Object.keys(GEAR)),rollRarity(f,0),f)});}
-  else if(r<0.215){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
+  else if(r<rb){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
   else if(r<0.82)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
 function updSafe(){nearSafe=null;if(!G.safe||G.state!=='play')return;for(const it of G.safeInter)if(Math.abs(P.x-it.x)<1.8&&P.y<1.6){nearSafe=it;break;}
   const pr=$('prompt');if(nearSafe){pr.hidden=false;$('promptName').textContent=nearSafe.name;$('promptSub').textContent=nearSafe.sub();$('promptKey').textContent=inputLabel('use');$('promptKey').hidden=touchUI();
@@ -7159,7 +7164,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
-  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
+  else if(isBossFloor(f)){const nb=1.7*bendeMul(f);for(let i=0;i<Math.floor(nb);i++)placeBandage();if(Math.random()<nb%1)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204*bendeMul(f))placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
@@ -7303,6 +7308,9 @@ const lootMaxR=f=>novice()&&f<20?Math.max(maxRarity(f),f>=12?3:f>=6?2:1):maxRari
 function rollRarity(f,minR){const mx=lootMaxR(f),nv=novice();minR=Math.min(minR||0,mx);
   const w=[nv?30:55,28+f*0.2,(12+f*0.5)*(nv?1.8:1),(4+f*0.35)*(nv?2:1),1+f*0.2,0.7,0.2].map((v,i)=>i<minR||i>mx?0:v);
   let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i;}return mx;}
+// una rarità in più (mercante, guardiani furiosi, élite): Epica e oltre un terzo delle volte scendono di uno,
+// e non si va mai più di una rarità sopra il massimo del piano; Leggendari solo dal piano 31
+function rarPiu(f,min){min=min||0;let r=rollRarity(f,0)+1;if(r>=3&&Math.random()<1/3)r--;const cap=Math.max(min,Math.min(lootMaxR(f)+1,maxRarity(f)>=3?4:3));return Math.min(Math.max(min,r),cap);}
 function rollUpgrades(n){
   const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):1,out=[];   // a vita piena la Pozione non serve: non esce quasi mai
   while(out.length<n&&list.length){let r=Math.random()*list.reduce((s,u)=>s+weight(u),0);for(let i=0;i<list.length;i++){if((r-=weight(list[i]))<0){out.push(list.splice(i,1)[0]);break;}}}
@@ -7402,7 +7410,7 @@ const TIPS=[
   ()=>'Quando un nemico si carica per colpire, allontanati o schiva: aspettare il colpo costa caro.',
   ()=>'Le <b>bende</b> curano un quarto della vita. Se hai la vita piena non le raccogli: lasciale lì per dopo.',
   ()=>'Gli oggetti dei forzieri cadono a terra: raccoglili e poi indossali dall\'<b>armadio</b> del seminterrato.',
-  ()=>'Nell\'armadio puoi <b>fondere</b> 5 oggetti con lo stesso nome per ottenerne uno di rarità superiore.',
+  ()=>'Nell\'armadio puoi <b>fondere</b> 5 oggetti con lo stesso nome (6 per Epica e oltre) per ottenerne uno di rarità superiore.',
   ()=>'Spendi i <b>punti livello</b> al piedistallo del seminterrato: ogni punto ti rende più forte per tutte le scalate.',
   ()=>'Ogni 5 piani ti aspetta un <b>guardiano</b>. Guarda bene i suoi attacchi prima di lanciarti: ognuno ha il suo ritmo e i suoi momenti scoperti.',
   ()=>'Le <b>abilità</b> si ricaricano da sole: usale spesso, non tenerle da parte aspettando il momento perfetto.',
@@ -9382,7 +9390,7 @@ killEnemy=function(e){const was=e.dead;const r=_keF(e);if(was||e.pvp!=null)retur
   const k=bestKeyOf(e),b=BEST[k]||(BEST[k]={s:1,k:0});b.k++;bestDirty=true;
   if(e.elite&&!e.summon&&G.scene==='tower'){TRO.elites++;
     // bottino raro: non lo lasciano tutti
-    if(Math.random()<0.2){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,Math.min(4,rollRarity(f,0)+1),f):makeGear(pick(Object.keys(GEAR)),Math.min(4,rollRarity(f,0)+1),f);
+    if(Math.random()<0.2){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
     try{dropItem(o,e.x,e.y+1,0,1);}catch(err){invAdd(o);showPick(o);}}
     if(e.emod==='esplosivo'){burst(e.x,e.y+1,0xff7a2e,40,9,4,0.3);sfx('boom');shake(0.4);
       if(MP.host||!MP.live()){if(!P.dead&&Math.abs(P.x-e.x)<2.4&&P.y<3)hurtPlayer(e.dmg*1.2,e.x,null);
@@ -9452,7 +9460,7 @@ function buildMerchant(){const x=GATE_X-1.6,g=travelMerchantModel();g.position.s
   const l=new THREE.PointLight(0xffc56b,1.1,6,2);l.position.set(1.04,2.1,0.5);g.add(l);
   merchant={g,x,used:false,shown:false};}
 function merchantTrade(){if(!merchant||merchant.used||P.dead)return;const cost=Math.max(1,Math.round(P.hp*0.3));if(P.hp-cost<1)return;
-  P.hp-=cost;merchant.used=true;popNum(P.x,P.y+2.2,'-'+cost,'hurt');const f=G.floor,r=Math.min(4,rollRarity(f,0)+1);
+  P.hp-=cost;merchant.used=true;popNum(P.x,P.y+2.2,'-'+cost,'hurt');const f=G.floor,r=rarPiu(f);
   const o=Math.random()<0.5?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f);invAdd(o);showPick(o);sfx('pick');burst(merchant.x,1.2,0xc7a8ff,30,5,3);
   toast('Affare fatto','Il mercante sparisce nell\'ombra');levelGroup.remove(merchant.g);merchant=null;}
 
@@ -9703,7 +9711,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,25,80,300,1200,4000];
+const DISM=[1,2,5,12,30,80,200],UPC=[8,25,120,450,1800,6000];   // frammenti per salire di rarità: verso Epica e oltre costa la metà in più
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}
@@ -10215,7 +10223,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
 // prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 2400 rubini), un po' più bassi perché li trovi in scalata.
 // Pagando con la vita si dà una parte della vita MASSIMA che cresce con la rarità (prima era il 30% della vita attuale: a vita bassa costava quasi niente)
 const MERCH_GEM=[120,260,600,1500,3200],MERCH_HP=[0.12,0.18,0.26,0.38,0.5];
-function merchOffers(){const f=G.floor,fm=1+f/100,r1=Math.min(4,rollRarity(f,0)+1),r2=Math.min(4,rollRarity(f,0)+1);
+function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
 const MB_SLOT={elmo:'Elmo',guanti:'Guanti',corazza:'Corazza'};
@@ -10276,7 +10284,7 @@ function furyUpdate(dt){const e=G.boss;if(!e||e.dead||!e.furious||G.state!=='pla
 const _keM=killEnemy;
 killEnemy=function(e){const was=e&&e.dead;const r=_keM.apply(this,arguments);
   if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp){const f=G.floor;BEAT[f]=(BEAT[f]||0)+1;store.set('bossbeat',BEAT);
-    if(e.furious){addCoins(25+Math.floor(f/3),e.x,e.y+e.h+1.5);const rr=Math.max(3,Math.min(4,rollRarity(f,0)+1));
+    if(e.furious){addCoins(25+Math.floor(f/3),e.x,e.y+e.h+1.5);const rr=rarPiu(f,3);
       const o=Math.random()<0.5?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f);invAdd(o);saveInv();
       setTimeout(()=>toast('Bottino del furioso',o.name+' è nell\'armadio'),1200);}}
   return r;};
@@ -11548,6 +11556,7 @@ if(STATS.best)$('opRecord').textContent='Record: piano '+STATS.best;
 if(document.fonts&&document.fonts.load)document.fonts.load('170px Bungee').then(()=>{drawFloorNumber(G.floor);ctrLast=null;}).catch(()=>{});
 G.fade=1;G.fadeTarget=0;
 if(/debug/.test(location.search+location.hash))window.__T={startBossIntro,finishBossIntro,showTip,gameOver,collectAllItems,dropItem,towerMood,MUS,INV,openWardrobe,applyLoadout,input,MOVES,scene,wallMat,G,P,S,spawnEnemy,startFloor,openChest,prog,useAbility2,spendPoint,STATS,closeLoot,startRun,killEnemy,placeChest,setClass,hitEnemy,pause,resume,CLASSES,cineChoose,ctut:()=>G.ctut&&G.ctut.step,tut:()=>G.tut&&G.tut.step,openWardrobe2:()=>openWardrobe(),useSlot,startAttack,LV_ABIL3,FXL,closeWardrobe,hurtPlayer,UNL,openSelect,renderSelect,addFragment,cage:()=>G.cage&&[G.cage.hits,G.cage.broken,G.cage.c.id],openSafePed,closeSafePed,isSafeFloor,xrayStart,XR,hero,bedInfo:()=>[!!bedWpn,bedWpn&&bedWpn.visible,bedPicked,hero.wpnF&&hero.wpnF.visible]};
+if(window.__T)Object.assign(window.__T,{rarPiu,bendeMul,fuseOk,fuseN,maxRarity,rollRarity});
 
 /* =========================================================
    AVVENIMENTI DEI PIANI, regole comuni: quanti nemici, esperienza, scritta in alto, come si riconoscono ladro e campione.
@@ -14114,11 +14123,11 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{R
 
 /* =========================================================
    FABBRO: mostra da solo gli oggetti che puoi fondere
-   (5 oggetti uguali, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
+   (5 oggetti uguali, 6 per Epica e oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
    ========================================================= */
 function fuseReady(){const seen=new Set(),out=[];
   for(const it of INV.items){if(seen.has(it.id))continue;const o=it.w||it.g;const grp=fuseGroup(it);for(const g of grp)seen.add(g.id);
-    if(o.rarity<MAX_R&&grp.length>=5)out.push({it,o,n:grp.length});}
+    if(fuseOk(o)&&grp.length>=fuseN(o.rarity))out.push({it,o,n:grp.length});}
   return out.sort((a,b)=>b.o.rarity-a.o.rarity);}
 
 /* =========================================================
@@ -16989,17 +16998,17 @@ renderForge=function(){if(!$('fgTabs'))return;$('fgFrag').textContent=fmtC(FRAG.
   else{L=fuOrd(INV.items.filter(i=>!isEquipped(i.id)));if(FU.r!=null&&!bulkOf(FU.r).length&&!bulkEq(FU.r).length)FU.r=null;if(FU.r==null&&!L.some(i=>i.id===fgSel)){const r=RARITY.findIndex((_,r)=>bulkOf(r).length||bulkEq(r).length);if(r>=0)FU.r=r;else fgSel=(L[0]||{}).id||null;}
     let a='';for(let r=0;r<RARITY.length;r++){const n=bulkOf(r).length,ne=bulkEq(r).length;if(!n&&!ne)continue;const R=RARITY[r];a+=`<button class="bo-c" data-r="${r}" aria-pressed="${FU.r===r}" style="--rc:${R.css}"><span class="bo-im">${boPic('fr'+r,'merce.frammento',{gemma:R.hex})?`<img src="${BO_PIC['fr'+r]}" alt="">`:svg('')}<u>${n+ne}</u></span><b>${R.name}</b><span class="bo-p">${frI}+${fmtC(n*DISM[r])}</span></button>`;}
     html=(a?`<div class="bo-h"><b>Tutti di una rarità</b></div>${a}`:'')+(L.length?`<div class="bo-h"><b>Uno alla volta</b></div>${L.map(it=>fuCarta(it,`<span class="bo-p">${frI}+${DISM[(it.w||it.g).rarity]}</span>`)).join('')}`:'');}
-  box.innerHTML=html||`<p class="note">${T==='fondi'?'Per fondere servono 5 armi uguali, o 5 pezzi d\'armatura dello stesso tipo e rarità. Quando li hai, compaiono qui.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
+  box.innerHTML=html||`<p class="note">${T==='fondi'?'Per fondere servono 5 armi uguali, o 5 pezzi d\'armatura dello stesso tipo e rarità (6 per arrivare a Epica o più). Quando li hai, compaiono qui.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
   if(T==='giu'&&FU.r!=null){const r=FU.r,R=RARITY[r],n=bulkOf(r).length,ne=bulkEq(r).length,gn=n*DISM[r];tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>Da smontare</small><b>${n+ne} ${n+ne===1?'oggetto':'oggetti'}</b>`;
     det.innerHTML=`<b class="n" style="--rc:${R.css}">${R.name}</b><span class="fg-nota">Ogni oggetto vale <b>${DISM[r]}</b> ${DISM[r]===1?'frammento':'frammenti'}. ${ne?`Ne indossi ${ne}: prima di toccarl${ne===1?'o':'i'} il fabbro ti chiede cosa fare. `:''}I pezzi dei set restano al sicuro.</span>`;
     act.innerHTML=`<button class="wr-go" data-fg="tutti"><b>${fgArm===r?'Confermi?':'Smonta tutti'}</b><span class="bo-pr">${frI}+${fmtC(gn)}</span></button>`;fuCentro();return;}
   const it=fgSel&&itemById(fgSel);tag.hidden=!it;if(!it){det.innerHTML=`<span class="fg-nota">I <b>frammenti</b> si ottengono smontando gli oggetti che non usi. Con quelli il fabbro alza di una rarità quelli a cui tieni.</span>`;act.innerHTML='';fuCentro();return;}
   const o=it.w||it.g,R=RARITY[o.rarity],R2=RARITY[o.rarity+1],eq=isEquipped(it.id),ex=ogEx(o);tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>${R.name}</small><b>${esc(o.name)}${o.up?' +'+o.up:''}</b>`;const passa=R2?`<span class="fg-pas"><span style="color:${R.css}">${R.name}</span><i>→</i><span style="color:${R2.css}">${R2.name}</span></span>`:'';
-  if(T==='su'){const c=UPC[o.rarity],nf=RARITY_FROM[o.rarity+1],mx=o.rarity>=MAX_R||ex,bl=!mx&&forgeBest()<nf,pr=!mx&&fuseGroup(it).length>=5;
-    det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${mx?`<div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">${ex?'Arma esclusiva: è già alla sua forma migliore.':'È già alla rarità più alta.'}</span>`:`${passa}<div class="wr-st">${wrStats(fuDopo(o),o)}</div>${bl?`<span class="bo-no">Il fabbro impara a fare oggetti ${R2.name} quando arrivi al piano ${nf}.</span>`:FRAG.n<c?`<span class="bo-no">Ti mancano ${fmtC(c-FRAG.n)} frammenti: smonta quello che non usi.</span>`:''}${pr?'<button class="fg-vai" data-fg="vaifondi">Ne hai 5 uguali: puoi anche fonderli, gratis</button>':''}`}`;
+  if(T==='su'){const c=UPC[o.rarity],nf=RARITY_FROM[o.rarity+1],mx=o.rarity>=MAX_R||ex,bl=!mx&&forgeBest()<nf,pr=!mx&&fuseOk(o)&&fuseGroup(it).length>=fuseN(o.rarity);
+    det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${mx?`<div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">${ex?'Arma esclusiva: è già alla sua forma migliore.':'È già alla rarità più alta.'}</span>`:`${passa}<div class="wr-st">${wrStats(fuDopo(o),o)}</div>${bl?`<span class="bo-no">Il fabbro impara a fare oggetti ${R2.name} quando arrivi al piano ${nf}.</span>`:FRAG.n<c?`<span class="bo-no">Ti mancano ${fmtC(c-FRAG.n)} frammenti: smonta quello che non usi.</span>`:''}${pr?`<button class="fg-vai" data-fg="vaifondi">Ne hai ${fuseN(o.rarity)} uguali: puoi anche fonderli, gratis</button>`:''}`}`;
     act.innerHTML=(mx?'<button class="wr-go" disabled><b>Al massimo</b></button>':`<button class="wr-go" data-fg="su" ${bl||FRAG.n<c?'disabled':''}><b>Migliora</b><span class="bo-pr">${frI}${fmtC(c)}</span></button>`)+(eq?'':`<button class="mini del${FU.arm===it.id?' arm':''}" data-fg="giu">${FU.arm===it.id?'Sicuro?':`Smonta<br>+${DISM[o.rarity]}`}</button>`);}
   else if(T==='fondi'&&FU.nuovo===it.id){det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><span class="fg-pas" style="color:${R.css}">${R.name}</span><div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">Appena uscito dalla forgia: lo trovi nell'armadio.</span>`;act.innerHTML='<button class="wr-go" data-fg="avanti"><b>Avanti</b></button>';}
-  else if(T==='fondi'){const n=fuseGroup(it).length;det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${passa}<span class="fg-nota">Il fabbro ne prende <b>5</b> e ne fa <b>1</b> ${R2.name}. ${n>=10?`Puoi farlo ${Math.floor(n/5)} volte. `:''}Non costa frammenti${eq?' e il nuovo resta addosso a chi lo portava':''}.</span>`;act.innerHTML=`<button class="wr-go" data-fg="fondi"><b>Fondi 5 in 1</b></button>`;}
+  else if(T==='fondi'){const n=fuseGroup(it).length,N=fuseN(o.rarity);det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${passa}<span class="fg-nota">Il fabbro ne prende <b>${N}</b> e ne fa <b>1</b> ${R2.name}. ${n>=2*N?`Puoi farlo ${Math.floor(n/N)} volte. `:''}Non costa frammenti${eq?' e il nuovo resta addosso a chi lo portava':''}.</span>`;act.innerHTML=`<button class="wr-go" data-fg="fondi"><b>Fondi ${N} in 1</b></button>`;}
   else{det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">Smontandolo lo perdi e ottieni <b>${DISM[o.rarity]}</b> ${DISM[o.rarity]===1?'frammento':'frammenti'}.${o.set?' Fa parte di un set.':''}</span>`;act.innerHTML=`<button class="wr-go" data-fg="giu"><b>${FU.arm===it.id?'Confermi?':'Smonta'}</b><span class="bo-pr">${frI}+${DISM[o.rarity]}</span></button>`;}
   fuCentro();};
 const _fuDopo=it=>{if(isEquipped(it.id))applyLoadout();};
@@ -17010,7 +17019,7 @@ $('forge').addEventListener('click',e=>{if(FU.lav)return;const tb=e.target.close
   if(a==='avanti'){FU.nuovo=null;fgSel=null;sfx('ui');renderForge();return;}
   if(a==='vaifondi'){FU.tab='fondi';sfx('ui');renderForge();return;}
   if(a==='su'){const up=UPC[o.rarity];if(FRAG.n<up||o.rarity>=MAX_R||ogEx(o)||forgeBest()<RARITY_FROM[o.rarity+1])return;FRAG.n-=up;saveFrag();upgradeItem(o);saveInv();_fuDopo(it);$('fgFrag').textContent=fmtC(FRAG.n);fuForgia(3,{k:it.id+'|'+o.rarity,m:()=>fuModello(o),hex:RARITY[o.rarity].hex,suono:o.rarity>=4?'legend':'lvl'});return;}
-  if(a==='fondi'){if(fuseGroup(it).length<5)return;const eq=fuseGroup(it).some(i=>isEquipped(i.id));fuseItems(it.id);const nu=itemById(wrSel);if(!nu)return;if(eq)_fuDopo(nu);fgSel=FU.nuovo=nu.id;const q=nu.w||nu.g;fuForgia(3,{k:nu.id+'|'+q.rarity,m:()=>fuModello(q),hex:RARITY[q.rarity].hex,suono:'lvl'});return;}
+  if(a==='fondi'){const o0=it.w||it.g;if(!fuseOk(o0)||fuseGroup(it).length<fuseN(o0.rarity))return;const eq=fuseGroup(it).some(i=>isEquipped(i.id));fuseItems(it.id);const nu=itemById(wrSel);if(!nu)return;if(eq)_fuDopo(nu);fgSel=FU.nuovo=nu.id;const q=nu.w||nu.g;fuForgia(3,{k:nu.id+'|'+q.rarity,m:()=>fuModello(q),hex:RARITY[q.rarity].hex,suono:'lvl'});return;}
   if(a==='giu'){if(!it||isEquipped(it.id))return;if(FU.arm!==it.id){FU.arm=it.id;sfx('ui');renderForge();return;}FU.arm=null;FRAG.n+=DISM[o.rarity];saveFrag();INV.items=INV.items.filter(i=>i.id!==it.id);saveInv();$('fgFrag').textContent=fmtC(FRAG.n);fuForgia(1,{k:'',m:null,hex:RARITY[o.rarity].hex,suono:'slam'});return;}
   if(a==='tutti'){const r=FU.r;if(fgArm!==r){fgArm=r;sfx('ui');renderForge();return;}const eq=bulkEq(r),R=RARITY[r];const via=con=>{const n=bulkOf(r).length+(con?eq.length:0);G.state='forge';if(!n){fgArm=null;renderForge();return;}bulkDo(r,con);fuForgia(1,{k:'',m:null,hex:R.hex,suono:'slam'});};
     if(!eq.length){via(false);return;}const u=eq.length===1,gn=eq.length*DISM[r];G.state='ask';askOpen({ey:'Smontaggio',t:u?'Hai un oggetto indossato':`Hai ${eq.length} oggetti indossati`,d:`${u?'È':'Sono'} di rarità ${R.name}. Vuoi smontare anche ${u?'quello':'quelli'} (+${gn} frammenti) o ${u?'conservarlo':'conservarli'}?`,yes:u?'Smonta anche quello':'Smonta anche quelli',no:u?'Conservalo':'Conservali',onYes:()=>via(true),onNo:()=>via(false)});}});
