@@ -150,7 +150,7 @@ $('lootLeave').onclick=()=>closeLoot(false);
 /* ---------- Inventario: quello che trovi resta tuo, lo indossi dall'armadio ---------- */
 const UP_MAX=10,UP_K=.05;   // potenziamento degli oggetti: fino a +10, ogni livello +5% (file 31)
 // pezzi della Torre di Ferro (fe:1): vita moltiplicata, con le rarità più vicine fra loro
-const FE_MUL=[1,1.12,1.26,1.42,1.6,1.8,2.05],FE_HP=13,FE_DMG=8,feHp=r=>FE_HP*FE_MUL[r]/RARITY[r].mul;
+const FE_MUL=[1,1.07,1.15,1.24,1.34,1.45,1.6],FE_HP=13,FE_DMG=8,feHp=r=>FE_HP*FE_MUL[r]/RARITY[r].mul;
 const INV=Object.assign({items:[],eq:{}},store.get('inv',{}));
 const saveInv=()=>store.set('inv',INV);
 // le armi già trovate col potere Vampiro che non sono mitiche ricevono un altro potere (ora cura solo la Mitica)

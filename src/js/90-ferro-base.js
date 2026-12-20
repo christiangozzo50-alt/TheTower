@@ -7,7 +7,7 @@
    - Classifica unica: conta il piano più alto, da 1 a 200.
    - In co-op sceglie chi ospita. Chi non ha ancora aperto la torre può giocare da ospite: niente sblocchi, record o classifica.
    ========================================================= */
-const FE={vita:3,bonus:48,ospite:false,kit:['elmo','corazza','guanti']};
+const FE={vita:3,bonus:64,ospite:false,kit:['elmo','corazza','guanti']};
 const t2Aperta=()=>T2.pronta&&((STATS.wins||0)>0||(STATS.best||0)>100);
 /* ---------- due armadi, due salvataggi ---------- */
 const TOR={inv:{1:INV_COPIA(),2:Object.assign({items:[],eq:{}},store.get('inv2',{}))}};
@@ -31,7 +31,11 @@ function feKit(c){const e=INV.eq[c.id]||(INV.eq[c.id]={});for(const k of FE.kit)
 /* ---------- quanto vale l'eroe nella seconda torre ---------- */
 // Gli eroi nati qui partono già pronti per il piano 101: al livello 1 hanno un vantaggio che si riassorbe salendo di livello (all'80 valgono come gli altri)
 const feBonus=(cls,pr)=>cls&&cls.ferro?FE.bonus*(1-clamp(((pr&&pr.lv)||1)-1,0,79)/79):0;
-const _csFe=classStats;classStats=function(cls,pr){const s=_csFe.apply(this,arguments);if(TORRE!==2)return s;const b=feBonus(cls,pr);s.maxHp=Math.round((s.maxHp+10*b*.5)*FE.vita);s.lvDmg+=.04*b*.75;return s;};
+const _csFe=classStats;classStats=function(cls,pr){const s=_csFe.apply(this,arguments);if(TORRE!==2)return s;const b=feBonus(cls,pr);s.maxHp=Math.round((s.maxHp+10*b*.5)*FE.vita);s.lvDmg+=.04*b*.75;s.armor+=.0023*b;s.crit+=.0021*b;return s;};
+// i nemici seguono la stessa formula della prima torre, che continua; in più crescono loro quello che nella scalata crescono carte e oggetti.
+// Misurato con i giocatori simulati (strumenti/bot.mjs): al 101 si perde poca vita per piano, al 200 un po' più che al 99.
+const FE_N=f=>Math.pow(clamp((f-101)/99,0,1),.7),FE_NV=f=>1+2.6*FE_N(f),FE_ND=f=>1+2*FE_N(f);
+const _seFe=spawnEnemy;spawnEnemy=function(){const e=_seFe.apply(this,arguments);if(e&&FERRO&&!e.fe&&!G.pvp&&!G.horde&&!(MP.live()&&!MP.host)){e.fe=1;const q=e.type==='boss'?.45:1,k=1+(FE_NV(G.floor)-1)*q;e.hp*=k;e.maxHp*=k;e.dmg*=1+(FE_ND(G.floor)-1)*q;}return e;};
 /* ---------- entrare, salire, uscire ---------- */
 const _sfFe=startFloor;startFloor=function(f){if(FERRO&&!G.tutorial&&f<=100)f+=100;if(!FE.ospite)return _sfFe.call(this,f);const b=UNL.best;UNL.best=1e9;try{return _sfFe.call(this,f);}finally{UNL.best=b;}};
 const _srFe=startRun;startRun=function(){if(!MP.live()||MP.host)FE.ospite=TORRE===2&&!t2Aperta()&&!FE.prova;t2Metti(TORRE===2&&!G.hordeNext&&!G.pvp);return _srFe.apply(this,arguments);};

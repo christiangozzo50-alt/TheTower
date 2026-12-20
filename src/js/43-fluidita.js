@@ -67,8 +67,8 @@ const _hwFlu=hordeNextWave;hordeNextWave=function(){const r=_hwFlu.apply(this,ar
 
 /* ---------- la torre vera e propria (muri, scale, cancello): si fonde una volta sola ---------- */
 // finestre, fiaccole, travi e soffitto stanno in un gruppo a parte: nel santuario si tolgono tutti insieme
-const stanzaG=new THREE.Group();towerG.add(stanzaG);for(const o of [...towerG.children]){if(!o.isMesh)continue;const p=o.position,m=o.material;if(winMats.includes(m)||m&&m.map===numTex||m===beamMat||m===stoneMat&&Math.abs(p.y-4.9)<.01&&p.z<-2.9||p.y>=CEIL&&p.x===0||towerTorches.some(t=>t.flame!==o&&Math.abs(p.x-t.flame.position.x)<.05&&Math.abs(p.y-t.flame.position.y)<.62&&p.z<-2.8))stanzaG.add(o);}
-if(FLU.on)try{optMerge(towerG,{a:[bars,lock,stanzaG],t:towerTorches.map(t=>t.flame),w:torches.map(t=>t.flame)});}catch(e){console.warn('torre non fusa',e);}
+const stanzaG=new THREE.Group(),fiaccoleG=new THREE.Group(),traviG=new THREE.Group();towerG.add(stanzaG);stanzaG.add(fiaccoleG,traviG);for(const o of [...towerG.children]){if(!o.isMesh)continue;const p=o.position,m=o.material;if(winMats.includes(m)||m&&m.map===numTex||m===beamMat||m===stoneMat&&Math.abs(p.y-4.9)<.01&&p.z<-2.9||p.y>=CEIL&&p.x===0||towerTorches.some(t=>t.flame!==o&&Math.abs(p.x-t.flame.position.x)<.05&&Math.abs(p.y-t.flame.position.y)<.62&&p.z<-2.8))(m===beamMat?traviG:towerTorches.some(t=>Math.abs(p.x-t.flame.position.x)<.05&&p.y<6&&p.z<-2.8)&&m!==stoneMat?fiaccoleG:stanzaG).add(o);}
+if(FLU.on)try{optMerge(towerG,{a:[bars,lock,stanzaG,fiaccoleG,traviG],t:towerTorches.map(t=>t.flame),w:torches.map(t=>t.flame)});}catch(e){console.warn('torre non fusa',e);}
 // l'eroe creato all'avvio nasce prima di questo file: si rifà con il modello leggero
 if(hero&&FLU.on)setHero(G.cls);
 
