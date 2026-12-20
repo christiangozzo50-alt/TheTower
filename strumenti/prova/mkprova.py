@@ -9,7 +9,10 @@ def r(a,b):
     assert s.count(a)>=1,a; s=s.replace(a,b,1)
 M=json.load(open(Q+'/pacchetti.json')); nuovi=sorted(f[:-6] for f in os.listdir(R+'/eroi') if f.endswith('-4.bin') and f[:-6] not in M)
 pac={}
-for n in nuovi: pac.setdefault('ferroA',{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]='ferroA'
+NOVE={'fuochista0','pistolero0','minatrice0','palombaro0','speziale0','galvanista0','orologiaia0','illusionista0','corazziera0'}   # eroi da guardare al piedistallo
+for n in nuovi: q='ferroB' if n in NOVE else 'ferroA'; pac.setdefault(q,{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]=q
+import shutil
+for n in ('icon-ferro-192.png','icon-ferro-180.png','icon-192.png','icon-180.png'): shutil.copy(R+'/'+n,D+'/'+n)
 for k,v in pac.items(): json.dump(v,open(f'{D}/eroi/pacco_{k}-4.json','w')); print(k,list(v),os.path.getsize(f'{D}/eroi/pacco_{k}-4.json')//1024,'KB')
 r('<title>The Tower</title>','<title>The Tower · prova aggiornamento</title>\n<meta name="claude:search" content="Anteprima giocabile di The Tower, gioco d\'azione a piani in pixel art 3D: la seconda torre, la Torre di Ferro, con la Filanda, il Capofficina e la Filatrice. Versione di prova senza accesso, classifica e co-op.">')
 car='<script>window.TORRE_FERRO=true;/* solo nella prova: le forme arrivano in pacchetti */(()=>{const M='+json.dumps(M)+''',C={},f0=window.fetch.bind(window);window.fetch=(u,o)=>{const m=typeof u==='string'&&u.match(/^eroi\\/(.+)-4\\.bin$/);if(!m)return f0(u,o);const k=M[m[1]],p=C[k]||(C[k]=f0('eroi/pacco_'+k+'-4.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).catch(e=>{delete C[k];throw e;}));return p.then(j=>{const s=atob(j[m[1]]),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Response(a);});};})();</script>\n'''
