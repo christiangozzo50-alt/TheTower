@@ -1620,7 +1620,7 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 </section>
 <section class="screen stanza" id="board" hidden>
   <aside class="bo-side">
-    <header class="st-chi"><h2>Sala dei trofei</h2><p id="bdQuote"></p></header>
+    <header class="st-chi"><h2>Missioni e classifica</h2><p id="bdQuote"></p></header>
     <div class="bo-tabs" role="tablist" id="bdTabs"><button class="tab bo-tab" data-tab="tro" role="tab">Missioni</button><button class="tab bo-tab" data-tab="best" role="tab">Bestiario</button><button class="tab bo-tab" data-tab="lb" role="tab">Classifica</button></div>
   </aside>
   <div class="wr-tag" id="bdTag" hidden></div>
@@ -2016,11 +2016,17 @@ const STATS=Object.assign({runs:0,best:0,kills:0,bosses:0,floors:0,time:0,weapon
 try{const old=parseInt(localStorage.getItem('torre-infinita-record')||'0',10);if(old>STATS.best)STATS.best=old;}catch(e){}
 const PROG=store.get('prog',{});               // livello, esperienza e punti spesi di ogni classe
 const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
-  if(p.pts==null){p.pts=Math.max(0,p.lv-1);p.alloc={};}if(!p.alloc)p.alloc={};return p;};
+  if(p.pts==null){p.pts=Math.max(0,p.lv-1);p.alloc={};}if(!p.alloc)p.alloc={};
+  // una volta sola per eroe: i punti doppi dei livelli già fatti e, se una statistica superava il tetto, i punti in più tornano da spendere
+  if(!p.x2){p.x2=1;p.pts+=ptTot(p.lv)-Math.max(0,p.lv-1);for(const s of PSTATS){const n=p.alloc[s.id]||0;if(n>PT_MAX){p.alloc[s.id]=PT_MAX;p.pts+=n-PT_MAX;}}}
+  return p;};
+// punti: 1 per livello fino al 40, 2 dal 41 in su (119 in tutto al livello 80); in ogni statistica se ne mettono al massimo 20
+const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
+const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
-// ogni livello dà un punto da spendere su una di queste statistiche
+// i punti dei livelli si spendono su queste statistiche
 const PSTATS=[
   {id:'hp',  name:'Vita',               txt:n=>'+'+(10*n)},
   {id:'dmg', name:'Danno',              txt:n=>'+'+(4*n)+'%'},
@@ -2176,9 +2182,15 @@ const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensa
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
 const TOP_FLOOR=100;
 // nemici per piano: crescono più piano di prima (8 al primo piano, massimo 50), ma ognuno è più forte in proporzione
-const crowdN=f=>Math.min(8+Math.round((f-1)*0.35),24),   // nemici per piano: crescono piano e si fermano a 24 (sono più forti, vedi crowdK)
-      crowdOld=f=>Math.min(8+(f-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
-const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(f-1));
+const FERRO=false,TORRE=1,PN=f=>String(f);   // sul sito c'è una torre sola: nel ramo torre-di-ferro questi nomi hanno la loro versione vera
+// il piano contato dentro la sua torre: il 101 è il primo della Torre di Ferro. Numero di nemici, élite, velocità e quanti attaccano insieme ripartono da qui;
+// vita e danno di base (hpMul, dmgMul) usano invece il piano vero, perché nella seconda torre anche l'eroe ha numeri più grandi
+const PD=f=>f>100&&(FERRO||TORRE===2)?f-100:f;
+// dal piano 40 di ogni torre i nemici smettono di aumentare: numero, quanti stanno in campo, quanti attaccano insieme e il loro bonus di forza restano quelli del 40. Vita e danno di base invece salgono ancora
+const PF=f=>Math.min(40,PD(f));
+const crowdN=f=>Math.min(8+Math.round((PF(f)-1)*0.35),24),   // nemici per piano: crescono piano (sono più forti, vedi crowdK)
+      crowdOld=f=>Math.min(8+(PF(f)-1),64),crowdK=f=>crowdOld(f)/crowdN(f);
+const hpMul=f=>1+0.22*(f-1)+0.012*(f-1)*(f-1), dmgMul=f=>1+0.11*(f-1)+0.0018*(f-1)*(f-1), spdMul=f=>Math.min(1.6,1+0.008*(PD(f)-1));
 // santuari ogni 13 piani (13, 26, 39, 52, 66, 78, 91): se il multiplo di 13 è un piano del guardiano (65) il santuario è subito dopo
 const isBossFloor=f=>f%5===0,isSafeFloor=f=>f>=13&&((f%13===0&&f%5!==0)||((f-1)%13===0&&(f-1)%5===0));
 
@@ -6063,22 +6075,23 @@ function updOrbs(dt){
 }
 function gainXP(v){
   const c=G.cls,pr=prog(c.id);if(pr.lv>=MAX_LV)return;
+  if(pr.lv>=XP2_LV)v*=2;   // dal livello 50 l'esperienza vale doppio
   pr.xp+=v;G.runXp+=v;sfx('xp');
   while(pr.lv<MAX_LV&&pr.xp>=xpNeed(pr.lv)){pr.xp-=xpNeed(pr.lv);pr.lv++;levelUp(c);}
 }
-// ogni livello dà un punto statistica; al livello 10 si sblocca la seconda mossa speciale
+// ogni livello dà punti statistica: 1 fino al 40, 2 dal 41 (ptLiv)
 function levelUp(c){
-  const pr=prog(c.id);pr.pts++;
+  const pr=prog(c.id),pn=ptLiv(pr.lv);pr.pts+=pn;
   sfx('lvl');burst(P.x,P.y+1.2,0xffd27a,30,6,4,0.4);popNum(P.x,P.y+2.6,'Livello '+pr.lv,'xp');
   if(pr.lv===LV_ABIL3){toast(`Terza mossa: ${c.ability3.name}`,touchUI()?'Usa il nuovo tasto viola':`Usala con ${inputLabel('ability3')}`);setupAbilUi();showMeds(G.state==='play');}
   else if(pr.lv===LV_ABIL2){toast(`Nuova mossa: ${c.ability2.name}`,touchUI()?'Usa il nuovo tasto arancione':`Usala con ${inputLabel('ability2')}`);setupAbilUi();showMeds(G.state==='play');}
-  else popNum(P.x,P.y+3.0,'+1 punto','xp');
+  else popNum(P.x,P.y+3.0,pn>1?`+${pn} punti`:'+1 punto','xp');
   store.set('prog',PROG);
 }
 function ptsHTML(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.alloc).reduce((a,b)=>a+b,0);
   return `<div class="pts-head"><span>Punti statistica <b>${pr.pts}</b></span>${allowReset&&spent?'<button class="mini" data-reset="1">Azzera</button>':''}</div>
   <div class="pts">${PSTATS.map(s=>{const n=pr.alloc[s.id]||0;return `<span>${s.name}</span><em>${n?s.txt(n):'—'}</em><button data-pt="${s.id}" ${pr.pts>0?'':'disabled'} aria-label="Aumenta ${s.name}">+</button>`;}).join('')}</div>`;}
-function spendPoint(id){const c=G.cls,pr=prog(c.id);if(pr.pts<=0)return;pr.pts--;pr.alloc[id]=(pr.alloc[id]||0)+1;
+function spendPoint(id){const c=G.cls,pr=prog(c.id);if(pr.pts<=0||(pr.alloc[id]||0)>=PT_MAX)return;pr.pts--;pr.alloc[id]=(pr.alloc[id]||0)+1;
   applyPoint(S,id,1,c);if(id==='hp')P.hp+=10;if(id==='stam')P.stam+=8;store.set('prog',PROG);sfx('pick');}
 function resetPoints(){const pr=prog(G.cls.id);for(const k in pr.alloc)pr.pts+=pr.alloc[k];pr.alloc={};store.set('prog',PROG);resetStats();P.hp=S.maxHp;P.stam=S.stamMax;sfx('ui');}
 function showMeds(on){$('abilBar').hidden=!on;['abilMed','abilMed2','abilMed3','bAbil','bAbil2','bAbil3'].forEach(id=>$(id).style.display='none');const lv=prog(G.cls.id).lv,has2=lv>=LV_ABIL2,has3=lv>=LV_ABIL3;$('abilMed').hidden=!on||isTouch;$('abilMed2').hidden=!on||isTouch||!has2;$('bAbil2').hidden=!has2;
@@ -6119,8 +6132,8 @@ function spawnEnemy(type,o){
   let x=o.x;
   if(x==null){if(boss)x=G.horde?hordeBossX():GATE_X-5;else{for(let i=0;i<20;i++){x=rand(-HALF+2,GATE_X-2);if(Math.abs(x-P.x)>6)break;}}}
   // dal piano 10 alcuni nemici sono "élite": più grossi, più forti, più esperienza
-  const elite=!boss&&!o.summon&&f>=6&&Math.random()<Math.min(0.35,(f-5)*0.008);
-  const k=(boss?(0.8+f/80):1)*(elite?2.2:1);
+  const pd=PD(f),elite=!boss&&!o.summon&&pd>=6&&Math.random()<Math.min(0.35,(pd-5)*0.008);
+  const k=(boss?(0.8+(pd<f?pd*2:f)/80):1)*(elite?2.2:1);   // nella seconda torre anche i guardiani ripartono: il primo vale quanto il suo piano, l'ultimo quanto il 200
   const e={type,arch:boss?def.arch:null,def,x,y:A.fly?(boss?7:rand(4,6)):0,vx:0,vy:0,w:A.w,h:A.h,
     hp:A.hp*hpMul(f)*k*(boss?1:0.85),dmg:A.dmg*dmgMul(f)*(elite?1.3:1)*0.85,speed:A.speed*spdMul(f),
     face:x<P.x?1:-1,state:(!boss&&A.fly)?'hover':'move',t:0,cd:rand(1,2.2),touchCd:0,spawnT:boss?1.3:0.7,kbT:0,flash:0,warn:0,slowT:0,burn:null,flinch:0,landT:0,castT:0,walk:0,stunT:0,immT:0,
@@ -6128,7 +6141,7 @@ function spawnEnemy(type,o){
     elite,summon:!!o.summon,sc:elite?1.2:1,color:boss?def.color:A.color,eff:boss?def.eff:null,phase:1,blockN:0,adds:0};
   {const ck=(boss||G.horde||G.pvp)?1:crowdK(f);if(ck>1){e.hp*=ck;e.dmg*=1+(ck-1)*0.5;}e.crowd=ck;}   // meno nemici ma più forti
   // primi piani (1-4) più morbidi: un eroe appena creato, senza equipaggiamento, deve arrivare almeno al primo guardiano
-  if(!boss&&!G.horde&&!G.pvp&&f<5){e.hp*=0.85;e.dmg*=0.7;}
+  if(!boss&&!G.horde&&!G.pvp&&pd<5){e.hp*=0.85;e.dmg*=0.7;}
   if(G.event==='giganti'&&!boss&&G.scene==='tower'){e.sc*=1.4;e.w*=1.25;e.h*=1.3;if(!o.summon){e.hp*=1.9;e.dmg*=1.2;e.speed*=0.85;}}   // piano dei giganti
   e.spawnMax=e.spawnT;e.maxHp=e.hp;
   e.parts=boss?bossParts(def):enemyParts(type);
@@ -6219,7 +6232,7 @@ function updCorpses(dt){
   }
   G.corpses=G.corpses.filter(c=>!c.done);
 }
-function contact(e,mult){if(mult<1)return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
+function contact(e,mult){if(mult<1||e.state==='posaB')return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
   if(e.touchCd<=0&&!P.dead&&overlap(e.x-e.w/2,e.x+e.w/2,e.y,e.y+e.h,P)){hurtPlayer(e.dmg*mult,e.x,e.eff);e.touchCd=0.6;}}
 const eProj=(e,o)=>spawnProj(Object.assign({owner:'e',eff:e.eff},o));
 function impBoom(e){
@@ -6258,8 +6271,8 @@ function updEnemy(e,realDt){
     if(e.state==='move'){if(!kb){e.face=dir;let want=0;if(dist<6)want=-dir;else if(dist>10)want=dir;e.vx=approach(e.vx,want*e.speed,20*dt);}if(e.cd<=0&&dist<17){e.state='wind';e.t=0;}}
     else if(e.state==='wind'){e.face=dir;if(!kb)e.vx=approach(e.vx,0,20*dt);e.warn=e.t/0.65;
       if(Math.random()<0.6){const a=Math.random()*TAU;burst(e.x+e.face*0.6+Math.cos(a)*0.8,e.y+2.3+Math.sin(a)*0.8,0xb46cff,1,0.5,0,0);}
-      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=G.floor>=20?3:1;
-        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:G.floor>=15?0.6:0});}
+      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=PD(G.floor)>=20?3:1;
+        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:PD(G.floor)>=15?0.6:0});}
         burst(ox,oy,0xd7a8ff,14,4,1);sfx('orb');
         e.state='move';e.t=0;e.warn=0;e.castT=0.3;e.cd=rand(2.0,2.9)/spdMul(G.floor);}}
     contact(e,0.5);break;
@@ -6554,13 +6567,16 @@ function bDragon(e,dt,dir,dist,rage,sp){
   const fast=e.phase===3?1.35:1;
   switch(e.state){
   case 'move':e.side=e.side||1;{const tx=clamp(P.x+e.side*6,-HALF+3,GATE_X-3);e.vx=approach(e.vx,(tx-e.x)*1.2,10*dt);e.vy=(7+Math.sin(e.t*2)*0.6-e.y)*2;e.face=dir;}
-    if(e.t>1.2/fast){e.side=-e.side;const o=e.phase===3?['fire','meteor','swoop','meteor']:['fire','fire','swoop'];const p=pick(o.filter(x=>x!==e.last));e.last=p;e.state=p+'Wind';e.t=0;}break;
+    if(e.t>1.2/fast){e.side=-e.side;const o=e.phase===3?['fire','meteor','swoop','meteor']:['fire','fire','swoop'];const p=(e.nsw||0)>=2?'swoop':pick(o.filter(x=>x!==e.last));e.nsw=p==='swoop'?0:(e.nsw||0)+1;e.last=p;e.state=p+'Wind';e.t=0;}break;
   case 'fireWind':e.vx*=0.9;e.vy*=0.9;e.face=dir;e.warn=e.t/0.6;
     if(e.t>0.6/fast){const n=e.phase===3?5:3,ox=e.x+e.face*2.4,oy=e.y+2;for(let i=0;i<n;i++){const a=Math.atan2(P.y+1-oy,P.x-ox)+(i-(n-1)/2)*0.2;eProj(e,{x:ox,y:oy,vx:Math.cos(a)*10,vy:Math.sin(a)*10,w:0.7,h:0.7,dmg:e.dmg*0.7,life:3,kind:'fire'});}
       sfx('roar');e.state='rest';e.t=0;e.warn=0;e.rec=0.7/fast;}break;
   case 'swoopWind':e.vx*=0.9;e.vy=(8.5-e.y)*2;e.warn=e.t/0.8;if(e.t>0.8){e.state='swoop';e.t=0;e.warn=0;e.face=e.x<P.x?1:-1;e.vx=e.face*19*fast;sfx('roar');}break;
   case 'swoop':e.vy=((e.t<0.9?0.6:0.6+(e.t-0.9)*12)-e.y)*4;if(Math.random()<0.5)burst(e.x,e.y+1,0xff7a2e,1,2,1,0);
-    if((e.face>0&&e.x>=GATE_X-3.1)||(e.face<0&&e.x<=-HALF+3.1)||e.t>2){e.state='rest';e.t=0;e.rec=0.6;}break;
+    if((e.face>0&&e.x>=GATE_X-3.1)||(e.face<0&&e.x<=-HALF+3.1)||e.t>2){e.state='posa';e.t=0;e.giu=false;}break;
+  // dopo la picchiata atterra e riprende fiato: è il momento di colpirlo, anche con le armi corte
+  case 'posa':e.vx*=0.84;e.vy=(0.3-e.y)*9;if(!e.giu&&e.y<0.6){e.giu=true;shake(0.45);sfx('slam');e.landT=0.25;burst(e.x,0.2,0xb9ad98,22,7,2);popNum(e.x,e.y+e.h+1,'Riprende fiato!','crit');}
+    if(e.t>(e.phase===3?2.6:3.2)){e.state='move';e.t=0;}break;
   case 'meteorWind':e.vx*=0.9;e.vy=(7.5-e.y)*2;e.warn=e.t/0.8;
     if(e.t>0.8){for(let i=0;i<6;i++){const x=i===0?P.x:rand(-HALF+2,GATE_X-2);addWarn(x,2.2,0.8+i*0.22,()=>eProj(e,{x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg:e.dmg*1.1,life:2,kind:'meteor'}));}
       sfx('roar');e.state='rest';e.t=0;e.warn=0;e.rec=1.2;}break;
@@ -6719,7 +6735,7 @@ function syncEnemy(e,dt){
     p.head.rotation.x=-fl*0.3;p.core.emissiveIntensity=(e.hp<e.maxHp*0.5?2.2:1.4)+Math.sin(t*6)*0.3;break;}
   case 'dragon':{
     p.body.rotation.y=e.face*Math.PI/2;
-    const air=e.phase!==2||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
+    const air=e.phase!==2&&!((st==='posa'||e.brk>0)&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
     for(const wg of p.wings)wg.rotation.x=(air?0.95:0.35)+Math.sin(t*fs)*amp;
     p.g.rotation.x+=((air?(st==='swoop'?0.25:-0.05):0)-p.g.rotation.x)*damp(dt,6);
     const mv=!air&&Math.abs(e.vx)>0.3;p.legs.forEach((l,i)=>{l.rotation.x=air?0.7:mv?Math.sin(t*5+i*Math.PI)*0.4:0;});
@@ -7132,7 +7148,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
-  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(f===3||f===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
+  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').textContent=f;$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
@@ -7217,8 +7233,8 @@ let hintTimer=0;
 function setHint(text,dur){const h=$('hint');if(text){h.textContent=text;h.classList.add('show');hintTimer=dur;}else{h.classList.remove('show');hintTimer=0;}}
 function updFloor(dt){
   const alive=aliveCount();
-  const maxAlive=Math.round(Math.min(14,3+Math.floor(G.floor/8))*mpCapMul());
-  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(G.floor/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
+  const maxAlive=Math.round(Math.min(14,3+Math.floor(PF(G.floor)/8))*mpCapMul());
+  if(G.queue.length){G.spawnT-=dt;if(G.spawnT<=0&&alive<=maxAlive){const k=Math.min(G.queue.length,(alive===0&&G.enemies.length===0?6:5)+Math.floor(PF(G.floor)/20));for(let i=0;i<k;i++)spawnEnemy(G.queue.shift());G.spawnT=0.8;}}
   const left=aliveCount()+G.queue.length;drawCounter(left);
   if(!G.cleared&&left===0&&G.enemies.length>0&&!(G.tutorial&&!(G.tut&&G.tut.final))){
     G.cleared=true;STATS.floors++;
@@ -8547,7 +8563,7 @@ function mpMsg(m,from){
   case 's':{const pid=MP.host?from:m.pid;if(pid===MP.myPid)break;if(MP.host){m.pid=pid;MP.bcast(m,pid);}mpRecvState(pid,m);break;}
   case 'e':if(!MP.host)mpApplySnap(m);break;
   case 'hit':if(MP.host){MP.hitFrom=from;try{mpRemoteHit(m);}finally{MP.hitFrom=null;}}break;
-  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)hurtPlayer(m.d,m.fx,m.eff);break;
+  case 'hurt':if(!MP.host&&G.scene==='tower'&&m.f===G.floor){if(m.sch)cbOspite(m.fx);else hurtPlayer(m.d,m.fx,m.eff);}break;
   case 'xp':if(!MP.host&&G.scene==='tower'&&m.f===G.floor&&!P.dead)dropXP(m.x,m.y,m.v);break;
   case 'proj':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_spawnProj(Object.assign({},m.o));break;
   case 'warn':if(!MP.host&&G.scene==='tower'&&m.f===G.floor)_addWarn(m.x,m.w,m.d,()=>{});break;
@@ -8649,7 +8665,7 @@ updEnemy=function(e,dt){
 };
 const _hurtPlayer=hurtPlayer;
 hurtPlayer=function(d,fx,eff){
-  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&!(R.invul>0)&&!(R.dashT>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
+  if(MP.redir>=0){const R=MP.players.get(MP.redir);if(R&&!R.dead&&R.dashT>0){MP.sendTo(R.pid,{t:'hurt',f:G.floor,fx,sch:1});return;}if(R&&!R.dead&&!(R.invul>0)){MP.sendTo(R.pid,{t:'hurt',f:G.floor,d,fx,eff});burst(R.x,R.y+1,0xe0434f,6,4,2);}return;}
   return _hurtPlayer(d,fx,eff);
 };
 const _spawnProj=spawnProj;
@@ -8676,7 +8692,7 @@ function mpRemoteHit(m){if(G.scene!=='tower'||m.f!==G.floor)return;const e=G.ene
 function mpSnap(){
   const l=[];for(const e of G.enemies){if(e.dead)continue;
     l.push([e.id,e.type,r2(e.x),r2(e.y),r2(e.vx),r2(e.vy),e.face,e.state||'',r2(e.t),r2(e.warn),Math.round(e.hp),Math.round(e.maxHp),r2(e.stunT),r2(e.slowT),e.onGround?1:0,e.phased?1:0,
-      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'']);}
+      r2(e.castT),r2(e.spawnT),r2(e.hitstun),e.lastDir||1,e.elite?1:0,e.summon?1:0,e.n||0,e.phase||1,r2(e.landT),r2(e.hopT),e.flash>0?1:0,e.mode||'',e.ename||'',e.emod||'',...eqFoto(e)]);}
   return {t:'e',f:G.floor,q:G.queue.slice(),cl:G.cleared?1:0,l};}
 
 /* ---------- ospiti: i nemici sono "marionette" mosse dall'host ---------- */
@@ -8688,7 +8704,7 @@ function mpApplySnap(s){
     if(!e){e=_spawnEnemy(a[1],{x:a[2],summon:true});e.net=true;e.id=id;e.summon=!!a[21];e.x=a[2];e.y=a[3];MP.emap.set(id,e);
       if(a[20]){e.elite=true;e.sc=1.2;for(const m of e.parts.mats){m.userData.baseE=ELITE_GOLD;m.userData.baseI=0.25;}}}
     e.nx=a[2];e.ny=a[3];e.vx=a[4];e.vy=a[5];bufPush(e,{t:performance.now(),x:a[2],y:a[3],z:0,vx:a[4],vy:a[5]});e.face=a[6];e.state=a[7];e.t=a[8];e.warn=a[9];e.hp=a[10];e.maxHp=a[11];e.stunT=a[12];e.slowT=a[13];e.onGround=!!a[14];e.phased=!!a[15];
-    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';}
+    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';eqLeggi(e,a);}
   for(const e of G.enemies)if(e.net&&!e.dead&&!seen.has(e.id)){e.hp=0;e.critKill=false;killEnemy(e);}
   if(s.cl&&!G.cleared&&aliveCount()===0&&!G.queue.length){G.cleared=true;STATS.floors++;burst(GATE_X,2.5,0xffc56b,30,5,3,0.2);sfx('clear');sfx('gate');lockM.emissive.setHex(0x7fe08a);}
 }
@@ -9670,7 +9686,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
   ARRV.bacheca=C.children.slice(n0);
   const mk=x=>{const r=mesh(new THREE.TorusGeometry(1.0,0.035,8,48),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,depthWrite:false}),x,0.03,-0.2,C,true);r.rotation.x=Math.PI/2;r.scale.set(1,0.55,1);return r;};
   INTER.push({id:'forge',x:FORGE_X,y:2.2,name:'Fabbro',sub:()=>`${FRAG.n} frammenti · smonta e migliora gli oggetti`,ring:mk(FORGE_X),act:()=>openForge()});
-  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Bacheca',sub:()=>'Trofei, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
+  INTER.push({id:'board',x:BOARD_X,y:3.3,name:'Missioni e classifica',sub:()=>'Missioni, bestiario e classifica',ring:mk(BOARD_X),act:()=>openBoard('tro')});})();
 
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
@@ -10049,7 +10065,7 @@ buildHero=function(cls){const R=_bhS(cls);const v=varOf(cls.id);if(v)recolor(R.r
 // rotazione giornaliera: 3 eroi diversi, modello e colore diversi (uguale per tutti i giocatori)
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
 function dailySkins(){let s=(dayNo()*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
+  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
     out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;}
@@ -10929,7 +10945,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1797778295';
+const BUILD_ID='1797790921';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -11768,13 +11784,13 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
-function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
+function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
-  if(R()<0.55){const n=f>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
+  if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
-  if(f>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
-  if(f>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
+  if(PD(f)>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
+  if(PD(f)>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
   return out;}
 const _sfNov=startFloor;
 startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=null;G.stDmg=0;G.stMax=0;G.stN=0;G.boss0=false;
@@ -11863,11 +11879,20 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-19b';
+const NEWS_V='2026-12-20';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
 <li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>
+<li><b>Avviso prima dei colpi</b>: stella gialla, schiva quando l'anello si chiude; punto esclamativo rosso, allontanati. Si spegne dalle impostazioni.</li>
+<li><b>Schivata perfetta più chiara</b>: il nemico resta stordito e il tuo colpo dopo è un contrattacco, anche con arco e magie.</li>
+<li><b>Equilibrio</b>: guardiani e nemici grossi hanno una barra gialla. Svuotala e crollano a terra.</li>
+<li><b>Cambia colpo</b>: ripetere sempre la stessa mossa rende meno, alternarle rende di più.</li>
+<li><b>Premi di ogni eroe</b>: casse e skin Bronzo, Argento, Oro e Ossidiana, dal livello 10 all'80. Li ritiri al piedistallo.</li>
+<li><b>Punti ed esperienza</b>: 2 punti per livello dal 41, al massimo 20 per statistica, ed esperienza doppia dal livello 50.</li>
+<li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago e i guardiani volanti ogni tanto atterrano: lì li raggiungi anche da vicino.</li>
+<li><b>Meteore pericolose</b>: fanno molto più male, a te e ai nemici. Attirali sotto!</li>
+<li><b>Mercante e potenziamenti</b>: vedi subito se un affare è meglio di quello che indossi, e punti e premi stanno in una schermata sola.</li>
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
@@ -13047,7 +13072,7 @@ const NBPICK={fungusKing:2,gargoyleLord:2,shadeLord:2,ogreKing:1,scorpionKing:0,
 for(const a in NBPICK)BOSSB[a]=d=>{const s=NBOSSES[a][NBPICK[a]].make(d);s.tick=s.tick||[];return s;};
 Object.assign(BLOOD,{fungusKing:[0xc9e08a,0x7a9a3a],gargoyleLord:[0x9a9aa4,0x6a6a74],shadeLord:[0x8a6aff,0x2a1a6a],ogreKing:[0x8a0f1a,0x5a0a10],
   scorpionKing:[0xa6e34a,0x6a8a1e],salamanderKing:[0xff9a3a,0xb04a14],eyeLord:[0xc23a7a,0x6a1a3a],minoKing:[0x8a0f1a,0x5a0a10]});
-Object.assign(BEST_TIPS,{'boss:fungusKing':'Le spore restano a terra: non fermarti dove si alza la nube.','boss:gargoyleLord':'Piomba dove sei: quando vedi il segno a terra, schiva.',
+Object.assign(BEST_TIPS,{'boss:fungusKing':'Le spore restano a terra: non fermarti dove si alza la nube.','boss:gargoyleLord':'Piomba dove sei: quando vedi il segno a terra, schiva. Dopo ogni mossa atterra a riprendere fiato: è il momento di colpirlo.',
   'boss:shadeLord':'Sparisce e ti appare alle spalle: girati subito dopo il fumo.','boss:ogreKing':'Gli spiriti dal cielo cadono dove sei: muoviti mentre alza il totem.',
   'boss:scorpionKing':'Pinze da vicino, veleno da lontano: salta quando si abbassa.','boss:salamanderKing':'Tre teste, tre fiammate: passa fra un colpo e l\'altro.',
   'boss:eyeLord':'Il raggio attraversa la stanza: saltalo o stagli dietro.','boss:minoKing':'Carica due volte di fila: schiva la prima e preparati alla seconda.'});
@@ -13405,7 +13430,7 @@ function specApplySnap(s){if(!SPEC.built||G.scene!=='tower'||s.f!==G.floor)retur
     if(!e){if(budget<=0)continue;budget--;try{e=_spawnEnemy(a[1],{x:a[2],summon:true});}catch(err){e=null;}if(!e)continue;e.net=true;e.id=id;e.summon=!!a[21];e.x=a[2];e.y=a[3];SPEC.emap.set(id,e);
       if(a[20]){e.elite=true;e.sc=1.2;for(const m of e.parts.mats){m.userData.baseE=ELITE_GOLD;m.userData.baseI=0.25;}}}
     e.nx=a[2];e.ny=a[3];e.vx=a[4];e.vy=a[5];bufPush(e,{t:performance.now(),x:a[2],y:a[3],z:0,vx:a[4],vy:a[5]});e.face=a[6];e.state=a[7];e.t=a[8];e.warn=a[9];e.hp=a[10];e.maxHp=a[11];e.stunT=a[12];e.slowT=a[13];e.onGround=!!a[14];e.phased=!!a[15];
-    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';}
+    e.castT=a[16];e.spawnT=a[17];e.hitstun=a[18];e.lastDir=a[19];e.n=a[22];e.phase=a[23];e.landT=a[24];e.hopT=a[25];if(a[26])e.flash=Math.max(e.flash,0.06);e.mode=a[27];e.ename=a[28]||'';e.emod=a[29]||'';eqLeggi(e,a);}
   let gone=0;for(const e of G.enemies)if(e.net&&!e.dead&&!seen.has(e.id)&&SPEC.emap.has(e.id))specKill(e);
   for(const e of G.enemies)if(e.dead)gone++;if(gone>8)G.enemies=G.enemies.filter(e=>!e.dead);
   if(s.cl&&!G.cleared&&!G.queue.length&&!G.enemies.some(e=>!e.dead)){G.cleared=true;lockM.emissive.setHex(0x7fe08a);}}
@@ -13554,7 +13579,7 @@ const PITY_N=10;let PITY=store.get('crpity',0);
 const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0;
 // stesse skin per tutti finché non le rinnovi tu
 dailySkins=function(){let s=((dayNo()*2654435761)+skrrN()*0x9E3779B1)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'),out=[];
+  const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
   while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
     out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;};
@@ -13785,7 +13810,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{C
 
 /* =========================================================
    POTENZIA LA CLASSE: livelli al posto delle percentuali, e la potenza delle mosse speciali
-   Ogni livello della classe dà 1 punto: si spende per alzare di un livello una statistica o una mossa speciale.
+   Ogni livello della classe dà 1 punto (2 dal 41 in su): si spende, fino a 20 per statistica, per alzare di un livello una statistica o una mossa speciale.
    ========================================================= */
 const AB_MAX=10,AB_STEP=0.1;   // ogni livello di potenza: +10% danno della mossa (non mostrato, si vedono solo i livelli)
 const AB_SLOTS=[[1,'ability','ab1',1],[2,'ability2','ab2',LV_ABIL2],[3,'ability3','ab3',LV_ABIL3]];
@@ -13796,9 +13821,9 @@ const pips=(n,max)=>{const m=max||10,f=Math.min(m,n%m||(n?m:0)),rounds=Math.floo
   return `<span class="pips${rounds>0?' r'+Math.min(3,rounds):''}" aria-hidden="true">${Array.from({length:m},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</span>`;};
 ptsHTML=function(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.alloc).reduce((a,b)=>a+b,0),lv=pr.lv,can=pr.pts>0;
   return `<div class="pts-head"><span>Punti da spendere <b>${pr.pts}</b></span>${allowReset&&spent?'<button class="mini" data-reset="1">Azzera</button>':''}</div>
-  <p class="pts-help">Ogni livello della classe ti dà <b>1 punto</b>. Toccando <b>+</b> alzi di un livello una statistica o la potenza di una mossa speciale.</p>
+  <p class="pts-help">Ogni livello della classe ti dà <b>1 punto</b>, <b>2 dal livello 41</b> in su. Toccando <b>+</b> alzi una statistica (al massimo ${PT_MAX}) o la potenza di una mossa speciale.</p>
   <div class="pts-sec">Statistiche</div>
-  <div class="pts2">${PSTATS.map(s=>{const n=pr.alloc[s.id]||0;return `<div class="pt-row"><div class="pt-n"><b>${s.name}</b><small>${PST_HINT[s.id]||''}</small></div>${pips(n)}<em>Liv. ${n}</em><button data-pt="${s.id}" ${can?'':'disabled'} aria-label="Alza ${s.name} al livello ${n+1}">+</button></div>`;}).join('')}</div>
+  <div class="pts2">${PSTATS.map(s=>{const n=pr.alloc[s.id]||0;return `<div class="pt-row"><div class="pt-n"><b>${s.name}</b><small>${PST_HINT[s.id]||''}</small></div>${pips(n,PT_MAX)}<em>${n>=PT_MAX?'Max':n+'/'+PT_MAX}</em><button data-pt="${s.id}" ${can&&n<PT_MAX?'':'disabled'} aria-label="Alza ${s.name} al livello ${n+1}">+</button></div>`;}).join('')}</div>
   <div class="pts-sec">Mosse speciali <small>più livelli, più danno · costano di più, e ogni livello costa un po' più del precedente</small></div>
   <div class="pts2">${AB_SLOTS.map(([n,k,id,need])=>{const ab=cls[k];if(!ab)return '';const l=pr.alloc[id]||0,lock=lv<need,full=l>=AB_MAX,cost=abCost(l),ok=pr.pts>=cost;
     return `<div class="pt-row ab${lock?' locked':''}"><div class="pt-n"><span class="ico">${svg(ab.icon)}</span><b>${ab.name}</b><small>${lock?'si sblocca al livello '+need:'potenza della mossa'}</small></div>${pips(l,AB_MAX)}<em>${lock?'—':full?'Max':'Liv. '+l+'/'+AB_MAX}</em><button class="ab-buy" data-pt="${id}" ${ok&&!lock&&!full?'':'disabled'} aria-label="Alza la potenza di ${ab.name}: costa ${cost} punti">+<small>${lock||full?'':cost+' pt'}</small></button></div>`;}).join('')}</div>`;};
@@ -13823,7 +13848,7 @@ const _rsPot=renderSelect;renderSelect=function(){_rsPot.apply(this,arguments);c
   if(G.selTab!=='pt'&&pr.pts>0){const tabs=box.querySelector('.cs-tabs');if(tabs)tabs.insertAdjacentHTML('afterend',`<button class="pts-cta" data-tab="pt">Hai ${pr.pts} ${pr.pts===1?'punto':'punti'}: potenzia la classe</button>`);}
   if(G.selTab==='ab'){const rows=box.querySelectorAll('.cs-abil');AB_SLOTS.forEach(([n,k,id,need],i)=>{const el=rows[i];if(!el)return;const l=pr.alloc[id]||0,lock=pr.lv<need,full=l>=AB_MAX,cost=abCost(l);
     el.querySelector('div').insertAdjacentHTML('beforeend',`<div class="ab-pow">${pips(l,AB_MAX)}<em>${lock?'Potenza —':'Potenza '+(full?'max':'liv. '+l+'/'+AB_MAX)}</em>${lock||full?'':`<button class="mini" data-pt="${id}" ${pr.pts>=cost?'':'disabled'} aria-label="Alza la potenza di ${c[k].name}: costa ${cost} punti">+ ${cost} punti</button>`}</div>`);});
-    if(!pr.pts)box.insertAdjacentHTML('beforeend','<div class="cs-grow">Per potenziare le mosse servono punti: ne ottieni 1 a ogni livello della classe.</div>');}};
+    if(!pr.pts)box.insertAdjacentHTML('beforeend','<div class="cs-grow">Per potenziare le mosse servono punti: ne ottieni 1 a ogni livello della classe, 2 dal 41 in su.</div>');}};
 
 /* ---------- potenziare gli oggetti dall'armadio ----------
    Con i rubini ogni arma o pezzo d'armatura sale fino a +10: +5% delle sue statistiche a livello, partendo sempre dai valori di base (b0).
@@ -13984,7 +14009,7 @@ function dlyClaim(){const d=dayNo();if(DLY.last!==d){const s=dlyNext();DLY.last=
     toast(`+${DAILY_PRIZE[s-1]} rubini${cr?' e '+cr.n:''}`,s===7?'Settimana completa!':`Bonus del giorno ${s}`);
     if(cr)setTimeout(()=>{try{openCrate(cr);}catch(e){console.warn('cassa bonus',e);}},400);}
   if(dlyEl)dlyEl.hidden=true;if(G.state==='daily'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}
-  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere nella Bacheca`),900);}
+  const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere in Missioni e classifica`),900);}
 // si apre appena sei nel seminterrato senza altre finestre aperte
 setInterval(()=>{if(DLY.last===dayNo()||G.state!=='cellar'||G.fadeTarget>0||document.querySelector('.screen:not([hidden])')||!$('nameGate').hidden)return;dlyOpen();},1500);
 addEventListener('keydown',e=>{if(G.state==='daily'&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();e.stopPropagation();dlyClaim();}},true);
@@ -14534,8 +14559,8 @@ updPlayer=function(dt){const fight=G.scene==='tower'&&!G.safe&&!P.dead&&G.state=
   return _upBuf(dt);};
 
 /* ---------- 2 · attacchi a turno ---------- */
-// quanti nemici normali possono caricare un colpo insieme: 3 all'inizio, fino a 8 in cima. Vita, danni e numero non cambiano.
-const turnMax=()=>3+Math.floor(G.floor/20);
+// quanti nemici normali possono caricare un colpo insieme: 3 all'inizio, 5 dal piano 40 in su. Vita, danni e numero non cambiano.
+const turnMax=()=>3+Math.floor(PF(G.floor)/20);
 const TURN={n:0,last:-9};
 const isReady=e=>e.warn>0||e.state==='wind'||e.state==='fade';
 const _ueTurn=updEnemy;
@@ -17388,8 +17413,8 @@ if(EV.on)setTimeout(()=>cvCarica('eventi'),4600);
 /* ---------- quando: la scaletta dipende solo da un numero, così in co-op è uguale per tutti ----------
    Più piani passano senza niente, più è facile che tocchi; mai uguale agli ultimi quattro. */
 const AVV_DA={tempo:3,ladro:3,prigioniero:3,buio:3,maledetto:4,mercante:4,meteore:4,giganti:5,furia:5,campione:6},AVV_P=[0,.17,.33,.55,.85,1];
-function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
-    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=q&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
+function avvPiano(seed,f,coop){const r=mulberry(seed*7919+13),ult=[];let n=0,pr=false,ev=null;for(let q=FERRO&&f>100?103:3;q<=f;q++){ev=null;if(isBossFloor(q)){pr=false;continue;}if(isSafeFloor(q))continue;n++;const a=r(),b=r();if(a>=AVV_P[Math.min(5,n)])continue;
+    const L=Object.keys(AVV_DA).filter(k=>AVV_DA[k]<=PD(q)&&!ult.includes(k)&&(k!=='prigioniero'||!coop&&!pr&&!isBossFloor(q+1)));if(!L.length)continue;n=0;ev=L[Math.floor(b*L.length)];ult.push(ev);if(ult.length>4)ult.shift();if(ev==='prigioniero')pr=true;}return ev;}
 function avvScegli(f){if(AVV.forza){const e=AVV.forza;AVV.forza=null;return e;}if(MP.live())return avvPiano(MP.seed,f,true);if(G.avSeed==null||f<=1)G.avSeed=Math.floor(Math.random()*1e6);const e=avvPiano(G.avSeed,f,false);return e==='prigioniero'&&COMP.c?'ladro':e;}
 const _ecAv=enterCellar;enterCellar=function(){G.avSeed=null;avvVia();return _ecAv.apply(this,arguments);};
 /* ---------- cartello, scritte in alto, fumetti, freccia ---------- */
@@ -17515,8 +17540,11 @@ const MT_COL={capelli:0x2c2430,pelo:0x44343c,gemma:0xff7a20,iride:0xffc040};
 const mtInv=new THREE.MeshBasicMaterial({visible:false});mtInv.userData.keep=true;
 const _spAv=spawnProj;spawnProj=function(o){const r=_spAv.apply(this,arguments);if(o&&o.kind==='meteor'&&o.mesh&&CV_PAL.eventi&&G.event==='meteore'){o.mesh.material=mtInv;const q=new THREE.Group();q.position.set(0,-.35,0);q.rotation.set(rand(0,6),rand(0,6),0);q.scale.setScalar(.62);o.mesh.add(q);arr(q,'eventi.meteorite',{col:MT_COL,p:[0,-.6,0]});}return r;};
 function mtScoppio(x,k){scPrepara2();flashLight(x,1,0xff8a30,2.4*k,.3);fxRing(x,.12,-.2,0xffb060,2.4*k,.34);if(!SCB.pronto)return;const n=Math.round(9*k);for(let i=0;i<n;i++){const a=rand(-1.2,1.2);scP({x:x+Math.sin(a)*.4,y:rand(.3,.9),z:rand(-.6,.4),vx:Math.sin(a)*7*k,vy:rand(2,7)*k,vz:rand(-1,1),s:rand(.35,.8)*k,d:rand(.4,.8),k:4,su:1.6});}for(let i=0;i<5*k;i++){const a=rand(-1,1);scP({n:'lingua',x,y:.4,z:-.1,vx:Math.sin(a)*9*k,vy:Math.cos(a)*9*k,s:.6*k,a:1.4,d:.28,k:5,rz:-a,cv:.6,sp:0});}}
-function meteorDrop(){const pl=[];if(!P.dead)pl.push(P.x);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead)pl.push(R.x);const x=clamp(pl.length&&Math.random()<.42?pick(pl)+rand(-1.4,1.4):P.x+rand(-12,12),-HALF+1.5,GATE_X-1.5),dmg=8+G.floor*.9;
-  addWarn(x,2.4,1.1,()=>{spawnProj({owner:'e',x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg,life:2,kind:'meteor'});later(.43,()=>{if(G.scene!=='tower')return;mtScoppio(x,1);const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{for(const e of foes())if(Math.abs(e.x-x)<1.7+e.w/2&&e.y<2.6)hitEnemy(e,dmg*2.4,e.x<x?-1:1,{kb:8,ky:7,noCombo:true,env:true});}finally{MP.hitFrom=hf;}});});}
+// una meteora pesa: all'eroe toglie più di due colpi di guardia di quel piano (mai più del 45% della vita in una volta), ai nemici quasi metà della vita: attirali sotto!
+const mtDanno=()=>Math.min(TYPES.guard.dmg*dmgMul(G.floor)*.85*(1+(Math.max(1,crowdK(G.floor))-1)*.5)*2.4,S.maxHp*.45/Math.max(.2,1-Math.min(.8,S.armor)));
+const mtDannoNemici=e=>e.type==='boss'?weaponDamage()*4:e.maxHp*(e.elite?.3:.45);
+function meteorDrop(){const pl=[];if(!P.dead)pl.push(P.x);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead)pl.push(R.x);const x=clamp(pl.length&&Math.random()<.42?pick(pl)+rand(-1.4,1.4):P.x+rand(-12,12),-HALF+1.5,GATE_X-1.5),dmg=mtDanno();
+  addWarn(x,2.4,1.1,()=>{spawnProj({owner:'e',x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg,life:2,kind:'meteor'});later(.43,()=>{if(G.scene!=='tower')return;mtScoppio(x,1);const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{for(const e of foes())if(Math.abs(e.x-x)<1.7+e.w/2&&e.y<2.6)hitEnemy(e,mtDannoNemici(e),e.x<x?-1:1,{kb:8,ky:7,noCombo:true,env:true});}finally{MP.hitFrom=hf;}});});}
 AVI.meteore=()=>{AVV.mt={x:avvPosto(2,3.6),t:9,g:null,st:0};G.evMt=2.6;AVV.q={suono:'roar'};};
 AVT.meteore=dt=>{const M=AVV.mt;if(!M)return;if(!AVV.fatto){AVV.vel=.16+.05*Math.sin(G.time*2);avvVelo(AVV.vel,'#ff5a1a');}else avvVelo(AVV.vel=Math.max(0,AVV.vel-dt*.3));
   if(!AVV.fatto&&!G.cleared&&evSolo()&&!(G.camFocus&&G.camFocus.t>0)){G.evMt-=dt;if(G.evMt<=0){G.evMt=rand(1.3,2.1);meteorDrop();}}
@@ -17794,7 +17822,7 @@ const oggSlot=o=>o.slot||'weapon',oggN={weapon:'Arma',elmo:'Elmo',corazza:'Coraz
 const oggOra=s=>s==='weapon'?G.weapon:G.gear[s];
 const oggId=o=>{const i=INV.items.find(i=>i.w===o||i.g===o);return i&&i.id;};
 // quanti colpi di una Guardia scheletro reggi a un certo piano: l'armatura detta in modo che si capisca
-const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(f<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
+const colpoDi=(f,arm)=>TYPES.guard.dmg*dmgMul(f)*.85*(PD(f)<5?.7:1)*(1+(Math.max(1,crowdK(f))-1)*.5)*(1-Math.min(.8,Math.max(0,arm)));
 const reggi=(hp,arm,f)=>Math.max(1,hp/Math.max(1,colpoDi(f,arm)));
 const reggiN=v=>v>=20?String(Math.round(v)):v.toFixed(1).replace('.',',');
 const blocca=a=>Math.round(Math.min(.8,Math.max(0,a))*100)+'%';
@@ -17896,10 +17924,11 @@ const _rpRg=renderPauseInfo;renderPauseInfo=function(){const r=_rpRg.apply(this,
    e sotto un terzo di vita entrano in «Ultima furia»: a volte attaccano con la mossa dopo senza fermarsi. Ogni attacco resta annunciato.
    La durezza cresce: poca al piano 5 e al 10, dove arriva chi ha appena cominciato, piena dal 25. I nemici normali non cambiano.
    ========================================================= */
-const gtK=f=>clamp((f-5)/20,0,1);   // 0 al piano 5, piena dal 25
+const gtK=f=>clamp((PD(f)-5)/20,0,1);   // 0 al piano 5, piena dal 25
 const GT={hp:f=>f>=TOP_FLOOR?1.25:1.1+.4*gtK(f),dmg:f=>1+.15*gtK(f),ritmo:f=>.03+.08*gtK(f),furia:1/3,catena:.45};
 const gtOn=e=>e&&e.type==='boss'&&!G.horde&&!G.pvp&&!G.tutorial;
-const _seGt=spawnEnemy;spawnEnemy=function(t,o){const e=_seGt.apply(this,arguments);if(gtOn(e)&&!(MP.live()&&!MP.host)&&!e.gt){e.gt=1;const k=GT.hp(G.floor);e.hp*=k;e.maxHp*=k;e.dmg*=GT.dmg(G.floor);}return e;};
+const _seGt=spawnEnemy;spawnEnemy=function(t,o){const e=_seGt.apply(this,arguments);if(gtOn(e)&&!(MP.live()&&!MP.host)&&!e.gt){e.gt=1;const k=GT.hp(G.floor);e.hp*=k;e.maxHp*=k;e.dmg*=GT.dmg(G.floor)*(e.arch==='dragon'?.78:1);   // il Drago picchia meno: un eroe vestito come si deve regge sempre almeno un colpo
+ }return e;};
 const _ubGt=updBoss;updBoss=function(e,dt,dir,dist){if(!gtOn(e)||e.spawnT>0||e.arch==='dragon')return _ubGt.apply(this,arguments);
   const f=e.hp<e.maxHp*GT.furia,st=e.state;e.t+=dt*(GT.ritmo(G.floor)+(f?.1:0));
   if(f&&!e.furiaGt){e.furiaGt=1;sfx('roar');shake(.5);popNum(e.x,e.y+e.h+1,'Ultima furia!','crit');burst(e.x,e.y+e.h*.5,0xff4a2a,50,9,4,.3);fxRing(e.x,.1,0,0xff4a2a,5,.6);fxRing(e.x,e.y+e.h*.5,0,0xff4a2a,3,.5,true);}
@@ -18132,18 +18161,30 @@ setInterval(()=>{if(store.get('falena',0)||!falMia()||G.state!=='cellar')return;
 const falEv=(...a)=>{const t=performance.now();FAL.ev=FAL.ev.filter(e=>t-e.t<1600).slice(-9);FAL.ev.push({t,a:[++FAL.evN,...a]});};
 /* ---------- battute ---------- */
 const FA_B={
- piano:['Niente paura, cittadini! È arrivata la mia aura. Ci sono anch\'io, dietro.','Altro piano, altra aura. La mia, ovviamente.','+1000 aura solo per l\'ingresso. Vi è piaciuto l\'ingresso?','Scale a piedi, con delle ali così: -200 aura. Nessuno dica niente.','Nessuno conosce il mio volto. Solo la mia aura. Qui dentro non si vede niente.','Sento un\'aura oscura. Ah no, è il mantello.'],
- boss:['Sei grosso, ma la tua aura entra in un ditale.','Facciamo così: ti arrendi e ti lascio un po\' di aura per il viaggio.','Questa posa vale 10.000 aura. L\'ho provata allo specchio.','Guardiano contro Falena. Aura contro… che cos\'è quell\'odore?'],
- torcia:['Quella torcia ha un\'aura… LUMINOSA. No! Prima il dovere.','Se fisso la fiamma perdo aura. Solo un\'occhiatina.','Ciao, bella. Che aura calda che hai.'],
- combo:['Contate i colpi, io conto l\'aura!','Combo infinita, aura infinita!','Sentite? È la mia aura che applaude!'],
- male:['Ahi! Quella era aura nuova!','Sto perdendo sangue. E, peggio, aura.','Le ali no! Metà della mia aura è lì!'],
- vitt:['La notte è salva e la mia aura pure. Niente autografi.','Aura alle stelle. Prego, potete applaudire.','Fatto. Ora dov\'era quella torcia con la bella aura?','Pulito, elegante, pieno di aura. Parlo di me.'],
- morte:['Dite alla lampada… che aveva una bella aura…','Aura… a zero…']};
+ piano:['Niente paura, cittadini! È arrivata la Falena. Le scale le ha fatte a piedi.','Altro piano, altra giustizia. Con permesso.','+1000 aura solo per l\'ingresso. Vi è piaciuto l\'ingresso?','Ho due ali e prendo le scale. Nessuno dica niente.','Nessuno conosce il mio volto. Qui dentro non lo vedo più nemmeno io.','Sento una presenza oscura. Ah no, è il mantello.','Chi ha spento la luce? Ottimo. Cioè, peccato.','Piano nuovo. Profumo di muffa, di pericolo e un po\' di lana.','Regola numero uno: entrare con stile. Regola due: non inciampare.','Ho lasciato il costume di ricambio al piano terra. Pazienza.','Se qualcuno chiede, il buco nel maglione non sono stato io.','La città dorme. Anch\'io dovrei, ma ho preso un impegno.'],
+ boss:['Sei grosso. Anche l\'armadio di mia nonna era grosso, e l\'ho sconfitto.','Facciamo così: ti arrendi e ti faccio l\'autografo.','Questa posa l\'ho provata allo specchio. Tre ore.','Guardiano contro Falena. Aura contro… che cos\'è quell\'odore?','Ti avverto: so volare. Più o meno. In discesa.','Hai un bel faccione. Sarebbe un peccato se arrivasse un pugno.','Un attimo, mi sistemo la maschera. Ecco. Ora puoi avere paura.','Il cattivo sei tu o devo aspettare quello vero?'],
+ torcia:['Quella torcia è… LUMINOSA. No! Prima il dovere.','Solo un\'occhiatina alla fiamma. Solo una.','Ciao, bella. Vieni spesso in questa torre?','È solo fuoco. Caldo, dorato, bellissimo fuoco…','Il mio dottore dice di stare lontano dalle lampade. Ma lui non capisce.','Se mi avvicino ancora un po\' prendo fuoco. Mi avvicino ancora un po\'.'],
+ combo:['Contate i colpi, io ho perso il conto!','E uno, e due, e… quanti erano?','Sentite? È la mia aura che applaude!','Colpo d\'ala! Colpo d\'antenna! Colpo di fortuna!','Questo l\'ho imparato da un tutorial!','Scusa! Scusa! Scusa! No, non è vero.'],
+ male:['Ahi! Questo costume si lava solo a mano!','Non mi hai fatto male. Sto piangendo per la scena.','Le ali no! Sono in affitto!','Time out! Non vale? Va bene, non vale.','Mi serve una benda. E una coccola.','Tranquilli, è tutto sotto controllo. Tranne il sangue.'],
+ vitt:['La notte è salva. Niente autografi, grazie. Va bene, uno.','Aura alle stelle. Prego, potete applaudire.','Fatto. Ora dov\'era quella bella torcia?','Pulito, elegante, velocissimo. Parlo di me.','Qualcuno ha fatto il video? No? Devo rifarlo?','E anche stasera si torna a casa. Dopo altri novanta piani.','Giustizia è fatta. Ora merenda.','Un altro lavoro da professionista della lana.'],
+ morte:['Dite alla lampada… che l\'ho amata davvero…','Aura… a zero…','Non cancellate… la mia cronologia…','Lo sapevo… dovevo fare… la farfalla…'],
+ caso:['Ho le antenne che fischiano. O è il vento, o ho lasciato il gas acceso.','Se fossi una farfalla mi farebbero le foto. Invece no, mi tirano la ciabatta.','Chissà chi spolvera qui dentro. Nessuno, ecco chi.','Da piccolo volevo fare la lucciola.','Con grandi ali arrivano grandi… correnti d\'aria.','Questo mantello costa più della torre. Non toccatelo.','Parlo da solo? No, narro le mie imprese. È diverso.','Ma i mostri pagano l\'affitto?','Ho fame. Qualcuno ha un golfino?','Il mio nemico giurato è l\'armadio con la naftalina.','Silenzio. Troppo silenzio. Infatti sto parlando io.','Se mi vede mia madre vestito così…','Il segreto del fascino? Entrare di profilo.','Un giorno racconterò questa storia. E sarà più bella di com\'è.','Le ragnatele mi mettono ansia. Motivi personali.','Di giorno sono una persona normale. Cioè, dormo.','Attenzione! No, niente, falso allarme. Bella voce però, eh?','Ho contato i mattoni. Ne manca uno. Sospetto.'],
+ schivata:['Mancato! Vuoi gli occhiali?','Leggero come una piuma. Anzi, come una falena.','Quasi! Ritenta, sarai più fortunato.','Visto che mossa? Rifalla al rallentatore.','Troppo lento! Stavi caricando?'],
+ cassa:['Un forziere! Fa\' che sia una lampada, fa\' che sia una lampada…','Lo prendo in custodia. Per la giustizia. Per sempre.','Se c\'è dentro un maglione, pranzo risolto.'],
+ santuario:['Un camino acceso. Nessuno mi svegli per i prossimi cent\'anni.','Cinque minuti seduto. Anche la notte fa una pausa.','Il gatto mi fissa le antenne. Nessuno faccia movimenti bruschi.'],
+ mercante:['Accetti buoni sconto da supereroe?','Quanto per quella lanterna? No, non è per me. È per un amico.'],
+ barile:['Boom! L\'avevo previsto. Quasi.','Chi ha messo un barile esplosivo in mezzo alla stanza? Geniale.']};
 /* ---------- punti aura: solo per scena, non cambiano niente ---------- */
 const falAuraN=(n,x,y)=>popNum(x,y,(n>0?'+':'')+n+' aura',n>0?'aura':'aura giu');
 const falAura=(n,x,y)=>{FAL.aura+=n;falAuraN(n,x,y);falEv('a',n,r2(x),r2(y));};
 const falDi=(k,p,forza)=>{if(!falOn()||G.scene!=='tower'||!(Math.random()<p)||!forza&&(FAL.pausa>0||AVV_BU.length))return;const L=FA_B[k];let i=Math.floor(Math.random()*L.length);if(i===FAL.ult[k])i=(i+1)%L.length;FAL.ult[k]=i;FAL.pausa=rand(16,26);avvDi(P,L[i]);falEv('d',k,i);};
 const _sfFa=startFloor;startFloor=function(f){avvZitto(P);for(const R of MP.players.values())avvZitto(R);const r=_sfFa.apply(this,arguments);FAL.vit=0;FAL.vinto=false;FAL.auT=0;if(falOn()&&!G.tutorial)later(isBossFloor(G.floor)?1.6:1.1,()=>{if(G.state==='play')falDi(isBossFloor(G.floor)?'boss':'piano',isBossFloor(G.floor)?.9:.4);});return r;};
+// ogni tanto parla da solo, in un momento qualunque; nel santuario e davanti al mercante ha le sue
+FAL.cT=18;function falCaso(dt){if(!falOn()||G.state!=='play'||P.dead||G.tutorial||G.pvp)return;if((FAL.cT-=dt)>0)return;FAL.cT=rand(22,48);falDi(G.safe?'santuario':merchant&&merchant.near?'mercante':'caso',.85);}
+const _pdFa=perfectDodge;perfectDodge=function(){const r=_pdFa.apply(this,arguments);falDi('schivata',.35);return r;};
+const _ocFa=openChest;openChest=function(c){const era=c&&c.open,r=_ocFa.apply(this,arguments);if(c&&!era)falDi('cassa',.5);return r;};
+const _omFa=openMerch;openMerch=function(){falDi('mercante',.7);return _omFa.apply(this,arguments);};
+const _scFaB=scScoppio;scScoppio=function(){const r=_scFaB.apply(this,arguments);falDi('barile',.5);return r;};
 function falPreso(){const h=P.hp,t=P.hurtT;if(falOn()&&h<FAL.hp0&&t>FAL.ht0+.01){falAura(-50,P.x,P.y+2.7);if(P.dead||h<=0)falDi('morte',1,true);else if(h<S.maxHp*.35)falDi('male',.6);}FAL.hp0=h;FAL.ht0=t;}
 /* ---------- colpi: polvere luminosa, e sui colpi forti una falena di luce ---------- */
 const falSagoma=(()=>{let g;return()=>{if(g)return g;const s=new THREE.Shape();s.moveTo(0,-.42);for(const q of [1,-1]){const P_=[[.10,-.20,.30,-.52,.42,-.34],[.52,-.16,.34,.02,.22,.04],[.56,.08,.82,.36,.74,.54],[.50,.60,.16,.40,0,.16]];if(q>0)for(const c of P_)s.bezierCurveTo(c[0],c[1],c[2],c[3],c[4],c[5]);else{s.bezierCurveTo(-.16,.40,-.50,.60,-.74,.54);s.bezierCurveTo(-.82,.36,-.56,.08,-.22,.04);s.bezierCurveTo(-.34,.02,-.52,-.16,-.42,-.34);s.bezierCurveTo(-.30,-.52,-.10,-.20,0,-.42);}}g=new THREE.ShapeGeometry(s,6);g.userData.keep=true;return g;};})();
@@ -18189,7 +18230,7 @@ function falAnima(F,R,dt,mio){falAlone(F,R);
     else{F.det=0;const u=c-10;if(u<.9){falSalva(F,R.head);R.head.rotation.y+=Math.sin(u*22)*.42*Math.sin(Math.PI*u/.9);}}}else F.det=0;}
 const _uhFa=updHeroVisual;
 updHeroVisual=function(dt){falTogli(FAL);_uhFa(dt);if(hero&&hero.vero&&falOn())falAnima(FAL,hero,dt,true);else if(FAL.alo){if(FAL.alo.parent)FAL.alo.parent.remove(FAL.alo);FAL.alo=null;}};
-const _ufFa=updFloor;updFloor=function(dt){_ufFa.apply(this,arguments);FAL.pausa-=dt;if(FAL.vinto||!G.cleared||G.safe||G.tutorial||!falOn())return;FAL.vinto=true;FAL.vit=2.6;falVola(P.x-.9,P.y+1.7,-1,.42);falVola(P.x+.9,P.y+1.7,1,.42);burst(P.x,P.y+1.6,FAL.col,22,4,4,.25);falAura(isBossFloor(G.floor)?1000:500,P.x,P.y+3.2);falDi('vitt',.65);};
+const _ufFa=updFloor;updFloor=function(dt){_ufFa.apply(this,arguments);FAL.pausa-=dt;falCaso(dt);if(FAL.vinto||!G.cleared||G.safe||G.tutorial||!falOn())return;FAL.vinto=true;FAL.vit=2.6;falVola(P.x-.9,P.y+1.7,-1,.42);falVola(P.x+.9,P.y+1.7,1,.42);burst(P.x,P.y+1.6,FAL.col,22,4,4,.25);falAura(isBossFloor(G.floor)?1000:500,P.x,P.y+3.2);falDi('vitt',.65);};
 const _upFa=update;update=function(dt){const r=_upFa.apply(this,arguments);falPreso();return r;};
 const _ptFa=updParticles;updParticles=function(dt){_ptFa.apply(this,arguments);if(FA_V.length)falVoli(dt);};
 /* ---------- anche gli altri la vedono: co-op, sfide, santuario, spettatori ----------
@@ -18247,6 +18288,243 @@ box.addEventListener('click',e=>{const b=e.target.closest('.no');if(!b)return;sf
 .tor[aria-pressed=true]{border-color:#3fcfc0;background:rgba(63,207,192,.12)}.tor.no{cursor:not-allowed}.tor.no svg{filter:grayscale(1) brightness(.55)}.tor.no b{opacity:.75}.tor .luc{grid-area:1/1/3/2;place-self:center;width:30px;filter:none!important;z-index:1}.tor.no small{opacity:1;color:#ffcf8a}.tor:focus-visible{outline:3px solid #ffb347;outline-offset:2px}.tor.scuoti{animation:torno .3s}@keyframes torno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (max-height:430px){.tor{grid-template-columns:54px minmax(0,1fr);padding:5px 8px}.tor svg{width:54px}.tor .luc{width:24px}.tor b{font-size:15px}.tor small{font-size:11.5px}#torriVista{margin:0 0 5px}}@media (prefers-reduced-motion:reduce){.tor.scuoti{animation:none}}`;document.head.appendChild(st);}
 }
+/* =========================================================
+   COMBATTERE CON LA TESTA
+   1) avviso: poco prima che un colpo arrivi si accende una stella gialla (schivala: schivata perfetta) o un punto esclamativo rosso
+      (colpo ad area: spostati). Un anello si chiude e tocca la stella proprio quando il colpo arriva. Si spegne dalle impostazioni.
+   2) equilibrio: guardiani, élite, bruti e minotauri hanno una seconda barra gialla. Scende con schivate perfette, contrattacchi e colpi vari;
+      vuota, il nemico crolla a terra e per un po' prende il 50% di danno in più.
+   3) colpi vari: ripetere sempre la stessa mossa rende meno, alternarle rende di più. Nei primi dieci piani non c'è penalità.
+   In co-op l'equilibrio lo tiene chi ospita (messaggio 'eq' e due numeri in fondo alla fotografia dei nemici).
+   ========================================================= */
+const CB={e:null,src:null,rosso:false,zona:false,inAtk:false,dopo:0,ult:9};
+const cbOn=()=>G.scene==='tower'&&!G.pvp;
+/* ---------- equilibrio ---------- */
+const eqTipo=e=>!e||e.pvp!=null||G.pvp||isThief(e)?null:e.type==='boss'?{k:.42,reg:6,ferma:2.8,imm:8}:e.type==='brute'||e.type==='minotaur'||e.champ?{k:.8,reg:12,ferma:2.4,imm:5}:e.elite?{k:1.1,reg:14,ferma:2.2,imm:4}:null;
+const eqOspite=()=>MP.live()&&!MP.host;
+const cbFermo=e=>e.type==='boss'||!TYPES[e.type]?'move':TYPES[e.type].fly?'hover':'move';
+function eqTogli(e,n){if(!(n>0)||e.dead)return;const T=eqTipo(e);if(!T)return;if(eqOspite()){if(e.net)MP.send({t:'eq',f:G.floor,id:e.id,n:r2(n)});return;}
+  if(e.brk>0||e.eqImm>0||e.spawnT>0)return;e.eq=(e.eq==null?100:e.eq)-n*T.k;e.eqT=0;if(e.eq<=0)eqRompi(e,T);}
+function eqRompi(e,T){if(e.vanish||e.state==='trans'){e.eq=1;return;}   // mentre svanisce o cambia fase non può cadere: cade al colpo dopo
+  Object.assign(e,{eq:0,brk:T.ferma,stunT:Math.max(e.stunT||0,T.ferma),warn:0,act:null,pull:null,t:0,hitstun:0,state:cbFermo(e),vx:-(e.face||1)*2.5,landT:.25});eqFesta(e);}
+function eqFesta(e){sfx('eqRotto');shake(.4);G.hitstop=Math.max(G.hitstop,.12);popNum(e.x,e.y+e.h+1,'Equilibrio spezzato!','crit');fxRing(e.x,e.y+e.h*.5,.2,0xffe27a,2.2+e.w*.6,.45,true);burst(e.x,e.y+e.h*.6,0xffe27a,34,8,4,.3);padRumble(.6);}
+function cbStordisci(e,s){if(e.dead||e.type==='boss')return;if(eqOspite()){if(e.net)MP.send({t:'eq',f:G.floor,id:e.id,st:s});return;}if(e.phased||e.state==='fuse')return;e.stunT=Math.max(e.stunT||0,s);e.warn=0;e.state=cbFermo(e);e.t=0;e.cd=Math.max(e.cd||0,.6);}
+const _mmCb=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='eq')return _mmCb.apply(this,arguments);if(!MP.host||G.scene!=='tower'||m.f!==G.floor)return;const e=G.enemies.find(x=>x.id===m.id&&!x.dead);if(!e)return;if(+m.st>0)cbStordisci(e,Math.min(1.2,+m.st));if(+m.n>0)eqTogli(e,Math.min(60,+m.n));};
+// numeri da mandare agli ospiti e a chi guarda
+const eqFoto=e=>eqTipo(e)?[Math.max(0,Math.round(e.eq==null?100:e.eq)),e.brk>0?1:0]:[100,0];
+function eqLeggi(e,a){const b=!!a[31];if(b&&!e.brk)eqFesta(e);e.eq=a[30]==null?100:a[30];e.brk=b?1:0;}
+const _ueCb=updEnemy;updEnemy=function(e,dt){const era=CB.e;CB.e=e;try{
+    if(!(e.spawnT>0)&&!e.net){if(e.eqImm>0)e.eqImm-=dt;
+      if(e.brk>0){e.brk-=dt;if(e.fly&&e.y>.42)e.y=Math.max(.4,e.y-13*dt);if(e.brk<=0){const T=eqTipo(e);e.brk=0;e.eq=100;e.eqImm=T?T.imm:4;}}
+      else if(e.eq<100&&(e.eqT=(e.eqT||0)+dt)>3.5){const T=eqTipo(e);e.eq=Math.min(100,e.eq+(T?T.reg:12)*dt);}}
+    return _ueCb.apply(this,arguments);}finally{CB.e=era;}};
+// le raffiche già partite si fermano quando il guardiano crolla
+const _bsCb=bkSeq;bkSeq=function(e,n,gap,fn){return _bsCb(e,n,gap,i=>{if(!(e.brk>0))fn(i);});};
+/* ---------- colpi vari ---------- */
+const VAR={q:[],k:1,t:0},VAR_K=[1,1.15,1.1,1,.92,.86,.8],VAR_P={nl:5,sl:7,dl:8,ul:8,na:7,sa:7,da:10,ua:7};
+const varPrincipiante=()=>PD(G.floor)<=10;
+function varSegna(id){if(!cbOn()){VAR.k=1;return;}if(G.time-VAR.t>4)VAR.q.length=0;VAR.t=G.time;VAR.q.push(id);if(VAR.q.length>6)VAR.q.shift();let k=VAR_K[VAR.q.filter(x=>x===id).length];if(VAR.q.length<3||varPrincipiante()&&k<1)k=VAR.q.length<3?1:Math.max(1,k);VAR.k=k;
+  if(k<=.86)ntip('vario','Cambia colpo','Se ripeti sempre la stessa mossa fai meno danno. Alterna colpi in alto, in basso, in corsa e in aria: fai fino al 15% di danno in più.');}
+const _saCb=startAttack;startAttack=function(v){const r=_saCb.apply(this,arguments);if(!v&&P.atk)varSegna(P.atk.mv);return r;};
+const _usCb=useSlot;useSlot=function(n){const k=SLOT[n]&&SLOT[n].cd,c=k?P[k]:0,r=_usCb.apply(this,arguments);if(k&&P[k]>0&&!(c>0))varSegna('ab'+n);return r;};
+const _uaCb=updAttack;updAttack=function(){CB.inAtk=true;try{return _uaCb.apply(this,arguments);}finally{CB.inAtk=false;}};
+const _spCb=spawnProj;spawnProj=function(o){if(o&&o.owner==='e'&&CB.e)o.src=CB.e;
+  if(o&&o.owner==='p'&&CB.inAtk&&!G.inAbil&&!MP.ghost&&cbOn()&&P.atk&&P.atk.casted&&typeof o.dmg==='number'){o.dmg*=VAR.k;
+    if(P.pdT>0){P.pdT=0;o.dmg*=3;o.ctr=1;popNum(P.x,P.y+2.7,'Contrattacco!','crit');shake(.25);}}   // anche chi combatte da lontano ha il suo contrattacco
+  return _spCb.apply(this,arguments);};
+const _heCb=hitEnemy;hitEnemy=function(e,base,dir,o){if(!e||!cbOn()||e.pvp!=null||typeof base!=='number')return _heCb.apply(this,arguments);o=o||{};
+  let w=o.env?18:o.card||o.noCombo?1.2:G.inAbil?7:4;if(o.melee&&!G.inAbil&&P.atk&&!o.card&&!o.env&&!o.noCombo){base*=VAR.k;w=(VAR_P[P.atk.mv]||5)+(P.atk.fin?4:0)+(P.pdT>0?18:0);if(VAR.k>1)w*=1.2;else if(VAR.k<1)w*=.7;}
+  if(e.brk>0)base*=1.5;const r=_heCb.call(this,e,base,dir,o);if(r&&!e.dead)eqTogli(e,w);return r;};
+/* ---------- da chi arriva il colpo, e schivata perfetta ---------- */
+const cbArea=e=>e&&(e.type==='imp'||e.type==='brute'||e.type==='fungus'&&e.mode==='puff'||e.arch==='dragon'&&e.state==='stompWind');
+function cbDa(fx){CB.rosso=CB.zona;if(CB.e){CB.rosso=CB.rosso||!!cbArea(CB.e);return CB.e;}
+  for(const p of G.projs)if(p.owner==='e'&&(Math.abs(p.x-p.vx-fx)<.01||p.kind==='meteor'&&Math.abs(p.x-fx)<.01)){if(p.kind==='meteor')CB.rosso=true;return p.src||G.boss;}
+  let b=null,bd=1.2;for(const e of G.enemies){const d=Math.abs(e.x-fx);if(!e.dead&&d<bd){bd=d;b=e;}}return b;}
+const _hpCb=hurtPlayer;hurtPlayer=function(d,fx,eff){if(MP.redir>=0||MP.ghost||!cbOn())return _hpCb.apply(this,arguments);const s=CB.src,r=CB.rosso;CB.src=cbDa(fx);
+  try{if(CB.dopo>0&&!(P.dashT>0)&&P.pdDash!==P.dashN&&G.state==='play'&&!P.dead&&!(P.invul>0)&&!(P.shieldT>0)){P.pdDash=P.dashN;perfectDodge(fx);return;}   // un soffio di tolleranza a fine scatto
+    return _hpCb.apply(this,arguments);}finally{CB.src=s;CB.rosso=r;}};
+const _pdCb=perfectDodge;perfectDodge=function(fx){const e=CB.src;if(CB.rosso){popNum(P.x,P.y+2.6,'Schivato','info');return;}_pdCb.apply(this,arguments);P.invul=Math.max(P.invul,.55);altSpegni(true);   // il resto della combo non ti prende
+  if(!e||e.dead)return;if(eqTipo(e))eqTogli(e,e.type==='boss'?36:42);else if(Math.abs(e.x-P.x)<5)cbStordisci(e,1);};
+// in co-op chi ospita avvisa l'ospite che il colpo lo ha mancato mentre scattava
+function cbOspite(fx){if(CB.ult>.4||P.pdDash===P.dashN||P.dead||G.state!=='play')return;P.pdDash=P.dashN;CB.src=cbDa(fx);try{perfectDodge(fx);}finally{CB.src=null;CB.rosso=false;}}
+const _uwCb=updWarns;updWarns=function(){CB.zona=true;try{return _uwCb.apply(this,arguments);}finally{CB.zona=false;}};
+// conta il momento in cui premi: se scatti quando un colpo sta per arrivarti addosso (entro PD_W secondi) è perfetta, anche se lo scatto ti porta già fuori portata
+const PD_W=.20;
+function cbScatto(){if(!cbOn()||G.state!=='play'||P.dead||P.pdT>1.5)return;let b=null,m=PD_W;for(const e of G.enemies)if(!e.dead&&e._fra!=null&&e._fra<=m){m=e._fra;b=e;}for(const p of G.projs)if(!p.dead&&p._fra!=null&&p._fra<=m){m=p._fra;b=p;}
+  if(!b)return;P.pdDash=P.dashN;CB.rosso=false;CB.src=b.owner?b.src||G.boss:b;try{perfectDodge(b.x);}finally{CB.src=null;}}
+/* ---------- suoni ---------- */
+Object.assign(SFX,{avviso(){note(1760,{type:'triangle',dur:.10,vol:.075,f2:2400});note(3520,{type:'sine',dur:.06,vol:.02});},avvisoR(){note(300,{type:'square',dur:.16,vol:.055,f2:215,lp:1400});note(450,{type:'triangle',dur:.12,vol:.05,f2:320});},
+  eqRotto(){hiss({dur:.35,vol:.22,f:2600,f2:500,q:.7});note(196,{type:'square',dur:.32,vol:.12,f2:70,lp:1600});note(988,{type:'triangle',dur:.45,vol:.07,f2:740});}});
+/* ---------- avviso ---------- */
+const avvisoOn=()=>SETTINGS.avviso!==false;
+const ALT={L:.36,pool:[],ult:-9,zT:-9};
+{const st=new THREE.Shape();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/2,r=i%2?.17:.78;st[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
+  const ex=new THREE.Shape();ex.moveTo(-.17,.70);ex.lineTo(.17,.70);ex.lineTo(.10,-.18);ex.lineTo(-.10,-.18);const pt=new THREE.Shape();pt.moveTo(-.14,-.36);pt.lineTo(.14,-.36);pt.lineTo(.14,-.64);pt.lineTo(-.14,-.64);
+  ALT.geo=[new THREE.ShapeGeometry(st),new THREE.ShapeGeometry([ex,pt]),new THREE.RingGeometry(.90,1,40)];for(const g of ALT.geo)g.userData.keep=true;
+  const M=c=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,depthTest:false,depthWrite:false});m.userData.keep=true;return m;};
+  for(let i=0;i<3;i++){const g=new THREE.Group(),c=M(0xffffff),k=M(0x1a0d06),r=M(0xffffff),a=new THREE.Mesh(ALT.geo[0],c),b=new THREE.Mesh(ALT.geo[0],k),q=new THREE.Mesh(ALT.geo[2],r);b.position.z=-.01;b.scale.setScalar(1.32);b.renderOrder=60;a.renderOrder=61;q.renderOrder=59;for(const x of [a,b,q]){x.userData.skipOl=true;g.add(x);}g.visible=false;scene.add(g);ALT.pool.push({g,a,b,q,c,r,on:false});}}
+function altSpegni(soloGialli){for(const s of ALT.pool)if(s.on&&!(soloGialli&&s.rosso)){s.on=false;s.g.visible=false;}}
+function altAccendi(o,rem,rosso,k){if(G.time-ALT.ult<.09)return false;const s=ALT.pool.find(x=>!x.on);if(!s||ALT.pool.filter(x=>x.on).length>=2)return false;ALT.ult=G.time;
+  Object.assign(s,{on:true,o,rem:Math.max(.05,rem),tot:Math.max(.12,rem),t:0,rosso,k:k||1});s.a.geometry=s.b.geometry=ALT.geo[rosso?1:0];s.c.color.setHex(rosso?0xff4a30:0xffe14a);s.r.color.setHex(rosso?0xff4a30:0xfff3b0);sfx(rosso?'avvisoR':'avviso');
+  if(rosso)ntip('avviso-r','Punto esclamativo rosso','È un colpo che prende tutta la zona: allontanati o salta via. Lo scatto ti salva, ma qui non dà la schivata perfetta.');
+  else ntip('avviso','Stella gialla: schiva!','Un nemico sta per colpirti. Quando l\'anello si chiude sulla stella premi Schivata: se passi attraverso il colpo è una schivata perfetta e il tuo prossimo attacco è un contrattacco. L\'avviso si può spegnere dalle impostazioni.');
+  return true;}
+// tra quanto un nemico in corsa o in picchiata arriva addosso all'eroe
+function altArriva(e,alto){const x1=P.x-P.w/2-e.w/2,x2=P.x+P.w/2+e.w/2,y1=P.y-e.h,y2=P.y+P.h;for(let t=0;t<.46;t+=.03){const x=e.x+(e.vx||0)*t,y=Math.max(0,e.y+(e.vy||0)*t+(e.fly?0:.5*GRAV*t*t));if(x>x1&&x<x2&&(alto||y>y1&&y<y2))return t;}return null;}
+const ALT_W={guard:[.5,2.9],knight:[.6,3.1],shade:[.38,3.2]};
+// una mossa dei guardiani che colpisce subito, appena finita la carica (le altre hanno già i loro segni a terra o i loro proiettili)
+function altDiretta(m){if(m.dir==null){const s=m.f.toString(),p=L=>Math.min(...L.map(x=>{const i=s.indexOf(x);return i<0?1e9:i;}));const a=p(['bkSwing(','bkDash(','e.act=','hurtPlayer(']),b=p(['bkWarn(','bkLater(','bkJump(','bkHold(','bkSeq(','bkPool(']);m.dir=a<1e9&&a<b;}return m.dir;}
+function altFra(e,dt){const dx=P.x-e.x,ax=Math.abs(dx),dy=Math.abs(P.y-e.y),w=e.warn||0,v=w>(e._aw||0)?(w-(e._aw||0))/Math.max(dt,1e-3):0,lento=e.slowT>0?.55:1;e._aw=w;CB.rs=false;
+  if(e.type==='boss'){if(e.arch==='dragon'){if(e.state==='stompWind'){CB.rs=true;return ax<4.3&&P.y<2.4?.6-e.t:null;}if(e.state==='tailWind')return ax<5.6?.45-e.t:null;if(e.state==='swoop')return altArriva(e,e.y-P.y<4.5);return null;}
+    const st=e.state||'';if((e.act||/^(charge|dash|dive)$/.test(st))&&Math.abs(e.vx)>8)return altArriva(e);if(!(w>0)||!(v>0)||!st.endsWith('Wind'))return null;const K=e.mv&&e.mv.p===st?altDiretta(e.mv):/^(swipe|combo|dash|slam|stomp)/.test(st);return K&&ax<(st==='dashWind'?11:7.2)&&dy<4.5?(1-w)/v+(st==='dashWind'?Math.max(0,ax-3)/22:0):null;}
+  const W=ALT_W[e.type];if(W)return e.state==='wind'&&ax<W[1]&&dy<2.4?((1-w)*W[0]+.04)/lento:null;
+  switch(e.type){
+  case 'brute':CB.rs=true;return e.state==='wind'&&Math.abs(P.x-e.x-e.face*1.9)<2.3&&P.y-e.y<2.6?(1-w)*.9/lento:null;
+  case 'imp':CB.rs=true;return e.state==='fuse'&&ax<2.9&&dy<2.6?(.75-e.t)/lento:null;
+  case 'fungus':CB.rs=true;return e.state==='wind'&&e.mode==='puff'&&ax<3.8&&dy<3?(1-w)*.6/lento:null;
+  case 'scorpion':return e.state==='wind'&&e.mode==='claw'&&ax<3.5?((1-w)*.45+.04)/lento:null;
+  case 'minotaur':return e.state==='charge'?altArriva(e):e.state==='wind'&&e.mode==='swing'&&ax<4.2?((1-w)*.7+.05)/lento:null;
+  case 'bat':return e.state==='dive'?altArriva(e):e.state==='wind'&&w>0?((1-w)*.45+Math.max(0,Math.hypot(ax,P.y+1-e.y)-1)/(13*spdMul(G.floor)))/lento:null;
+  case 'wraith':return e.state==='dash'?altArriva(e):e.state==='wind'&&w>0?((1-w)*.55+Math.max(0,Math.hypot(ax,P.y+.6-e.y)-.9)/14)/lento:null;case 'spider':return e.state==='leap'?altArriva(e):e.state==='wind'&&e.mode==='leap'&&w>0?((1-w)*.4+Math.max(.06,.85*(1-(e.w/2+P.w/2)/Math.max(.5,ax))))/lento:null;
+  case 'slime':{if(!e.onGround)return altArriva(e);const d=Math.max(0,ax-e.w/2-P.w/2);return d<2.2&&dy<1.6&&!(e.kbT>0)?Math.max(0,e.hopT)+d/(e.speed*1.7):null;}
+  case 'gargoyle':{const g=Math.max(0,(e.y-P.y-1.9)/24);return e.state==='dive'?(ax<e.w/2+.9?g:null):e.state==='wind'&&w>0&&ax<3.2?(1-w)*.6/lento+g:null;}}
+  return null;}
+function altTick(dt){const vivo=cbOn()&&G.state==='play'&&!P.dead&&!G.safe&&!G.killcam,on=avvisoOn();if(!vivo){altSpegni();return;}if(!on)altSpegni();
+  if(dt>0){for(const e of G.enemies){if(e.dead||e.spawnT>0||e.stunT>0||e.brk>0||e.hitstun>0){e._al=false;e._aw=0;e._fra=null;continue;}const r=altFra(e,dt),rs=CB.rs;e._fra=rs?null:r;if(r==null||r>ALT.L+.12){e._al=false;continue;}if(on&&!e._al&&r<=ALT.L&&r>=.08&&altAccendi(e,r,rs,e.type==='boss'?1.35:1))e._al=true;}
+    for(const p of G.projs){p._fra=null;if(p.owner!=='e'||p.dead||p.kind==='meteor')continue;const vv=p.vx*p.vx+p.vy*p.vy;if(vv<9)continue;const dx=P.x-p.x,dy=P.y+1-p.y,t=(dx*p.vx+dy*p.vy)/vv;if(t<0||t>.6)continue;
+      if(Math.abs(p.x+p.vx*t-P.x)>.8||Math.abs(p.y+p.vy*t-.5*(p.g||0)*t*t-P.y-1)>1.5)continue;const r=Math.max(0,t-(.35+p.w/2+(Math.abs(p.vy)>Math.abs(p.vx)?.6:0))/Math.sqrt(vv));p._fra=r;if(!on||p._al||r>.32)continue;if(r<.13){p._al=true;continue;}const s=p.src||p;if(s._alP>G.time-.5){p._al=true;continue;}if(altAccendi(p,r,false,.8)){p._al=true;s._alP=G.time;}}
+    if(on&&G.time-ALT.zT>.6)for(const w of G.warns){const r=w.max-w.t;if(w.done||w.cancel||w._al||r>.62||Math.abs(w.x-P.x)>w.w/2+.35)continue;if(altAccendi(P,r,true,1)){w._al=true;ALT.zT=G.time;break;}}}
+  for(const s of ALT.pool){if(!s.on)continue;s.t+=dt;s.rem-=dt;const o=s.o;if(s.rem<-.10||o.dead||o!==P&&(o.stunT>0||o.hitstun>0)){s.on=false;s.g.visible=false;continue;}
+    let x,y;if(o===P){x=P.x;y=P.y+3.1;}else if(o.kind&&o.owner){x=o.x;y=o.y;}else{const d=P.x>=o.x?1:-1;x=o.x+d*(o.w*.5+.35);y=Math.min(CEIL-1.2,o.y+o.h+(o.type==='boss'?.1:.45));}
+    const u=clamp(s.t/.07,0,1),via=s.rem<0?1+s.rem/.10:1,k=s.k*(u<1?.5+.8*u:1.12+.10*Math.sin(s.t*34))*Math.max(.01,via);s.g.visible=true;s.g.position.set(x,y,1.3);s.g.scale.setScalar(1);s.a.scale.setScalar(k*1.15);s.b.scale.setScalar(k*1.62);
+    if(!s.rosso){s.a.rotation.z=s.b.rotation.z=(1-u)*1.2;}else s.a.rotation.z=s.b.rotation.z=0;const q=clamp(s.rem/s.tot,0,1);s.q.visible=s.rem>0;s.q.scale.setScalar(s.k*lerp(.80,2.1,q));s.r.opacity=.95-.5*q;}}
+/* ---------- barre e scritte ---------- */
+const EQ_M=new THREE.MeshBasicMaterial({color:0xffe14a}),EQ_F=new THREE.MeshBasicMaterial({color:0x2a2008}),EQ_G=new THREE.PlaneGeometry(1.06,.075);EQ_M.userData.keep=EQ_F.userData.keep=EQ_G.userData.keep=true;
+const _seCb=syncEnemy;syncEnemy=function(e,dt){const r=_seCb.apply(this,arguments),p=e.parts;if(!p||!p.bar||p.noBar||e.type==='boss')return r;const on=!e.dead&&!!eqTipo(e)&&(e.brk>0||e.eq<100);
+  if(on){if(!p.eqB){const g=p.eqB=new THREE.Group(),f=new THREE.Mesh(EQ_G,EQ_F);f.scale.set(1.06,1.5,1);p.eqV=new THREE.Mesh(EQ_G,EQ_M);p.eqV.position.z=.012;f.position.z=.006;g.position.y=-.16;f.userData.skipOl=p.eqV.userData.skipOl=true;g.add(f,p.eqV);p.bar.add(g);}
+    p.bar.visible=true;const k=e.brk>0?0:clamp(e.eq/100,0,1);p.eqV.scale.x=Math.max(.001,k);p.eqV.position.x=-(1-k)*.53;}
+  if(p.eqB)p.eqB.visible=on;return r;};
+{const b=$('bossBar'),d=document.createElement('div');d.className='boss-eq';d.innerHTML='<i></i>';d.setAttribute('aria-hidden','true');b.appendChild(d);const v=document.createElement('em');v.id='comboVar';$('combo').appendChild(v);
+  const l=document.createElement('label');l.className='check';l.innerHTML='<input type="checkbox" id="optAvviso"><span>Avviso prima dei colpi nemici</span>';$('optShake').closest('label').before(l);const on=()=>{$('optAvviso').checked=avvisoOn();};
+  $('optAvviso').addEventListener('change',()=>{SETTINGS.avviso=$('optAvviso').checked;store.set('settings',SETTINGS);});const _osCb=openSettings;openSettings=function(){const r=_osCb.apply(this,arguments);on();return r;};on();
+  const st=document.createElement('style');st.textContent=`.boss-eq{height:6px;margin:3px auto 0;width:72%;background:#1a1408;border:1px solid #4a3a14;overflow:hidden}.boss-eq i{display:block;height:100%;background:#ffe14a;transform-origin:50% 50%}.boss-eq.rotto{border-color:#fff3b0;animation:eqLam .22s steps(2) infinite}.boss-eq.rotto i{background:#fff}
+@keyframes eqLam{50%{background:#8a6a1a}}#comboVar{display:block;font-style:normal;font-weight:700;font-size:12px;min-height:1.2em;color:#7ff0e4;text-shadow:1px 1px 0 #000}#comboVar.giu{color:#ff9a7a}@media (max-height:480px){.boss-eq{height:5px;margin-top:2px}}@media (prefers-reduced-motion:reduce){.boss-eq.rotto{animation:none}}`;document.head.appendChild(st);
+  const i=d.firstChild;let va='',ea='';const _uhCb=updHud;updHud=function(){const r=_uhCb.apply(this,arguments),B=G.boss;if(B){const x=B.brk>0?1:clamp((B.eq==null?100:B.eq)/100,0,1),k=x.toFixed(3);if(k!==ea){ea=k;i.style.transform=`scaleX(${k})`;}d.classList.toggle('rotto',B.brk>0);}
+    const fresco=G.time-VAR.t<1.6&&cbOn(),t=!fresco?'':VAR.k>=1.1?'Colpi vari +'+Math.round((VAR.k-1)*100)+'%':VAR.k<=.92?'Ripetitivo −'+Math.round((1-VAR.k)*100)+'%':'';if(t!==va){va=t;v.textContent=t;v.classList.toggle('giu',VAR.k<1);}return r;};}
+const _spwCb=spawnEnemy;spawnEnemy=function(){const e=_spwCb.apply(this,arguments);if(e&&eqTipo(e)&&cbOn()&&!G.tutorial)ntip('equilibrio','Barra gialla: equilibrio','Guardiani e nemici grossi hanno una seconda barra gialla. Scende con schivate perfette, contrattacchi e colpi diversi: quando è vuota crollano e subiscono il 50% di danno in più.');return e;};
+const _upCb=update;update=function(dt){const era=P.dashT>0;_upCb.apply(this,arguments);if(P.dashT>0&&!era)cbScatto();if(P.dashT>0){CB.ult=0;CB.dopo=.06;}else{CB.ult+=dt;CB.dopo-=dt;}altTick(dt);};
+/* =========================================================
+   IL PERCORSO DELL'EROE: ogni eroe ha i suoi premi, dal livello 10 all'80, sempre più rari
+   Casse con un oggetto per lui e quattro skin che non si vendono: Bronzo, Argento, Oro e Ossidiana, coi suoi colori.
+   Nessun bonus permanente. Chi ha già superato un livello trova il premio pronto da ritirare al piedistallo (scheda col regalo).
+   Ritirati in store 'percorso' {eroe:[livelli]}. Dal livello 50 l'esperienza vale doppio (XP2_LV, file 01 e 09).
+   ========================================================= */
+Object.assign(VARS,{bronzo:{n:'Bronzo',p:0,c:'#d08a4a',premio:20,r:2},argento:{n:'Argento',p:0,c:'#dfe8f2',premio:40,r:3},oro:{n:'Oro',p:0,c:'#ffcf4a',premio:60,r:4},ossidiana:{n:'Ossidiana',p:0,c:'#b48cff',premio:80,r:5}});
+const PRC=[{lv:10,r:1},{lv:20,v:'bronzo',r:2},{lv:30,r:2},{lv:40,v:'argento',r:3},{lv:50,r:3},{lv:60,v:'oro',r:4},{lv:70,r:4},{lv:80,v:'ossidiana',r:5}];
+const PRC_OK=store.get('percorso',{});
+const prcKey=(c,v)=>sKey(c.id,SKINPICK[c.id]||0,v),prcFatto=(c,x)=>!!(PRC_OK[c.id]&&PRC_OK[c.id].includes(x.lv));
+const prcPronti=c=>c&&SKINS[c.id]&&isUnlocked(c)?PRC.filter(x=>prog(c.id).lv>=x.lv&&!prcFatto(c,x)):[];
+/* ---------- i colori delle quattro skin ---------- */
+const prcTinta=c=>{const h={};new THREE.Color(c.fx||c.colors&&c.colors.main||0x5fa8ff).getHSL(h);return h;};
+// M: metallo (pieno, chiaro, scuro) · S: lo stesso colore sulla stoffa · H: il colore dell'eroe (scuro, medio)
+function prcCol(v,c){const h=prcTinta(c),T=(s,l)=>new THREE.Color().setHSL(h.h,Math.min(1,h.s*s),l).getHex();
+  return v==='bronzo'?{M:[0xb87840,0xe6a862,0x7c4a26],S:0xa8642c,H:[T(.75,.22),T(.65,.36)]}:v==='argento'?{M:[0xdde7f2,0xf6faff,0x93a6bd],S:0xc4d0de,H:[T(.9,.34),T(.85,.50)]}
+    :v==='oro'?{M:[0xf2c03c,0xfff0b4,0xb07a1e],S:0xe0a21e,H:[T(.85,.15),T(.85,.26)]}:{M:[0x2a2440,T(1.25,.62),0x171226],S:0x1a1428,H:[T(1.2,.48),T(1.1,.32)]};}
+// il metallo va sulla parte più grande del vestito, qualunque sia: placche per chi ha l'armatura, tunica o pelliccia per gli altri
+const PRC_NO=new Set(['pelle','capelli','bocca','bianco','iride','scuro','osso']);
+function prcPal(v,c,D){const C=prcCol(v,c),Q={acciaio:C.M[0],acciaio2:C.M[2],oro:C.M[1],gemma:C.H[v==='ossidiana'?0:1]},n={};if(D&&D.slot)for(let i=0;i<D.n;i++){const k=EVS[D.slot[i]];n[k]=(n[k]||0)+1;}
+  const L=(D&&D.slot?Object.keys(n):['stoffa','stoffa2','stoffa3','cuoio','cuoio2','pelo','lana']).filter(k=>!PRC_NO.has(k)&&!/^(acciaio|acciaio2|oro|gemma)$/.test(k)).sort((a,b)=>(n[b]||0)-(n[a]||0)),arm=(n.acciaio||0)>(n[L[0]]||0)*.8;
+  const giro=arm?[C.H[0],C.H[1],C.M[2],C.M[1]]:[C.S,C.H[0],C.M[2],C.H[1]];L.forEach((k,i)=>{Q[k]=giro[i]!=null?giro[i]:C.M[2];});return Q;}
+const _bsPr=buildSkin;buildSkin=function(cls){const R=_bsPr.apply(this,arguments);if(R&&R.root)R.root.userData.cid=cls.id;return R;};
+const _rcPr=recolor;recolor=function(root,v){if(!VARS[v]||!VARS[v].premio)return _rcPr.apply(this,arguments);const c=clsOf(root&&root.userData&&root.userData.cid)||G.cls,R=root.userData&&root.userData.vero,Q=prcPal(v,c,R&&R.evD);
+  if(R){const D=R.evD,k='v_'+v;let q=D[k];if(!q){q=Object.assign({},R.pal);for(const s in Q)if(q[s]!=null)q[s]=Q[s];D[k]=q;}R.pal=q;R.pelle.geometry=evGeo(D,q,v);R.pelle.geometry.boundingSphere=R.pelle.geometry.boundingSphere||evLim.clone();return;}
+  // corpo leggero, finché quello vero non è arrivato: il grigio diventa metallo, il resto stoffa
+  const done=new Map(),h={};root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(!m.color||m.userData&&m.userData.keep)return;let n=done.get(m);if(!n){m.color.getHSL(h);const pelle=h.h>.02&&h.h<.13&&h.s>.2&&h.s<.8&&h.l>.42&&h.l<.88;if(pelle||h.l<.09)n=m;else{n=m.clone();n.userData=Object.assign({},m.userData);n.color.setHex(h.s<.14?(h.l>.5?Q.acciaio:Q.acciaio2):h.h>.09&&h.h<.17?Q.oro:h.l>.4?Q.stoffa2:Q.stoffa);}done.set(m,n);}o.material=n;});};
+const _wsPr=wrSkins;wrSkins=function(){const L=_wsPr.apply(this,arguments);for(const x of L)if(x.k){const V=VARS[sParse(x.k).v];if(V&&V.premio)x.sub=`${RARITY[V.r].name} · premio del livello ${V.premio}`;}return L;};
+/* ---------- ritirare ---------- */
+const PRC_CASSA=['','viandante','eroe','leggenda','mitica'],PRC_NOME=['','Cassa di','Cassa rara di','Cassa epica di','Cassa leggendaria di'];
+const prcTitolo=(c,x)=>x.v?`Skin «${VARS[x.v].n}»`:'Cassa dell\'eroe';
+function prcRitira(lv){const c=G.cls,x=PRC.find(q=>q.lv===lv);if(!x||!prcPronti(c).includes(x))return;(PRC_OK[c.id]=PRC_OK[c.id]||[]).push(lv);store.set('percorso',PRC_OK);
+  if(x.v){const k=prcKey(c,x.v);if(!OWNS.includes(k))OWNS.push(k);store.set('shopskins',OWNS);SSEL[c.id]=k;store.set('shopskinsel',SSEL);setClass(G.clsIdx);const R=RARITY[x.r];sfx('legend');burst(PED_X,1.4,R.hex,60,6,4,.2,PED_Z);fxRing(PED_X,1.2,PED_Z,R.hex,3,.7,true);toast(`${skinName(k)}`,`Skin ${R.name} di ${c.name}: la indossi già. Per cambiarla vai all'armadio`);}
+  else{const f=Math.max(5,STATS.best||1),o=Math.random()<.5?makeWeapon(c.weapon,x.r,f):makeGear(pick(Object.keys(GEAR)),x.r,f);invAdd(o);saveInv();crateShow({id:PRC_CASSA[x.r],n:`${PRC_NOME[x.r]} ${c.name}`},o);}
+  renderSelect();renderClassChip();}
+/* ---------- la scheda al piedistallo ---------- */
+const PRC_ICO='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M1 5h14v3H1zM2 9h5v6H2zM9 9h5v6H9zM4 2h3v2H4zM9 2h3v2H9zM7 3h2v2H7z"/></svg>';
+const PRC_SKIN='<svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M5 1h6v5H5zM3 7h10v6H3zM1 8h2v5H1zM13 8h2v5h-2zM4 13h3v2H4zM9 13h3v2H9z"/></svg>';
+function prcHTML(c){const lv=prog(c.id).lv;return `<p class="pts-help">Più <b>${c.name}</b> sale di livello, più i premi sono rari. Queste skin non si vendono.${lv>=XP2_LV?' <b class="prc-x2">Esperienza ×2 attiva</b>':` <b>Dal livello ${XP2_LV} l'esperienza vale doppio.</b>`}</p>
+  <div class="prc">${PRC.map(x=>{const R=RARITY[x.r],ok=lv>=x.lv,f=prcFatto(c,x);return `<div class="prc-r${f?' fatto':ok?' pronto':''}" style="--rc:${R.css}"><i>${x.lv}</i><span class="prc-i"${x.v?` data-pv="${x.v}"`:''}>${x.v?PRC_SKIN:PRC_ICO}</span><div><b>${prcTitolo(c,x)}</b><small>${R.name}</small></div>${f?'<em>Ritirato</em>':ok?`<button data-prc="${x.lv}">Ritira</button>`:`<em>Liv. ${x.lv}</em>`}</div>`;}).join('')}</div>`;}
+const _rsPr=renderSelect;renderSelect=function(){const pr=G.selTab==='pr';if(pr&&!isUnlocked(G.cls))G.selTab='st';const r=_rsPr.apply(this,arguments),box=$('cstats'),tabs=box&&box.querySelector('.cs-tabs');if(!tabs||!SKINS[G.cls.id])return r;const n=prcPronti(G.cls).length;
+  tabs.insertAdjacentHTML('beforeend',`<button class="prc-tab${n?' glow':''}" data-tab="pr" aria-selected="${G.selTab==='pr'}" aria-label="Premi dell'eroe${n?', '+n+' da ritirare':''}" title="Premi dell'eroe">${PRC_ICO}${n?`<b>${n}</b>`:''}</button>`);
+  if(G.selTab==='pr'){let q=tabs.nextSibling;while(q){const s=q.nextSibling;q.remove();q=s;}tabs.insertAdjacentHTML('afterend',prcHTML(G.cls));}return r;};
+$('cstats').addEventListener('click',e=>{const b=e.target.closest('[data-prc]');if(b)prcRitira(+b.dataset.prc);});
+const _rcPrC=renderClassChip;renderClassChip=function(){const r=_rcPrC.apply(this,arguments),n=prcPronti(G.cls).length,s=$('clsChip')&&$('clsChip').querySelector('small');if(n&&s&&!prog(G.cls.id).pts)s.innerHTML=`<b class="pts-due">${n===1?'Un premio':n+' premi'} da ritirare al piedistallo</b>`;return r;};
+const _luPr=levelUp;levelUp=function(c){const r=_luPr.apply(this,arguments),lv=prog(c.id).lv,x=PRC.find(q=>q.lv===lv);if(x&&SKINS[c.id])setTimeout(()=>toast(`Premio di ${c.name}!`,`${prcTitolo(c,x)} · ${RARITY[x.r].name}. Si ritira al piedistallo`),lv===LV_ABIL2||lv===LV_ABIL3?3200:300);if(lv===XP2_LV)setTimeout(()=>toast('Esperienza doppia!',`Da adesso ${c.name} guadagna il doppio dell'esperienza`),3300);return r;};
+renderClassChip();
+{const st=document.createElement('style');st.textContent=`.cs-tabs:has(.prc-tab) button{flex:1 1 auto;letter-spacing:0;text-transform:none;font-size:11px;min-width:0;padding-inline:2px;white-space:nowrap}.cs-tabs .prc-tab.prc-tab{flex:0 0 auto;min-width:38px;display:inline-flex;align-items:center;justify-content:center;gap:4px}.cs-tabs .prc-tab b{font-size:11px;color:#201204;background:#ffb347;min-width:16px;padding:0 3px;line-height:16px}
+.prc{display:grid;gap:4px}.prc-r{display:grid;grid-template-columns:24px 26px minmax(0,1fr) auto;align-items:center;gap:7px;padding:5px 7px 5px 5px;min-height:40px;background:rgba(255,255,255,.04);border:1px solid transparent}.prc-r>i{font-style:normal;font-family:var(--f-display);font-size:16px;text-align:right;color:var(--ink-2)}
+.prc-i{display:grid;place-items:center;color:var(--rc)}.prc-r b{display:block;font-size:12.5px;line-height:1.2}.prc-r small{font-size:11px;color:var(--rc)}.prc-r em{font-style:normal;font-size:11px;color:var(--ink-2)}.prc-r.pronto{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent)}.prc-r.pronto>i{color:var(--ink)}.prc-r.fatto{opacity:.55}
+.prc-r button{min-height:32px;padding:4px 10px;font-size:12px;font-weight:700;background:var(--rc);color:#14100a;border:0;cursor:pointer}.prc-x2{color:#7fe08a}`;document.head.appendChild(st);}
+/* =========================================================
+   RITOCCHI CHIESTI DOPO LA PROVA
+   1) Potenzia e Premi: riquadro largo, si vede tutto insieme senza scorrere (anche al piedistallo del santuario)
+   2) mercante dei piani: ogni oggetto è a confronto con quello che indossi adesso
+   3) uscire dalla scalata chiede conferma
+   4) guardiani volanti: ogni tanto atterrano, così li raggiunge anche chi combatte da vicino
+   ========================================================= */
+/* ---------- 1 · riquadro largo ---------- */
+const LARGO=new Set(['pt','pr']);
+const _rsLa=renderSelect;renderSelect=function(){const r=_rsLa.apply(this,arguments),on=LARGO.has(G.selTab)&&isUnlocked(G.cls)&&!!$('cstats').querySelector('.cs-tabs');$('classes').classList.toggle('largo',on);
+  // le skin da vincere si vedono davvero, addosso all'eroe
+  if(on&&G.selTab==='pr')for(const el of $('cstats').querySelectorAll('[data-pv]')){const u=thumbOf(prcKey(G.cls,el.dataset.pv));if(u)el.innerHTML=`<img src="${u}" alt="">`;}
+  return r;};
+{const st=document.createElement('style');st.textContent=`
+@media (min-aspect-ratio:5/4){
+#classes.largo{grid-template-columns:auto minmax(110px,1fr) minmax(0,min(66vw,780px));gap:10px}
+#classes.largo .sel-list{display:grid;align-content:center;gap:0}#classes.largo .sel-list .eyebrow{display:none}#classes.largo #clist{display:grid!important;grid-template-columns:repeat(2,42px);gap:5px}
+#classes.largo .cl{grid-template-columns:1fr;place-items:center;padding:3px;min-height:40px;border-left-width:3px}#classes.largo .cl>span:last-child{display:none}#classes.largo .cl .ico{width:30px;height:30px}
+#classes.largo .sel-stats{align-self:center;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:8px 10px;overflow:visible;background:rgba(14,16,22,.86)}
+#classes.largo .sel-stats>*{grid-column:1/-1}#classes.largo .sel-stats>div:first-child{grid-column:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}#classes.largo .sel-stats>.cs-tabs{grid-column:2;grid-row:1}#classes.largo .cs-tabs button{padding:6px 8px!important;min-height:30px}
+#classes.largo #selNome,#classes.largo .role-desc,#classes.largo .sel-stats>.cs-grow,#classes.largo .pts-help{display:none}
+:is(#classes.largo,#safePed) .pts-box{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 10px}:is(#classes.largo,#safePed) .pts-box>*{grid-column:1/-1;margin:0}
+:is(#classes.largo,#safePed) .pts-box>.pts-head{grid-column:1;display:flex;align-items:center;gap:10px}:is(#classes.largo,#safePed) .pts-box>.rg{grid-column:2;margin:0;padding:3px 8px}:is(#classes.largo,#safePed) .pts-sec small{display:none}
+:is(#classes.largo,#safePed) .pts-box{width:100%;max-width:none;box-sizing:border-box}:is(#classes.largo,#safePed) .pts-sec{display:none}
+:is(#classes.largo,#safePed) .pts2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}:is(#classes.largo,#safePed) .pts-sec+.pts2~.pts2{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px;border-top:1px solid var(--edge)}
+:is(#classes.largo,#safePed) .pt-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n b" "e b" "p p";gap:1px 6px;padding:5px 7px}:is(#classes.largo,#safePed) .pt-row em{text-align:left;min-width:0}:is(#classes.largo,#safePed) .pt-row .pt-n b{font-size:12.5px;line-height:1.05;overflow-wrap:anywhere;hyphens:auto}:is(#classes.largo,#safePed) .pt-row.ab{column-gap:4px}:is(#classes.largo,#safePed) .pt-row.ab .ico{display:none}:is(#classes.largo,#safePed) .pt-row.ab .pt-n b{grid-column:1/-1}
+:is(#classes.largo,#safePed) .pt-row button{min-height:32px;min-width:34px}:is(#classes.largo,#safePed) .pt-row .pt-n small{display:none}
+#classes.largo .prc{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#classes.largo .prc-r{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 8px;padding:6px;min-height:0;align-items:center}
+#classes.largo .prc-r>i{position:absolute;top:3px;left:6px;font-size:15px;text-align:left;text-shadow:1px 1px 0 #000;z-index:1}#classes.largo .prc-r{position:relative}#classes.largo .prc-i{width:54px;height:72px}#classes.largo .prc-i img{height:72px;image-rendering:pixelated}#classes.largo .prc-i svg{width:36px;height:36px}
+#classes.largo .prc-r>button,#classes.largo .prc-r>em{grid-column:1/-1;width:100%;text-align:center;min-height:30px;line-height:30px;padding:0}#classes.largo .prc-r:not(.pronto):not(.fatto) .prc-i{filter:grayscale(.7) brightness(.6)}
+#safePed .panel{width:min(900px,100%);max-height:100%;gap:8px}}
+@media (min-aspect-ratio:5/4) and (max-height:470px){#classes.largo .cs-sub{font-size:11px}#classes.largo .prc-i{width:46px;height:60px}#classes.largo .prc-i img{height:60px}#classes.largo .pt-row .pt-n small,#safePed .pt-row .pt-n small{display:none}#safePed .eyebrow{display:none}#safePed h2{font-size:22px;margin:0}#safePed .panel{padding-block:8px}:is(#classes.largo,#safePed) .rg small{display:none}}
+#classes.largo .cs-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (min-aspect-ratio:5/4) and (max-height:400px){#safePed .pts-help{display:none}#safePed .panel{padding-block:0}}
+@media (min-aspect-ratio:5/4) and (max-width:720px){#classes.largo{grid-template-columns:auto minmax(60px,1fr) minmax(0,71vw);gap:8px}#classes.largo .sel-stats{padding:8px}#classes.largo .pts-box{padding:7px}:is(#classes.largo,#safePed) .pt-row{padding:4px 5px}:is(#classes.largo,#safePed) .pt-row .pt-n b{font-size:11px}#classes.largo .pt-row button{min-width:28px;width:28px}#classes.largo .pt-row button.ab-buy{width:auto;padding:0 4px}#classes.largo .prc-r{padding:5px;gap:3px 5px}#classes.largo .prc-i{width:30px}#classes.largo .prc-i svg{width:26px;height:26px}#classes.largo .prc-r b{font-size:11px;letter-spacing:-.02em}#classes.largo .prc-r small{font-size:10px}#classes.largo .rg{font-size:11px;line-height:1.15}#classes.largo .cs-tabs button{padding:6px 5px!important}}
+body:has(#safePed:not([hidden])) #abilBar{visibility:hidden}
+@media (min-aspect-ratio:5/4) and (max-height:470px){#classes.largo .cl{min-height:36px;padding:1px}#classes.largo .cl .ico{width:28px;height:28px}}
+@media (min-aspect-ratio:5/4) and (max-height:380px){#classes.largo{padding-block:6px;gap:6px}#classes.largo .sel-actions .big,#classes.largo .sel-actions .ghost{min-height:34px;padding-block:4px}#classes.largo .prc-i{width:36px;height:46px}#classes.largo .prc-i img{height:46px}#classes.largo .prc-r>button,#classes.largo .prc-r>em{min-height:26px;line-height:26px}#classes.largo .cl{min-height:34px;padding:1px}#classes.largo .cl .ico{width:26px;height:26px}}
+.mbx-cf{flex:1;align-content:start;display:grid;gap:2px;width:100%;margin-top:2px}.mbx-cf>em{display:block;font-style:normal;font-weight:700;font-size:12px;line-height:1.25;padding:2px 4px;color:#14100a;background:#b9a988}.mbx-cf>em.su{background:#7fe08a}.mbx-cf>em.giu{background:#ff8a7a}.mbx-cf .wr-st{gap:1px;font-size:12px;text-align:left}.mbx-cf>small{letter-spacing:0!important;text-transform:none!important;font-size:11px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`;document.head.appendChild(st);}
+/* ---------- 2 · mercante: a confronto con quello che indossi ---------- */
+const mbAdesso=o=>o.slot?G.gear[o.slot]:G.weapon;
+// quanto cambia in meglio o in peggio, in percentuale: danno per le armi, resistenza e forza insieme per l'armatura
+function mbCambio(o){const v=mbAdesso(o);if(!o.slot)return v&&v.dmg?Math.round((o.dmg/v.dmg-1)*100):100;const a=megForza(G.gear),b=megForza(Object.assign({},G.gear,{[o.slot]:o}));return Math.round((b/a-1)*100);}
+const _mcRi=merchCard;merchCard=function(of,i){const h=_mcRi.apply(this,arguments);if(of.kind==='u')return h;const o=of.o,v=mbAdesso(o),k=mbCambio(o),arma=!o.slot,
+  t=!v?`Non hai ancora ${o.slot==='guanti'?'guanti':o.slot==='elmo'?'un elmo':'una corazza'}`:k>0?`Più ${o.slot==='guanti'?'forti di quelli':'forte di '+(o.slot==='elmo'?'quello':'quella')} che hai: +${k}%`:k<0?`Più ${o.slot==='guanti'?'deboli di quelli':'debole di '+(o.slot==='elmo'?'quello':'quella')} che hai: −${-k}%`:'Forza uguale a quella che hai';
+  return h.replace(/<p>[\s\S]*?<\/p>/,()=>`<div class="mbx-cf"><em class="${!v||k>0?'su':k<0?'giu':''}">${t}</em><div class="wr-st">${wrStats(o,v)}</div>${arma&&o.effect?`<small>${cap(EFFECTS[o.effect].desc)}</small>`:''}<small>${v?'Adesso: '+esc(v.name)+(v.up?' +'+v.up:''):'Adesso: niente'}</small></div>`);};
+/* ---------- 3 · uscire dalla scalata ---------- */
+{const b=$('pauseQuit'),via=b.onclick;b.onclick=function(ev){if(G.state!=='pause'||G.scene!=='tower'||G.tutorial)return via.call(b,ev);const f=G.floor,osp=MP.live(),sv=getSave();
+  const d=G.pvp?'La sfida finisce qui e la perdi.':G.horde?'L\'Orda finisce qui: il tuo risultato viene salvato.':`La scalata finisce al piano ${PN(f)}. ${sv?`Potrai riprendere dal santuario del piano ${PN(sv.f)}, dove hai riposato.`:'La prossima volta riparti dall\'inizio.'} Livelli, rubini e oggetti trovati restano tuoi.${osp?MP.host?' Anche i tuoi compagni torneranno indietro.':' I tuoi compagni continuano senza di te.':''}`;
+  $('pause').hidden=true;G.state='ask';askOpen({ey:'In pausa',t:'Vuoi davvero uscire?',d,yes:'Esci dalla scalata',no:'Resta nella torre',onYes(){G.state='pause';quitToCellar();},onNo(){G.state='pause';$('pause').hidden=false;$('resumeBtn').focus();}});$('askNo').focus();};}
+/* ---------- 4 · i guardiani volanti atterrano ---------- */
+const POSA_B={gargoyleLord:{ogni:1,t:3.4}},posaDi=e=>POSA_B[e.arch]||{ogni:2,t:3};
+const _bkPo=bKit;bKit=function(e,dt,dir,dist,rage,sp){
+  if(e.state==='posaB'){if(!(e.brk>0)){e.warn=0;e.face=dir;e.vx*=.86;e.vy=(.3-e.y)*8;if(!e.giu&&e.y<.8){e.giu=true;e.landT=.25;shake(.4);sfx('slam');burst(e.x,.2,0xb9ad98,24,7,2);popNum(e.x,e.y+e.h+.9,'Riprende fiato!','crit');}
+      e.x=bkX(e.x+e.vx*dt);e.y=clamp(e.y+e.vy*dt,.3,CEIL-e.h-.2);}if(e.t>posaDi(e).t){e.state='move';e.t=0;e.nMv=0;}return true;}
+  const era=e.state,r=_bkPo.apply(this,arguments);if(!e.fly||e.arch==='dragon')return r;
+  if(e.mv&&e.state==='rest'&&era!=='rest')e.nMv=(e.nMv||0)+1;
+  // dopo una o due mosse scende; la pausa parte quando la mossa è finita davvero
+  if(e.state==='move'&&era==='rest'&&e.nMv>=posaDi(e).ogni&&!e.vanish&&!e.act){e.state='posaB';e.t=0;e.giu=false;}
+  return r;};
 requestAnimationFrame(frame);
 })();
 </script>

@@ -21,22 +21,23 @@ function updOrbs(dt){
 }
 function gainXP(v){
   const c=G.cls,pr=prog(c.id);if(pr.lv>=MAX_LV)return;
+  if(pr.lv>=XP2_LV)v*=2;   // dal livello 50 l'esperienza vale doppio
   pr.xp+=v;G.runXp+=v;sfx('xp');
   while(pr.lv<MAX_LV&&pr.xp>=xpNeed(pr.lv)){pr.xp-=xpNeed(pr.lv);pr.lv++;levelUp(c);}
 }
-// ogni livello dà un punto statistica; al livello 10 si sblocca la seconda mossa speciale
+// ogni livello dà punti statistica: 1 fino al 40, 2 dal 41 (ptLiv)
 function levelUp(c){
-  const pr=prog(c.id);pr.pts++;
+  const pr=prog(c.id),pn=ptLiv(pr.lv);pr.pts+=pn;
   sfx('lvl');burst(P.x,P.y+1.2,0xffd27a,30,6,4,0.4);popNum(P.x,P.y+2.6,'Livello '+pr.lv,'xp');
   if(pr.lv===LV_ABIL3){toast(`Terza mossa: ${c.ability3.name}`,touchUI()?'Usa il nuovo tasto viola':`Usala con ${inputLabel('ability3')}`);setupAbilUi();showMeds(G.state==='play');}
   else if(pr.lv===LV_ABIL2){toast(`Nuova mossa: ${c.ability2.name}`,touchUI()?'Usa il nuovo tasto arancione':`Usala con ${inputLabel('ability2')}`);setupAbilUi();showMeds(G.state==='play');}
-  else popNum(P.x,P.y+3.0,'+1 punto','xp');
+  else popNum(P.x,P.y+3.0,pn>1?`+${pn} punti`:'+1 punto','xp');
   store.set('prog',PROG);
 }
 function ptsHTML(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.alloc).reduce((a,b)=>a+b,0);
   return `<div class="pts-head"><span>Punti statistica <b>${pr.pts}</b></span>${allowReset&&spent?'<button class="mini" data-reset="1">Azzera</button>':''}</div>
   <div class="pts">${PSTATS.map(s=>{const n=pr.alloc[s.id]||0;return `<span>${s.name}</span><em>${n?s.txt(n):'—'}</em><button data-pt="${s.id}" ${pr.pts>0?'':'disabled'} aria-label="Aumenta ${s.name}">+</button>`;}).join('')}</div>`;}
-function spendPoint(id){const c=G.cls,pr=prog(c.id);if(pr.pts<=0)return;pr.pts--;pr.alloc[id]=(pr.alloc[id]||0)+1;
+function spendPoint(id){const c=G.cls,pr=prog(c.id);if(pr.pts<=0||(pr.alloc[id]||0)>=PT_MAX)return;pr.pts--;pr.alloc[id]=(pr.alloc[id]||0)+1;
   applyPoint(S,id,1,c);if(id==='hp')P.hp+=10;if(id==='stam')P.stam+=8;store.set('prog',PROG);sfx('pick');}
 function resetPoints(){const pr=prog(G.cls.id);for(const k in pr.alloc)pr.pts+=pr.alloc[k];pr.alloc={};store.set('prog',PROG);resetStats();P.hp=S.maxHp;P.stam=S.stamMax;sfx('ui');}
 function showMeds(on){$('abilBar').hidden=!on;['abilMed','abilMed2','abilMed3','bAbil','bAbil2','bAbil3'].forEach(id=>$(id).style.display='none');const lv=prog(G.cls.id).lv,has2=lv>=LV_ABIL2,has3=lv>=LV_ABIL3;$('abilMed').hidden=!on||isTouch;$('abilMed2').hidden=!on||isTouch||!has2;$('bAbil2').hidden=!has2;
@@ -77,8 +78,8 @@ function spawnEnemy(type,o){
   let x=o.x;
   if(x==null){if(boss)x=G.horde?hordeBossX():GATE_X-5;else{for(let i=0;i<20;i++){x=rand(-HALF+2,GATE_X-2);if(Math.abs(x-P.x)>6)break;}}}
   // dal piano 10 alcuni nemici sono "élite": più grossi, più forti, più esperienza
-  const elite=!boss&&!o.summon&&f>=6&&Math.random()<Math.min(0.35,(f-5)*0.008);
-  const k=(boss?(0.8+f/80):1)*(elite?2.2:1);
+  const pd=PD(f),elite=!boss&&!o.summon&&pd>=6&&Math.random()<Math.min(0.35,(pd-5)*0.008);
+  const k=(boss?(0.8+(pd<f?pd*2:f)/80):1)*(elite?2.2:1);   // nella seconda torre anche i guardiani ripartono: il primo vale quanto il suo piano, l'ultimo quanto il 200
   const e={type,arch:boss?def.arch:null,def,x,y:A.fly?(boss?7:rand(4,6)):0,vx:0,vy:0,w:A.w,h:A.h,
     hp:A.hp*hpMul(f)*k*(boss?1:0.85),dmg:A.dmg*dmgMul(f)*(elite?1.3:1)*0.85,speed:A.speed*spdMul(f),
     face:x<P.x?1:-1,state:(!boss&&A.fly)?'hover':'move',t:0,cd:rand(1,2.2),touchCd:0,spawnT:boss?1.3:0.7,kbT:0,flash:0,warn:0,slowT:0,burn:null,flinch:0,landT:0,castT:0,walk:0,stunT:0,immT:0,
@@ -86,7 +87,7 @@ function spawnEnemy(type,o){
     elite,summon:!!o.summon,sc:elite?1.2:1,color:boss?def.color:A.color,eff:boss?def.eff:null,phase:1,blockN:0,adds:0};
   {const ck=(boss||G.horde||G.pvp)?1:crowdK(f);if(ck>1){e.hp*=ck;e.dmg*=1+(ck-1)*0.5;}e.crowd=ck;}   // meno nemici ma più forti
   // primi piani (1-4) più morbidi: un eroe appena creato, senza equipaggiamento, deve arrivare almeno al primo guardiano
-  if(!boss&&!G.horde&&!G.pvp&&f<5){e.hp*=0.85;e.dmg*=0.7;}
+  if(!boss&&!G.horde&&!G.pvp&&pd<5){e.hp*=0.85;e.dmg*=0.7;}
   if(G.event==='giganti'&&!boss&&G.scene==='tower'){e.sc*=1.4;e.w*=1.25;e.h*=1.3;if(!o.summon){e.hp*=1.9;e.dmg*=1.2;e.speed*=0.85;}}   // piano dei giganti
   e.spawnMax=e.spawnT;e.maxHp=e.hp;
   e.parts=boss?bossParts(def):enemyParts(type);
@@ -177,7 +178,7 @@ function updCorpses(dt){
   }
   G.corpses=G.corpses.filter(c=>!c.done);
 }
-function contact(e,mult){if(mult<1)return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
+function contact(e,mult){if(mult<1||e.state==='posaB')return;   // toccare un nemico non fa male: solo i suoi attacchi in carica, picchiata o scatto
   if(e.touchCd<=0&&!P.dead&&overlap(e.x-e.w/2,e.x+e.w/2,e.y,e.y+e.h,P)){hurtPlayer(e.dmg*mult,e.x,e.eff);e.touchCd=0.6;}}
 const eProj=(e,o)=>spawnProj(Object.assign({owner:'e',eff:e.eff},o));
 function impBoom(e){
@@ -216,8 +217,8 @@ function updEnemy(e,realDt){
     if(e.state==='move'){if(!kb){e.face=dir;let want=0;if(dist<6)want=-dir;else if(dist>10)want=dir;e.vx=approach(e.vx,want*e.speed,20*dt);}if(e.cd<=0&&dist<17){e.state='wind';e.t=0;}}
     else if(e.state==='wind'){e.face=dir;if(!kb)e.vx=approach(e.vx,0,20*dt);e.warn=e.t/0.65;
       if(Math.random()<0.6){const a=Math.random()*TAU;burst(e.x+e.face*0.6+Math.cos(a)*0.8,e.y+2.3+Math.sin(a)*0.8,0xb46cff,1,0.5,0,0);}
-      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=G.floor>=20?3:1;
-        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:G.floor>=15?0.6:0});}
+      if(e.t>0.65){const ox=e.x+e.face*0.6,oy=e.y+2.3,ax=P.x-ox,ay=P.y+1-oy,base=Math.atan2(ay,ax),n=PD(G.floor)>=20?3:1;
+        for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.2;spawnProj({x:ox,y:oy,vx:Math.cos(a)*9,vy:Math.sin(a)*9,w:0.5,h:0.5,dmg:e.dmg,owner:'e',life:4,kind:'bolt',col:0xb46cff,homing:PD(G.floor)>=15?0.6:0});}
         burst(ox,oy,0xd7a8ff,14,4,1);sfx('orb');
         e.state='move';e.t=0;e.warn=0;e.castT=0.3;e.cd=rand(2.0,2.9)/spdMul(G.floor);}}
     contact(e,0.5);break;
@@ -512,13 +513,16 @@ function bDragon(e,dt,dir,dist,rage,sp){
   const fast=e.phase===3?1.35:1;
   switch(e.state){
   case 'move':e.side=e.side||1;{const tx=clamp(P.x+e.side*6,-HALF+3,GATE_X-3);e.vx=approach(e.vx,(tx-e.x)*1.2,10*dt);e.vy=(7+Math.sin(e.t*2)*0.6-e.y)*2;e.face=dir;}
-    if(e.t>1.2/fast){e.side=-e.side;const o=e.phase===3?['fire','meteor','swoop','meteor']:['fire','fire','swoop'];const p=pick(o.filter(x=>x!==e.last));e.last=p;e.state=p+'Wind';e.t=0;}break;
+    if(e.t>1.2/fast){e.side=-e.side;const o=e.phase===3?['fire','meteor','swoop','meteor']:['fire','fire','swoop'];const p=(e.nsw||0)>=2?'swoop':pick(o.filter(x=>x!==e.last));e.nsw=p==='swoop'?0:(e.nsw||0)+1;e.last=p;e.state=p+'Wind';e.t=0;}break;
   case 'fireWind':e.vx*=0.9;e.vy*=0.9;e.face=dir;e.warn=e.t/0.6;
     if(e.t>0.6/fast){const n=e.phase===3?5:3,ox=e.x+e.face*2.4,oy=e.y+2;for(let i=0;i<n;i++){const a=Math.atan2(P.y+1-oy,P.x-ox)+(i-(n-1)/2)*0.2;eProj(e,{x:ox,y:oy,vx:Math.cos(a)*10,vy:Math.sin(a)*10,w:0.7,h:0.7,dmg:e.dmg*0.7,life:3,kind:'fire'});}
       sfx('roar');e.state='rest';e.t=0;e.warn=0;e.rec=0.7/fast;}break;
   case 'swoopWind':e.vx*=0.9;e.vy=(8.5-e.y)*2;e.warn=e.t/0.8;if(e.t>0.8){e.state='swoop';e.t=0;e.warn=0;e.face=e.x<P.x?1:-1;e.vx=e.face*19*fast;sfx('roar');}break;
   case 'swoop':e.vy=((e.t<0.9?0.6:0.6+(e.t-0.9)*12)-e.y)*4;if(Math.random()<0.5)burst(e.x,e.y+1,0xff7a2e,1,2,1,0);
-    if((e.face>0&&e.x>=GATE_X-3.1)||(e.face<0&&e.x<=-HALF+3.1)||e.t>2){e.state='rest';e.t=0;e.rec=0.6;}break;
+    if((e.face>0&&e.x>=GATE_X-3.1)||(e.face<0&&e.x<=-HALF+3.1)||e.t>2){e.state='posa';e.t=0;e.giu=false;}break;
+  // dopo la picchiata atterra e riprende fiato: è il momento di colpirlo, anche con le armi corte
+  case 'posa':e.vx*=0.84;e.vy=(0.3-e.y)*9;if(!e.giu&&e.y<0.6){e.giu=true;shake(0.45);sfx('slam');e.landT=0.25;burst(e.x,0.2,0xb9ad98,22,7,2);popNum(e.x,e.y+e.h+1,'Riprende fiato!','crit');}
+    if(e.t>(e.phase===3?2.6:3.2)){e.state='move';e.t=0;}break;
   case 'meteorWind':e.vx*=0.9;e.vy=(7.5-e.y)*2;e.warn=e.t/0.8;
     if(e.t>0.8){for(let i=0;i<6;i++){const x=i===0?P.x:rand(-HALF+2,GATE_X-2);addWarn(x,2.2,0.8+i*0.22,()=>eProj(e,{x,y:CEIL,vx:0,vy:-30,w:1.2,h:1.2,dmg:e.dmg*1.1,life:2,kind:'meteor'}));}
       sfx('roar');e.state='rest';e.t=0;e.warn=0;e.rec=1.2;}break;
@@ -677,7 +681,7 @@ function syncEnemy(e,dt){
     p.head.rotation.x=-fl*0.3;p.core.emissiveIntensity=(e.hp<e.maxHp*0.5?2.2:1.4)+Math.sin(t*6)*0.3;break;}
   case 'dragon':{
     p.body.rotation.y=e.face*Math.PI/2;
-    const air=e.phase!==2||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
+    const air=e.phase!==2&&!((st==='posa'||e.brk>0)&&e.y<0.7)||(st==='trans'&&e.y>0.2),fs=air?(st==='swoop'?3:7):1.5,amp=air?0.7:0.12;
     for(const wg of p.wings)wg.rotation.x=(air?0.95:0.35)+Math.sin(t*fs)*amp;
     p.g.rotation.x+=((air?(st==='swoop'?0.25:-0.05):0)-p.g.rotation.x)*damp(dt,6);
     const mv=!air&&Math.abs(e.vx)>0.3;p.legs.forEach((l,i)=>{l.rotation.x=air?0.7:mv?Math.sin(t*5+i*Math.PI)*0.4:0;});

@@ -152,13 +152,13 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   for(let i=0;i<9;i++)mesh(rbox(rand(0.16,0.36),rand(0.11,0.24),0.22,0.05),i%2?stone:stoneL,rand(-1.25,1.25),0.10,0.45+rand(0,0.45),g,true).rotation.z=rand(-.4,.4);
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
-function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||f<2||G.horde)return out;
+function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
   const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
-  if(R()<0.55){const n=f>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
+  if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
-  if(f>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
-  if(f>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
+  if(PD(f)>=4&&R()<0.35){const x=free();if(x!=null)out.push(['spuntoni',x]);}
+  if(PD(f)>=3&&R()<(NT.seen.segreto?0.13:0.35)){const x=free();if(x!=null)out.push(['muro',x,pick(['tesoro','tesoro','santuario','sfida'])]);}
   return out;}
 const _sfNov=startFloor;
 startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=null;G.stDmg=0;G.stMax=0;G.stN=0;G.boss0=false;
@@ -247,11 +247,20 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-19b';
+const NEWS_V='2026-12-20';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
 <li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>
+<li><b>Avviso prima dei colpi</b>: stella gialla, schiva quando l'anello si chiude; punto esclamativo rosso, allontanati. Si spegne dalle impostazioni.</li>
+<li><b>Schivata perfetta più chiara</b>: il nemico resta stordito e il tuo colpo dopo è un contrattacco, anche con arco e magie.</li>
+<li><b>Equilibrio</b>: guardiani e nemici grossi hanno una barra gialla. Svuotala e crollano a terra.</li>
+<li><b>Cambia colpo</b>: ripetere sempre la stessa mossa rende meno, alternarle rende di più.</li>
+<li><b>Premi di ogni eroe</b>: casse e skin Bronzo, Argento, Oro e Ossidiana, dal livello 10 all'80. Li ritiri al piedistallo.</li>
+<li><b>Punti ed esperienza</b>: 2 punti per livello dal 41, al massimo 20 per statistica, ed esperienza doppia dal livello 50.</li>
+<li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago e i guardiani volanti ogni tanto atterrano: lì li raggiungi anche da vicino.</li>
+<li><b>Meteore pericolose</b>: fanno molto più male, a te e ai nemici. Attirali sotto!</li>
+<li><b>Mercante e potenziamenti</b>: vedi subito se un affare è meglio di quello che indossi, e punti e premi stanno in una schermata sola.</li>
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
