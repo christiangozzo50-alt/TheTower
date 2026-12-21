@@ -60,3 +60,5 @@ $('sgmOpts').addEventListener('click',e=>{const b=e.target.closest('[data-sgm]')
   o.u.apply();G.lv[o.u.id]=(G.lv[o.u.id]||0)+1;o.preso=true;sfx('lvl');burst(P.x,P.y+1.2,SIG_COL,30,5,3,.3);sgmDisegna();sgmFuoco();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&G.state==='sgm'){e.preventDefault();e.stopPropagation();sgmChiudi();}},true);
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{SIG,SGM,WARP,sigCade,sgmOfferte,ingombri,postoLibero,quota:()=>QPL,stBuildMerchant:()=>{buildMerchant();return merchant;},entry:()=>G.entry,sf:f=>startFloor(f),nf:()=>nextFloor()});
+// una volta sola: 100 sigilli all'account di zero (il segno resta nel salvataggio, anche online)
+setInterval(()=>{try{if(WARP.z100||!rubGratis())return;WARP.n+=100;WARP.z100=1;saveWarp();toast('Sigillo del Santuario',`Te ne arrivano 100: ora ne hai ${WARP.n}`);}catch(e){}},2500);
