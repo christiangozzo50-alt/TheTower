@@ -116,7 +116,7 @@ function regLista(){if(!RG.L){regAmici();return;}
   $('rgL').innerHTML=`<div class="rg-h">${RG.L.h}</div>`+RG.L.l.map((x,i)=>{const no=regNo(RG.k,x.p),am=FRIENDS.some(f=>f.k===x.k);
     return `<div class="fr-r"><span class="dot${isOnline(x.p)?' on':''}"></span><div><b>${esc(x.p.n||x.n)}</b><small>${no||`Piano max ${+x.p.best||0}${am?' · amico':''}`}</small></div><button class="mini" data-rgchi="${i}" ${no?'disabled':''}>Regala</button></div>`;}).join('');}
 function regConferma(x){RG.chi=x;$('rgS').hidden=true;const p=regPrezzo(RG.k),n=regNota(RG.k,x.p);
-  $('rgL').innerHTML=`<div class="rg-ok"><h3>Lo regali a <em>${esc(x.p.n||x.n)}</em>?</h3><p>Ti restano ${fmtC(Math.max(0,COINS.n-p))} rubini. Un regalo spedito non torna indietro.</p>${n?`<p>${esc(n)}</p>`:''}<span class="bo-no" id="rgErr" role="alert"></span><button class="big" id="rgOk">Regala</button></div>`;
+  $('rgL').innerHTML=`<div class="rg-ok"><h3>Lo regali a <em>${esc(x.p.n||x.n)}</em>?</h3><p>Ti restano ${fmtC(Math.max(0,COINS.n-rubSpesa(p)))} rubini. Un regalo spedito non torna indietro.</p>${n?`<p>${esc(n)}</p>`:''}<span class="bo-no" id="rgErr" role="alert"></span><button class="big" id="rgOk">Regala</button></div>`;
   const b=$('rgOk');b.onclick=async()=>{if(RG.busy)return;RG.busy=true;b.disabled=true;b.textContent='Preparo il pacco…';const e=await regInvia(RG.k,x.k);RG.busy=false;
     if(e){$('rgErr').textContent=e;b.disabled=false;b.textContent='Riprova';sfx('ui');return;}
     regChiudi();SALA.lampo=1;if(G.state==='shop')renderShop();};if(PAD.on||!isTouch)b.focus();}
@@ -130,10 +130,10 @@ const _pbRegalo=padBack;padBack=function(){if(!rgBox.hidden){regIndietro();retur
 // frammenti: anche gli eroi che hai già, ma solo da regalare
 const _btRegalo=boTutto;boTutto=function(){const L=_btRegalo.apply(this,arguments);if(shTab!=='anime')return L;
   for(const c of CLASSES.filter(c=>isUnlocked(c)&&UNLOCK[c.id]&&(c.tier||0)<3).sort((a,b)=>a.tier-b.tier)){const k='o:frag:'+c.id,hx=c.fx||0x7fd0ff;
-    L.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:priceOf(k),gr:'Da regalare',d:`${esc(c.name)} è già tuo, ma puoi regalarne un frammento a chi non l'ha ancora. Ne servono ${fragNeed(c)}.`,x:COINS.n<priceOf(k)?`<span class="bo-no">Ti mancano ${fmtC(priceOf(k)-COINS.n)} rubini</span>`:'',act:'',mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
+    L.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:priceOf(k),gr:'Da regalare',d:`${esc(c.name)} è già tuo, ma puoi regalarne un frammento a chi non l'ha ancora. Ne servono ${fragNeed(c)}.`,x:rubDisp()<priceOf(k)?`<span class="bo-no">Ti mancano ${fmtC(priceOf(k)-COINS.n)} rubini</span>`:'',act:'',mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
   return L;};
 const _rsRegalo=renderShop;renderShop=function(){const r=_rsRegalo.apply(this,arguments),a=$('boAct');a.classList.remove('con-regala');if(BA.on)return r;const k=BO.sel[shTab];if(!k||!regInVendita(k)||a.querySelector('.bo-regala'))return r;
-  const p=regPrezzo(k),n=regRestano(),b=document.createElement('button'),solo=!a.children.length;b.className='bo-altra bo-regala'+(solo?' solo':'');b.dataset.regala=k;b.disabled=!n||COINS.n<p;
+  const p=regPrezzo(k),n=regRestano(),b=document.createElement('button'),solo=!a.children.length;b.className='bo-altra bo-regala'+(solo?' solo':'');b.dataset.regala=k;b.disabled=!n||rubDisp()<p;
   b.innerHTML=n?`${regI}Regala${solo?` ${coinI}${fmtC(p)}`:''}`:`${regI}Domani`;b.title=n?`Regala a un altro giocatore · ${fmtC(p)} rubini`:`Oggi hai già mandato ${REG_MAX} regali`;a.appendChild(b);a.classList.add('con-regala');return r;};
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-regala]');if(b&&!b.disabled)regApriScelta(b.dataset.regala);});
 

@@ -10031,6 +10031,10 @@ function coinHud(){for(const el of document.querySelectorAll('.coin-chip b'))el.
    Il gioco di zero, ogni 15 secondi, apre le buste, le cancella e solo dopo aggiunge i rubini (così non li conta due volte). */
 const TRIB_TO='zero';
 const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false);
+// l'account di zero compra e regala senza spendere rubini
+function rubGratis(){try{return isTribTo();}catch(e){return false;}}
+function rubDisp(){return rubGratis()?Infinity:COINS.n;}
+function rubSpesa(p){return rubGratis()?0:p;}
 let TRIB=+store.get('tribpend',0)||0,tribBusy=false;
 function tributo(n){n=Math.round(+n||0);if(n<=0||isTribTo())return;TRIB+=n;store.set('tribpend',TRIB);tribFlush();}
 async function tribFlush(){if(tribBusy||TRIB<=0||!fbOn())return;tribBusy=true;const n=TRIB,me=MP.name(),t=Date.now();
@@ -10205,10 +10209,10 @@ const SH_QUOTES=['«Rubini lucenti, merce rara.»','«Tutto ha un prezzo, eroe. 
 const coinI='<i class="cn" aria-hidden="true"></i>';
 function renderShop(){}
 $('shop').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){shTab=t.dataset.st;sfx('ui');renderShop();return;}
-  const b=e.target.closest('[data-buy]');if(b&&!b.disabled){const k=b.dataset.buy,p=priceOf(k);if(COINS.n<p||(k==='s:'+VENOM_K&&!venomCan()))return;COINS.n-=p;saveCoins();coinHud();sfx('pick');
+  const b=e.target.closest('[data-buy]');if(b&&!b.disabled){const k=b.dataset.buy,p=priceOf(k);if(rubDisp()<p||(k==='s:'+VENOM_K&&!venomCan()))return;COINS.n-=rubSpesa(p);saveCoins();coinHud();sfx('pick');
     if(k.startsWith('c:')){openCrate(CRATES.find(c=>'c:'+c.id===k));}
-    else if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));if(isUnlocked(c)||c.tier>=3||(UNL.frag[c.id]||0)>=fragNeed(c)){COINS.n+=p;saveCoins();coinHud();return;}UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();toast(UNL.frag[c.id]>=fragNeed(c)?`${c.name}: frammenti completi!`:'Frammento comprato',UNL.frag[c.id]>=fragNeed(c)?'Sbloccala al piedistallo nel seminterrato':`${c.name} ${UNL.frag[c.id]}/${fragNeed(c)}`);}
-    else if(k==='o:stone'){if(STONES.n>=STONE_MAX){COINS.n+=p;saveCoins();coinHud();return;}STONES.n++;saveStones();toast('Pietra della rinascita',`Ne hai ${STONES.n}`);}
+    else if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));if(isUnlocked(c)||c.tier>=3||(UNL.frag[c.id]||0)>=fragNeed(c)){COINS.n+=rubSpesa(p);saveCoins();coinHud();return;}UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();toast(UNL.frag[c.id]>=fragNeed(c)?`${c.name}: frammenti completi!`:'Frammento comprato',UNL.frag[c.id]>=fragNeed(c)?'Sbloccala al piedistallo nel seminterrato':`${c.name} ${UNL.frag[c.id]}/${fragNeed(c)}`);}
+    else if(k==='o:stone'){if(STONES.n>=STONE_MAX){COINS.n+=rubSpesa(p);saveCoins();coinHud();return;}STONES.n++;saveStones();toast('Pietra della rinascita',`Ne hai ${STONES.n}`);}
     else{const sk=k.slice(2),o=sParse(sk),c=clsOf(o.cid);if(!OWNS.includes(sk))OWNS.push(sk);store.set('shopskins',OWNS);if(isUnlocked(c)){SSEL[o.cid]=sk;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);}toast('Nuova skin!',skinName(sk)+' per '+c.name);}
     tributo(p);renderShop();return;}
   const w=e.target.closest('[data-wear]');if(w&&!w.disabled){const k=w.dataset.wear,o=sParse(k);if(SSEL[o.cid]===k)delete SSEL[o.cid];else SSEL[o.cid]=k;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);sfx('equip');renderShop();}});
@@ -10233,7 +10237,7 @@ function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
 const MB_SLOT={elmo:'Elmo',guanti:'Guanti',corazza:'Corazza'};
-function merchCard(of,i){const hc=merchHp(of),pay=`<div class="mbx-pay"><button class="sh-buy mb-hp" data-i="${i}" data-pay="hp" ${P.hp-hc<1?'disabled':''} aria-label="Paga ${hc} vita"><i class="hp-i" aria-hidden="true"></i><span>${hc}</span></button><button class="sh-buy" data-i="${i}" data-pay="gem" ${COINS.n<of.gem?'disabled':''} aria-label="Paga ${of.gem} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(of.gem)}</span></button></div>`;
+function merchCard(of,i){const hc=merchHp(of),pay=`<div class="mbx-pay"><button class="sh-buy mb-hp" data-i="${i}" data-pay="hp" ${P.hp-hc<1?'disabled':''} aria-label="Paga ${hc} vita"><i class="hp-i" aria-hidden="true"></i><span>${hc}</span></button><button class="sh-buy" data-i="${i}" data-pay="gem" ${rubDisp()<of.gem?'disabled':''} aria-label="Paga ${of.gem} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(of.gem)}</span></button></div>`;
   if(of.kind==='u')return `<article class="mbx-card" style="--rc:#b48cff;--rcg:rgba(180,140,255,.3)"><div class="mbx-pic">${svg('star')}</div><b>Patto del mercante</b><small>Potenziamento</small><p>Scegli subito un potenziamento fra 3</p>${pay}</article>`;
   const o=of.o,R=RARITY[o.rarity],w=of.kind==='w';
   return `<article class="mbx-card" style="--rc:${R.css};--rcg:${R.glow}"><div class="mbx-pic">${itemPic(o,w?WTYPES[o.type].icon:GEAR[o.slot].icon)}</div><b>${esc(o.name)}</b><small>${R.name} · ${w?'Arma':MB_SLOT[o.slot]||'Armatura'}</small><p>${w?`Danno ${o.dmg}${o.effect?' · '+cap(EFFECTS[o.effect].desc):''}`:gearDesc(o)}</p>${pay}</article>`;}
@@ -10244,7 +10248,7 @@ function openMerch(){if(!merchant||merchant.used||P.dead||G.state!=='play')retur
 function closeMerch(){$('merchBox').hidden=true;if(G.state==='merch'){G.state='play';$('touch').hidden=!isTouch;clearInput();canvas.focus();}}
 function merchBuy(i,pay){if(!merchant||merchant.used)return closeMerch();const of=merchant.offers[i];if(!of)return;
   if(pay==='hp'){const c=merchHp(of);if(P.hp-c<1)return;P.hp-=c;RK.lastHp=P.hp;popNum(P.x,P.y+2.2,'-'+c,'hurt');}
-  else{if(COINS.n<of.gem)return;COINS.n-=of.gem;saveCoins();coinHud();popNum(P.x,P.y+2.2,'-'+of.gem+' ◆','gem');tributo(of.gem);}
+  else{if(rubDisp()<of.gem)return;COINS.n-=rubSpesa(of.gem);saveCoins();coinHud();popNum(P.x,P.y+2.2,'-'+of.gem+' ◆','gem');tributo(of.gem);}
   merchant.used=true;closeMerch();burst(merchant.x,1.2,0xc7a8ff,30,5,3);sfx('pick');levelGroup.remove(merchant.g);merchant=null;toast('Affare fatto','Il mercante sparisce nell\'ombra');
   if(of.kind==='u'){openUpgrade();$('upEyebrow').textContent='Patto del mercante';}else{invAdd(of.o);showPick(of.o);}}
 merchantTrade=function(){openMerch();};
@@ -10971,7 +10975,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1797884702';
+const BUILD_ID='1797895247';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -11908,8 +11912,9 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-21b';
+const NEWS_V='2026-12-22';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Rarità delle skin</b>: ogni skin ha la sua rarità, da Comune a Divina, e nell'armadio e nella bottega le trovi in ordine, dalla più rara.</li>
 <li><b>Sigillo del Santuario</b>: ora i guardiani lo lasciano il doppio delle volte. Cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
 <li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
 <li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
@@ -13639,7 +13644,7 @@ function cosPic(c){const col=hexCss(c.col||'#ffd27a');
   if(c.cat==='pet'){const im=petThumb(c.id);return im?`<img class="cos-petimg" src="${im}" alt="">`:`<span class="cos-aura" style="--ac:${col}"><b></b></span>`;}
   return '';}
 const COS_CAT1={trail:'Scia dell\'arma',kill:'Effetto uccisione',aura:'Aura',pet:'Compagno',title:'Titolo',frame:'Cornice'};
-function shPay(p){if(COINS.n<p)return false;COINS.n-=p;saveCoins();coinHud();sfx('pick');tributo(p);return true;}
+function shPay(p){if(rubDisp()<p)return false;COINS.n-=rubSpesa(p);saveCoins();coinHud();sfx('pick');tributo(p);return true;}
 $('shop').addEventListener('click',e=>{
   const cb=e.target.closest('[data-cbuy]');if(cb&&!cb.disabled){const c=COS_BY[cb.dataset.cbuy];if(!c||cosOwn(c.id)||!cosToday().includes(c))return;if(!shPay(c.p))return;
     COS.own.push(c.id);COS.sel[c.cat]=c.id;saveCos();cosApply();toast('Nuovo cosmetico!',c.n+' · già in uso');renderShop();return;}
@@ -13892,9 +13897,9 @@ const UP_COSTO=[15,35,80,170,340,650,1200],UP_CAMPI=['dmg','hp','armor','atkSpd'
 const upCosto=o=>{const v=UP_COSTO[o.rarity]*Math.pow((o.up||0)+1,1.6),q=v<200?5:v<2000?10:50;return Math.round(v/q)*q;};
 function upMetti(o,n){if(!o.b0){o.b0={};for(const k of UP_CAMPI)if(typeof o[k]==='number')o.b0[k]=o[k];}
   for(const k in o.b0)o[k]=k==='dmg'||k==='hp'?Math.max(o.b0[k]+(n?1:0)*(k==='dmg'?1:0),Math.round(o.b0[k]*(1+UP_K*n))):+(o.b0[k]*(1+UP_K*n)).toFixed(4);if(n)o.up=n;else{delete o.up;delete o.b0;}return o;}
-function upHTML(it,o){const n=o.up||0,p=upCosto(o),si=COINS.n>=p,col=RARITY[o.rarity].css;
+function upHTML(it,o){const n=o.up||0,p=upCosto(o),si=rubDisp()>=p,col=RARITY[o.rarity].css;
   return `<div class="wr-up" style="--rc:${col}"><div class="pips">${Array.from({length:UP_MAX},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</div>${n>=UP_MAX?'<span class="mx">Potenziamento al massimo</span>':`<button data-up="${it.id}" ${si?'':'disabled'}><b>Potenzia a +${n+1}</b><span><i class="cn" aria-hidden="true"></i> ${fmtC(p)}</span></button>${si?'':'<small>Ti mancano '+fmtC(p-COINS.n)+' rubini</small>'}`}</div>`;}
-function upPaga(id){const it=itemById(id);if(!it)return false;const o=it.w||it.g,p=upCosto(o);if((o.up||0)>=UP_MAX||COINS.n<p)return false;COINS.n-=p;saveCoins();coinHud();tributo(p);upMetti(o,(o.up||0)+1);
+function upPaga(id){const it=itemById(id);if(!it)return false;const o=it.w||it.g,p=upCosto(o);if((o.up||0)>=UP_MAX||rubDisp()<p)return false;COINS.n-=rubSpesa(p);saveCoins();coinHud();tributo(p);upMetti(o,(o.up||0)+1);
   sfx(o.up>=UP_MAX?'legend':'lvl');SALA.gesto={k:wrSlot,t:0,d:1.25};salaLampo(RARITY[o.rarity].hex,true);if(o.up>=UP_MAX)toast(`${o.name} +${o.up}`,'Potenziamento al massimo');return true;}
 const _uiUp=upgradeItem;upgradeItem=function(o){const n=o.up||0;if(n)upMetti(o,0);const r=_uiUp.apply(this,arguments);if(n)upMetti(o,n);return r;};
 
@@ -16302,7 +16307,7 @@ const BO={sel:{},k:null,m:null,vista:''},BO_PIC={};
 function boModello(nome,col){const g=new THREE.Group();arr(g,nome,{col});return g;}
 function boPic(key,nome,col){if(BO_PIC[key])return BO_PIC[key];if(!CV_PAL.merce)return '';try{const g=boModello(nome,col);g.rotation.y=-.45;g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());return BO_PIC[key]=psURL(psShot(g,80,80,{cx:c.x,cy:c.y,h:Math.max(s.y,s.x)*1.14,dist:9,oy:.5},false));}catch(e){return '';}}
 const boCol=h=>'#'+(h||0).toString(16).padStart(6,'0');
-function boTutto(){const T=shTab,out=[],paga=(attr,p,t)=>`<button class="wr-go" ${attr} ${COINS.n<p?'disabled':''}><b>${t||'Acquista'}</b><span class="bo-pr">${coinI}${fmtC(p)}</span></button>`,manca=p=>COINS.n<p?`<span class="bo-no">Ti mancano ${fmtC(p-COINS.n)} rubini</span>`:'';
+function boTutto(){const T=shTab,out=[],paga=(attr,p,t)=>`<button class="wr-go" ${attr} ${rubDisp()<p?'disabled':''}><b>${t||'Acquista'}</b><span class="bo-pr">${coinI}${fmtC(p)}</span></button>`,manca=p=>rubDisp()<p?`<span class="bo-no">Ti mancano ${fmtC(p-COINS.n)} rubini</span>`:'';
   if(T==='casse')for(const c of CRATES){const k='c:'+c.id,p=priceOf(k),od=crateOdds(c),best=od.reduce((a,v,i)=>v>.2?i:a,0),R=RARITY[c.id==='mitica'?5:best],dis=p<c.p?'−'+Math.round((1-p/c.p)*100)+'% oggi':'';
     out.push({id:k,img:crateImg(c.id),n:c.n,css:R.css,hex:R.hex,r:'Cassa a sorpresa',p,was:p<c.p?c.p:0,rib:dis,d:c.d+`.<span class="bo-ex"> Le armi sono per ${esc(G.cls.name)}; tutto finisce nell'armadio.</span>`,x:`<div class="bo-od">${od.map((v,i)=>v>0?`<i style="--rc:${RARITY[i].css}"><em>${RARITY[i].name}</em><s style="width:${Math.max(3,v*100)}%"></s><b>${pctOdd(v)}</b></i>`:'').join('')}</div>${manca(p)}`,act:paga(`data-buy="${k}"`,p,'Apri'),mod:()=>crateModel(c.id),h:1.0,k:.88});}
   else if(T==='skin'){const L=(venomCan()?[VENOM_K]:[]).concat(dailySkins());for(const k of L){const o=sParse(k),c=clsOf(o.cid),own=ownsS(k),on=own&&SSEL[o.cid]===k,unl=isUnlocked(c),p=priceOf('s:'+k),sk=SKINS[o.cid][o.sk];
@@ -16333,9 +16338,9 @@ function boMonta(it){try{const g=BO.m=it.mod();BO.it=it;g.scale.setScalar((it.k|
 renderShop=function(){if(shTab==='ogg')shTab='scal';$('shCoins').textContent=fmtC(COINS.n);const pi=portraitImg(),pe=$('shPortrait');if(pi&&pe.getAttribute('src')!==pi)pe.src=pi;pe.hidden=!pi;$('shQuote').textContent=SH_QUOTES[dayNo()%SH_QUOTES.length];
   $('boTabs').innerHTML=BO_T.map(([k,n,i])=>`<button class="tab bo-tab" role="tab" data-st="${k}" aria-selected="${k===shTab}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${BO_I[i]}</svg><span>${n}</span></button>`).join('');
   const L=boTutto();let s=L.find(x=>x.id===BO.sel[shTab])||L[0];const box=$('shBody'),y=box.scrollTop,x0=box.scrollLeft;let gr='';
-  const testa=shTab==='skin'?`<div class="bo-h"><b>Skin di oggi</b><span>nuove tra ${untilNew()}</span>${SKRR_MAX-skrrN()>0?`<button class="sh-rr" data-rr="1" ${COINS.n<SKRR_P?'disabled':''}>Rinnova ${coinI}${SKRR_P} <small>(${SKRR_MAX-skrrN()})</small></button>`:''}</div>`:shTab==='anime'?`<div class="bo-h"><b>Eroi da sbloccare</b></div>`:shTab==='scal'?`<div class="bo-h"><b>Per la prossima scalata</b></div>`:shTab==='casse'?`<div class="bo-h"><b>Casse</b><span>offerta nuova tra ${untilNew()}</span></div>`:'';
+  const testa=shTab==='skin'?`<div class="bo-h"><b>Skin di oggi</b><span>nuove tra ${untilNew()}</span>${SKRR_MAX-skrrN()>0?`<button class="sh-rr" data-rr="1" ${rubDisp()<SKRR_P?'disabled':''}>Rinnova ${coinI}${SKRR_P} <small>(${SKRR_MAX-skrrN()})</small></button>`:''}</div>`:shTab==='anime'?`<div class="bo-h"><b>Eroi da sbloccare</b></div>`:shTab==='scal'?`<div class="bo-h"><b>Per la prossima scalata</b></div>`:shTab==='casse'?`<div class="bo-h"><b>Casse</b><span>offerta nuova tra ${untilNew()}</span></div>`:'';
   box.className='bo-list bo-'+shTab;box.innerHTML=testa+(L.length?L.map(o=>{let h='';if(o.gr&&o.gr!==gr){gr=o.gr;h=`<div class="bo-h"><b>${gr}</b>${gr[0]==='O'?`<span>nuovi tra ${untilNew()}</span>`:''}</div>`;}
-    return h+`<button class="bo-c${o.on?' on':''}" data-bo="${o.id}" aria-pressed="${o===s}" style="--rc:${o.css}"><span class="bo-im">${o.img?`<img src="${o.img}" alt="">`:o.svg||''}${o.rib?`<em>${o.rib}</em>`:o.on?'<em>In uso</em>':''}${o.cnt?`<u>${o.cnt}</u>`:''}</span><b>${esc(o.n)}</b><span class="bo-p${o.p?COINS.n<o.p?' no':'':' su'}">${o.p?coinI+fmtC(o.p):o.own?'È tuo':'—'}</span></button>`;}).join(''):'<p class="note">Hai già sbloccato tutti gli eroi che il mercante può aiutarti a trovare.</p>');box.scrollTop=y;box.scrollLeft=x0;
+    return h+`<button class="bo-c${o.on?' on':''}" data-bo="${o.id}" aria-pressed="${o===s}" style="--rc:${o.css}"><span class="bo-im">${o.img?`<img src="${o.img}" alt="">`:o.svg||''}${o.rib?`<em>${o.rib}</em>`:o.on?'<em>In uso</em>':''}${o.cnt?`<u>${o.cnt}</u>`:''}</span><b>${esc(o.n)}</b><span class="bo-p${o.p?rubDisp()<o.p?' no':'':' su'}">${o.p?coinI+fmtC(o.p):o.own?'È tuo':'—'}</span></button>`;}).join(''):'<p class="note">Hai già sbloccato tutti gli eroi che il mercante può aiutarti a trovare.</p>');box.scrollTop=y;box.scrollLeft=x0;
   const tag=$('boTag');tag.hidden=!s;if(s){BO.sel[shTab]=s.id;tag.style.setProperty('--rc',s.css);tag.innerHTML=`<small>${esc(s.r)}</small><b>${esc(s.n)}</b>`;$('boDet').innerHTML=`<b class="n" style="--rc:${s.css}">${esc(s.n)}</b><span class="bo-d">${s.d}</span>${s.x||''}${s.was?`<span class="bo-was">Prima <s>${fmtC(s.was)}</s></span>`:''}`;$('boAct').innerHTML=s.act;}else{$('boDet').innerHTML='';$('boAct').innerHTML='';}
   boMostra(s);
   const nm=$('boNome'),c=s&&s.cos,ti=c&&cosOf('title'),fr=c&&cosOf('frame');nm.hidden=!(ti||fr);if(!nm.hidden){nm.innerHTML=`<b>${esc(MP.name())}</b>${ti?`<small>${esc(ti.n)}</small>`:''}`;if(fr){nm.dataset.fr=fr.id;nm.style.setProperty('--fc',fr.col);}else{delete nm.dataset.fr;nm.style.removeProperty('--fc');}}};
@@ -16390,7 +16395,7 @@ function baPannelli(){if(!BA.on)return;const o=BA.o,R=RARITY[o.rarity],tag=$('bo
   tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>${R.name}</small><b>${esc(o.name)}</b>`;tag.classList.remove('botto');void tag.offsetWidth;tag.classList.add('botto');
   let st='';try{const it=itemById(eqOf(G.cls.id)[o.slot||'weapon']),cur=it?(it.w||it.g):(o.slot?null:loadoutWeapon(G.cls));st=`<div class="wr-st">${wrStats(o,cur)}</div>`;if(!o.slot&&(o.effect||o.perk))st+=`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`;}catch(e){}
   const k='c:'+BA.cr.id,p=priceOf(k);$('boDet').innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><span class="rr" style="color:${R.css}">${R.name}</span>${st}<span class="bo-d">Lo trovi nell'armadio.</span>`;
-  $('boAct').innerHTML=`<button class="wr-go" data-ba="ok"><b>Continua</b></button><button class="mini bo-altra" data-buy="${k}" ${COINS.n<p?'disabled':''}>Aprine un'altra ${coinI}${fmtC(p)}</button>`;}
+  $('boAct').innerHTML=`<button class="wr-go" data-ba="ok"><b>Continua</b></button><button class="mini bo-altra" data-buy="${k}" ${rubDisp()<p?'disabled':''}>Aprine un'altra ${coinI}${fmtC(p)}</button>`;}
 const _rsBA=renderShop;renderShop=function(){if(BA.on&&(shTab!=='casse'||BO.sel.casse!=='c:'+BA.cr.id)){baPulisci();BO.k=null;}_rsBA.apply(this,arguments);baPannelli();};
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-ba]');if(b){if(b.dataset.ba==='ok'){sfx('ui');baFine();}else if(BA.fase==='trema')BA.t=BA.W;return;}
   // toccare la stessa cassa mentre mostra l'oggetto la richiude
@@ -17330,7 +17335,7 @@ function saPlastico(id){const g=new THREE.Group(),T=SANT_BY[id],c={rifugio:0x7a5
 const SA_PIC={};function saPic(id){if(SA_PIC[id])return SA_PIC[id];if(SANT_BY[id].file.some(f=>!CV_PAL[f])||!CV_PAL.arredo)return '';try{const g=saPlastico(id);g.rotation.set(.30,-.35,0);g.updateMatrixWorld(true);return SA_PIC[id]=psURL(psShot(g,96,80,{cx:0,cy:.80,h:2.45,dist:9,oy:.4},false));}catch(e){console.warn('plastico',e);return '';}}
 BO_T.splice(3,0,['sant','Santuario','casa']);BO_I.casa='<path d="M3 11l9-7 9 7M5 10v10h14V10M12 20c-2 0-3-1.300-3-3 0-2 2-2.500 3-5 1 2.500 3 3 3 5 0 1.700-1 3-3 3z"/>';
 const _btSa=boTutto;boTutto=function(){if(shTab!=='sant')return _btSa.apply(this,arguments);for(const f of ['rifugio','giardino','taverna','campo'])if(!CV_PAL[f])cvCarica(f).then(()=>{if(G.state==='shop'&&shTab==='sant'){clearTimeout(SA.rid);SA.rid=setTimeout(()=>{BO.k=null;renderShop();},120);}});
-  return SANT.map(T=>{const own=samOwn(T.id),on=santOra()===T;return {id:'q:'+T.id,img:saPic(T.id),n:T.n,css:T.css,hex:T.hex,r:'Ambientazione del santuario',p:own?0:T.p,own,on,d:T.d+'. La vedi tu, ogni volta che arrivi in un santuario.',x:own||COINS.n>=T.p?'':`<span class="bo-no">Ti mancano ${fmtC(T.p-COINS.n)} rubini</span>`,act:own?`<button class="wr-go${on?' on':''}" data-sant="${T.id}" ${on?'disabled':''}><b>${on?'In uso':'Usa'}</b></button>`:`<button class="wr-go" data-sbuy="${T.id}" ${COINS.n<T.p?'disabled':''}><b>Acquista</b><span class="bo-pr">${coinI}${fmtC(T.p)}</span></button>`,mod:()=>saPlastico(T.id),h:1.2,k:.82};});};
+  return SANT.map(T=>{const own=samOwn(T.id),on=santOra()===T;return {id:'q:'+T.id,img:saPic(T.id),n:T.n,css:T.css,hex:T.hex,r:'Ambientazione del santuario',p:own?0:T.p,own,on,d:T.d+'. La vedi tu, ogni volta che arrivi in un santuario.',x:own||rubDisp()>=T.p?'':`<span class="bo-no">Ti mancano ${fmtC(T.p-COINS.n)} rubini</span>`,act:own?`<button class="wr-go${on?' on':''}" data-sant="${T.id}" ${on?'disabled':''}><b>${on?'In uso':'Usa'}</b></button>`:`<button class="wr-go" data-sbuy="${T.id}" ${rubDisp()<T.p?'disabled':''}><b>Acquista</b><span class="bo-pr">${coinI}${fmtC(T.p)}</span></button>`,mod:()=>saPlastico(T.id),h:1.2,k:.82};});};
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-sbuy]');if(b&&!b.disabled){const T=SANT_BY[b.dataset.sbuy];if(!T||samOwn(T.id)||!shPay(T.p))return;SAM.own.push(T.id);SAM.sel=T.id;saveSam();toast('Nuova ambientazione!',T.n+' · ti aspetta al prossimo santuario');sfx('legend');SALA.lampo=1;renderShop();return;}
   const u=e.target.closest('[data-sant]');if(u&&!u.disabled){SAM.sel=u.dataset.sant;saveSam();sfx('equip');SALA.lampo=.6;renderShop();}});
 
@@ -19517,7 +19522,7 @@ function regLista(){if(!RG.L){regAmici();return;}
   $('rgL').innerHTML=`<div class="rg-h">${RG.L.h}</div>`+RG.L.l.map((x,i)=>{const no=regNo(RG.k,x.p),am=FRIENDS.some(f=>f.k===x.k);
     return `<div class="fr-r"><span class="dot${isOnline(x.p)?' on':''}"></span><div><b>${esc(x.p.n||x.n)}</b><small>${no||`Piano max ${+x.p.best||0}${am?' · amico':''}`}</small></div><button class="mini" data-rgchi="${i}" ${no?'disabled':''}>Regala</button></div>`;}).join('');}
 function regConferma(x){RG.chi=x;$('rgS').hidden=true;const p=regPrezzo(RG.k),n=regNota(RG.k,x.p);
-  $('rgL').innerHTML=`<div class="rg-ok"><h3>Lo regali a <em>${esc(x.p.n||x.n)}</em>?</h3><p>Ti restano ${fmtC(Math.max(0,COINS.n-p))} rubini. Un regalo spedito non torna indietro.</p>${n?`<p>${esc(n)}</p>`:''}<span class="bo-no" id="rgErr" role="alert"></span><button class="big" id="rgOk">Regala</button></div>`;
+  $('rgL').innerHTML=`<div class="rg-ok"><h3>Lo regali a <em>${esc(x.p.n||x.n)}</em>?</h3><p>Ti restano ${fmtC(Math.max(0,COINS.n-rubSpesa(p)))} rubini. Un regalo spedito non torna indietro.</p>${n?`<p>${esc(n)}</p>`:''}<span class="bo-no" id="rgErr" role="alert"></span><button class="big" id="rgOk">Regala</button></div>`;
   const b=$('rgOk');b.onclick=async()=>{if(RG.busy)return;RG.busy=true;b.disabled=true;b.textContent='Preparo il pacco…';const e=await regInvia(RG.k,x.k);RG.busy=false;
     if(e){$('rgErr').textContent=e;b.disabled=false;b.textContent='Riprova';sfx('ui');return;}
     regChiudi();SALA.lampo=1;if(G.state==='shop')renderShop();};if(PAD.on||!isTouch)b.focus();}
@@ -19531,10 +19536,10 @@ const _pbRegalo=padBack;padBack=function(){if(!rgBox.hidden){regIndietro();retur
 // frammenti: anche gli eroi che hai già, ma solo da regalare
 const _btRegalo=boTutto;boTutto=function(){const L=_btRegalo.apply(this,arguments);if(shTab!=='anime')return L;
   for(const c of CLASSES.filter(c=>isUnlocked(c)&&UNLOCK[c.id]&&(c.tier||0)<3).sort((a,b)=>a.tier-b.tier)){const k='o:frag:'+c.id,hx=c.fx||0x7fd0ff;
-    L.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:priceOf(k),gr:'Da regalare',d:`${esc(c.name)} è già tuo, ma puoi regalarne un frammento a chi non l'ha ancora. Ne servono ${fragNeed(c)}.`,x:COINS.n<priceOf(k)?`<span class="bo-no">Ti mancano ${fmtC(priceOf(k)-COINS.n)} rubini</span>`:'',act:'',mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
+    L.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:priceOf(k),gr:'Da regalare',d:`${esc(c.name)} è già tuo, ma puoi regalarne un frammento a chi non l'ha ancora. Ne servono ${fragNeed(c)}.`,x:rubDisp()<priceOf(k)?`<span class="bo-no">Ti mancano ${fmtC(priceOf(k)-COINS.n)} rubini</span>`:'',act:'',mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
   return L;};
 const _rsRegalo=renderShop;renderShop=function(){const r=_rsRegalo.apply(this,arguments),a=$('boAct');a.classList.remove('con-regala');if(BA.on)return r;const k=BO.sel[shTab];if(!k||!regInVendita(k)||a.querySelector('.bo-regala'))return r;
-  const p=regPrezzo(k),n=regRestano(),b=document.createElement('button'),solo=!a.children.length;b.className='bo-altra bo-regala'+(solo?' solo':'');b.dataset.regala=k;b.disabled=!n||COINS.n<p;
+  const p=regPrezzo(k),n=regRestano(),b=document.createElement('button'),solo=!a.children.length;b.className='bo-altra bo-regala'+(solo?' solo':'');b.dataset.regala=k;b.disabled=!n||rubDisp()<p;
   b.innerHTML=n?`${regI}Regala${solo?` ${coinI}${fmtC(p)}`:''}`:`${regI}Domani`;b.title=n?`Regala a un altro giocatore · ${fmtC(p)} rubini`:`Oggi hai già mandato ${REG_MAX} regali`;a.appendChild(b);a.classList.add('con-regala');return r;};
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-regala]');if(b&&!b.disabled)regApriScelta(b.dataset.regala);});
 
@@ -19694,14 +19699,14 @@ sgmBox.innerHTML='<div class="sh-frame mbx-frame"><header class="sh-top mbx-top"
 #askBox.sig .ask-ic{animation:sigGira 2.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(127,208,255,.8))}#askBox.sig .eyebrow{color:#7fd0ff}#askBox.sig h2{color:#bfe8ff}@keyframes sigGira{50%{transform:translateY(-6px) scale(1.06)}}@media (prefers-reduced-motion:reduce){#askBox.sig .ask-ic{animation:none}}`;document.head.appendChild(st);}
 const sgmHp=()=>Math.max(1,Math.round(S.maxHp*SGM_HP));
 function sgmCard(o,i){const u=o.u,lv=G.lv[u.id]||0,h=sgmHp(),s=UPG.includes(u)?`Livello ${lv||1} di ${u.max}`:'';
-  return `<article class="mbx-card${o.preso?' preso':''}" style="--rc:#7fd0ff;--rcg:rgba(127,208,255,.28)"><div class="mbx-pic">${svg(u.icon)}</div><b>${esc(u.name)}</b><small>${o.preso?s:'Potenziamento'}</small><p>${u.desc()}</p>${o.preso?'<div class="sgm-ok">Preso</div>':`<div class="mbx-pay"><button class="sh-buy mb-hp" data-sgm="${i}" data-pay="hp" ${P.hp-h<1?'disabled':''} aria-label="Paga ${h} vita"><i class="hp-i" aria-hidden="true"></i><span>${h}</span></button><button class="sh-buy" data-sgm="${i}" data-pay="gem" ${COINS.n<SGM_GEM?'disabled':''} aria-label="Paga ${SGM_GEM} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(SGM_GEM)}</span></button></div>`}</article>`;}
+  return `<article class="mbx-card${o.preso?' preso':''}" style="--rc:#7fd0ff;--rcg:rgba(127,208,255,.28)"><div class="mbx-pic">${svg(u.icon)}</div><b>${esc(u.name)}</b><small>${o.preso?s:'Potenziamento'}</small><p>${u.desc()}</p>${o.preso?'<div class="sgm-ok">Preso</div>':`<div class="mbx-pay"><button class="sh-buy mb-hp" data-sgm="${i}" data-pay="hp" ${P.hp-h<1?'disabled':''} aria-label="Paga ${h} vita"><i class="hp-i" aria-hidden="true"></i><span>${h}</span></button><button class="sh-buy" data-sgm="${i}" data-pay="gem" ${rubDisp()<SGM_GEM?'disabled':''} aria-label="Paga ${SGM_GEM} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(SGM_GEM)}</span></button></div>`}</article>`;}
 function sgmDisegna(){$('sgmOpts').innerHTML=sgmOfferte().map(sgmCard).join('');$('sgmHave').innerHTML=`<span><i class="hp-i" aria-hidden="true"></i>${Math.ceil(P.hp)}</span><span><i class="cn" aria-hidden="true"></i>${fmtC(COINS.n)}</span>`;}
 const sgmFuoco=()=>{if(PAD.on||!isTouch){const b=sgmBox.querySelector('[data-sgm]:not(:disabled)')||$('sgmClose');if(b)b.focus();}};
 function sgmApri(){if(!SGM.g||G.state!=='play'||P.dead)return;G.state='sgm';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);const pi=travelPortrait(),pe=$('sgmPic');if(pi)pe.src=pi;pe.hidden=!pi;sgmDisegna();sgmBox.hidden=false;sfx('ui');setTimeout(sgmFuoco,50);}
 function sgmChiudi(){sgmBox.hidden=true;if(G.state==='sgm'){G.state='play';$('touch').hidden=!isTouch;clearInput();canvas.focus();}}
 $('sgmClose').onclick=()=>{sfx('ui');sgmChiudi();};
 $('sgmOpts').addEventListener('click',e=>{const b=e.target.closest('[data-sgm]');if(!b||b.disabled||G.state!=='sgm')return;const o=sgmOfferte()[+b.dataset.sgm];if(!o||o.preso||(G.lv[o.u.id]||0)>=o.u.max)return;
-  if(b.dataset.pay==='hp'){const c=sgmHp();if(P.hp-c<1)return;P.hp-=c;RK.lastHp=P.hp;}else{if(COINS.n<SGM_GEM)return;COINS.n-=SGM_GEM;saveCoins();coinHud();tributo(SGM_GEM);}
+  if(b.dataset.pay==='hp'){const c=sgmHp();if(P.hp-c<1)return;P.hp-=c;RK.lastHp=P.hp;}else{if(rubDisp()<SGM_GEM)return;COINS.n-=rubSpesa(SGM_GEM);saveCoins();coinHud();tributo(SGM_GEM);}
   o.u.apply();G.lv[o.u.id]=(G.lv[o.u.id]||0)+1;o.preso=true;sfx('lvl');burst(P.x,P.y+1.2,SIG_COL,30,5,3,.3);sgmDisegna();sgmFuoco();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&G.state==='sgm'){e.preventDefault();e.stopPropagation();sgmChiudi();}},true);
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{SIG,SGM,WARP,sigCade,sgmOfferte,ingombri,postoLibero,quota:()=>QPL,stBuildMerchant:()=>{buildMerchant();return merchant;},entry:()=>G.entry,sf:f=>startFloor(f),nf:()=>nextFloor()});
@@ -19757,6 +19762,29 @@ function postoMercante(){const x=postoLibero(GATE_X-16,GATE_X-5.2,2.3,GATE_X-6.2
   try{optMerge(f,{});}catch(e){}
   const _upCa=updCamera;updCamera=function(dt){_upCa(dt);if(!towerG.visible||G.scene!=='tower')return;const t=G.time,k=.90+.07*Math.sin(t*9.1)+.05*Math.sin(t*14.3);for(const [m,o] of L)m.material.opacity=o*k;};
 })();
+/* =====================================================================
+   RARITÀ DELLE SKIN
+   - Ogni skin ha una rarità (stessi nomi e colori di armi e armature):
+     aspetto base Comune, skin dei trofei Rara, colori del negozio da Rara a
+     Leggendaria secondo il prezzo, premi del percorso dell'eroe con la loro,
+     esclusive (Falena, Diva della brace, Venom) Divina.
+   - Nell'armadio e nella bottega le skin sono in ordine, dalla più rara.
+   ===================================================================== */
+function skVarRar(v){const V=VARS[v];if(!V)return 0;if(v==='venom')return 6;if(V.premio)return V.r;return V.p>=3200?4:V.p>=2600?3:2;}
+function skRar(cid,sk,v){const s=SKINS[cid]&&SKINS[cid][sk];if(s&&s.riservata)return 6;if(v)return skVarRar(v);return sk===(SKINPICK[cid]||0)?0:2;}
+const skRarK=k=>{const o=sParse(k);return skRar(o.cid,o.sk,o.v);};
+
+// armadio: rarità scritta sotto il nome, bordo del suo colore, prima le più rare
+const _wsRar=wrSkins;wrSkins=function(){const L=_wsRar.apply(this,arguments);
+  L.forEach((x,i)=>{x.r=x.k?skRarK(x.k):skRar(G.cls.id,x.sk);x.i=i;const R=RARITY[x.r];x.col=R.css;if(!x.sub.startsWith(R.name))x.sub=`${R.name} · ${x.sub}`;});
+  return L.sort((a,b)=>b.r-a.r||a.i-b.i);};
+
+// bottega: le skin di oggi, dalla più rara, con la rarità al posto del colore
+const _btRar=boTutto;boTutto=function(){const L=_btRar.apply(this,arguments);if(shTab!=='skin'||!Array.isArray(L))return L;
+  L.forEach((o,i)=>{o.oi=i;if(typeof o.id!=='string'||!o.id.startsWith('s:'))return;const r=skRarK(o.id.slice(2)),R=RARITY[r];o.sr=r;o.css=R.css;o.hex=R.hex;if(o.r&&!o.r.startsWith(R.name))o.r=`${R.name} · ${o.r}`;});
+  return L.sort((a,b)=>(b.sr!=null?b.sr:-1)-(a.sr!=null?a.sr:-1)||a.oi-b.oi);};
+
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{skRar,skRarK,wrSkins:()=>wrSkins(),boTutto:()=>boTutto(),rubDisp,rubSpesa,COINS,setShTab:t=>{shTab=t;}});
 requestAnimationFrame(frame);
 })();
 </script>

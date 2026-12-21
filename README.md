@@ -103,3 +103,4 @@ Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli
 - `src/js/98f-porte.js`: `postoLibero` sceglie dove aprire la porta d'ingresso, `sgombra` toglie gli arredi rimasti davanti, `postoMercante` tiene il mercante lontano dal cancello.
 - Colpo in basso (file 08): `QPL` è la quota della piattaforma su cui atterri; `inQuota` esclude chi sta sotto.
 - `src/js/98g-cancello.js`: il muro con la finestrella davanti alla scala d'uscita.
+- `src/js/98h-rarita-skin.js`: la rarità delle skin e l'ordine nell'armadio e nella bottega. L'account «zero» compra e regala senza spendere rubini (`rubDisp`/`rubSpesa`, file 16).

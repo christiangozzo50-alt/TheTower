@@ -228,6 +228,10 @@ function coinHud(){for(const el of document.querySelectorAll('.coin-chip b'))el.
    Il gioco di zero, ogni 15 secondi, apre le buste, le cancella e solo dopo aggiunge i rubini (così non li conta due volte). */
 const TRIB_TO='zero';
 const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false);
+// l'account di zero compra e regala senza spendere rubini
+function rubGratis(){try{return isTribTo();}catch(e){return false;}}
+function rubDisp(){return rubGratis()?Infinity:COINS.n;}
+function rubSpesa(p){return rubGratis()?0:p;}
 let TRIB=+store.get('tribpend',0)||0,tribBusy=false;
 function tributo(n){n=Math.round(+n||0);if(n<=0||isTribTo())return;TRIB+=n;store.set('tribpend',TRIB);tribFlush();}
 async function tribFlush(){if(tribBusy||TRIB<=0||!fbOn())return;tribBusy=true;const n=TRIB,me=MP.name(),t=Date.now();
@@ -402,10 +406,10 @@ const SH_QUOTES=['«Rubini lucenti, merce rara.»','«Tutto ha un prezzo, eroe. 
 const coinI='<i class="cn" aria-hidden="true"></i>';
 function renderShop(){}
 $('shop').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){shTab=t.dataset.st;sfx('ui');renderShop();return;}
-  const b=e.target.closest('[data-buy]');if(b&&!b.disabled){const k=b.dataset.buy,p=priceOf(k);if(COINS.n<p||(k==='s:'+VENOM_K&&!venomCan()))return;COINS.n-=p;saveCoins();coinHud();sfx('pick');
+  const b=e.target.closest('[data-buy]');if(b&&!b.disabled){const k=b.dataset.buy,p=priceOf(k);if(rubDisp()<p||(k==='s:'+VENOM_K&&!venomCan()))return;COINS.n-=rubSpesa(p);saveCoins();coinHud();sfx('pick');
     if(k.startsWith('c:')){openCrate(CRATES.find(c=>'c:'+c.id===k));}
-    else if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));if(isUnlocked(c)||c.tier>=3||(UNL.frag[c.id]||0)>=fragNeed(c)){COINS.n+=p;saveCoins();coinHud();return;}UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();toast(UNL.frag[c.id]>=fragNeed(c)?`${c.name}: frammenti completi!`:'Frammento comprato',UNL.frag[c.id]>=fragNeed(c)?'Sbloccala al piedistallo nel seminterrato':`${c.name} ${UNL.frag[c.id]}/${fragNeed(c)}`);}
-    else if(k==='o:stone'){if(STONES.n>=STONE_MAX){COINS.n+=p;saveCoins();coinHud();return;}STONES.n++;saveStones();toast('Pietra della rinascita',`Ne hai ${STONES.n}`);}
+    else if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));if(isUnlocked(c)||c.tier>=3||(UNL.frag[c.id]||0)>=fragNeed(c)){COINS.n+=rubSpesa(p);saveCoins();coinHud();return;}UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();toast(UNL.frag[c.id]>=fragNeed(c)?`${c.name}: frammenti completi!`:'Frammento comprato',UNL.frag[c.id]>=fragNeed(c)?'Sbloccala al piedistallo nel seminterrato':`${c.name} ${UNL.frag[c.id]}/${fragNeed(c)}`);}
+    else if(k==='o:stone'){if(STONES.n>=STONE_MAX){COINS.n+=rubSpesa(p);saveCoins();coinHud();return;}STONES.n++;saveStones();toast('Pietra della rinascita',`Ne hai ${STONES.n}`);}
     else{const sk=k.slice(2),o=sParse(sk),c=clsOf(o.cid);if(!OWNS.includes(sk))OWNS.push(sk);store.set('shopskins',OWNS);if(isUnlocked(c)){SSEL[o.cid]=sk;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);}toast('Nuova skin!',skinName(sk)+' per '+c.name);}
     tributo(p);renderShop();return;}
   const w=e.target.closest('[data-wear]');if(w&&!w.disabled){const k=w.dataset.wear,o=sParse(k);if(SSEL[o.cid]===k)delete SSEL[o.cid];else SSEL[o.cid]=k;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);sfx('equip');renderShop();}});
@@ -430,7 +434,7 @@ function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
 const MB_SLOT={elmo:'Elmo',guanti:'Guanti',corazza:'Corazza'};
-function merchCard(of,i){const hc=merchHp(of),pay=`<div class="mbx-pay"><button class="sh-buy mb-hp" data-i="${i}" data-pay="hp" ${P.hp-hc<1?'disabled':''} aria-label="Paga ${hc} vita"><i class="hp-i" aria-hidden="true"></i><span>${hc}</span></button><button class="sh-buy" data-i="${i}" data-pay="gem" ${COINS.n<of.gem?'disabled':''} aria-label="Paga ${of.gem} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(of.gem)}</span></button></div>`;
+function merchCard(of,i){const hc=merchHp(of),pay=`<div class="mbx-pay"><button class="sh-buy mb-hp" data-i="${i}" data-pay="hp" ${P.hp-hc<1?'disabled':''} aria-label="Paga ${hc} vita"><i class="hp-i" aria-hidden="true"></i><span>${hc}</span></button><button class="sh-buy" data-i="${i}" data-pay="gem" ${rubDisp()<of.gem?'disabled':''} aria-label="Paga ${of.gem} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(of.gem)}</span></button></div>`;
   if(of.kind==='u')return `<article class="mbx-card" style="--rc:#b48cff;--rcg:rgba(180,140,255,.3)"><div class="mbx-pic">${svg('star')}</div><b>Patto del mercante</b><small>Potenziamento</small><p>Scegli subito un potenziamento fra 3</p>${pay}</article>`;
   const o=of.o,R=RARITY[o.rarity],w=of.kind==='w';
   return `<article class="mbx-card" style="--rc:${R.css};--rcg:${R.glow}"><div class="mbx-pic">${itemPic(o,w?WTYPES[o.type].icon:GEAR[o.slot].icon)}</div><b>${esc(o.name)}</b><small>${R.name} · ${w?'Arma':MB_SLOT[o.slot]||'Armatura'}</small><p>${w?`Danno ${o.dmg}${o.effect?' · '+cap(EFFECTS[o.effect].desc):''}`:gearDesc(o)}</p>${pay}</article>`;}
@@ -441,7 +445,7 @@ function openMerch(){if(!merchant||merchant.used||P.dead||G.state!=='play')retur
 function closeMerch(){$('merchBox').hidden=true;if(G.state==='merch'){G.state='play';$('touch').hidden=!isTouch;clearInput();canvas.focus();}}
 function merchBuy(i,pay){if(!merchant||merchant.used)return closeMerch();const of=merchant.offers[i];if(!of)return;
   if(pay==='hp'){const c=merchHp(of);if(P.hp-c<1)return;P.hp-=c;RK.lastHp=P.hp;popNum(P.x,P.y+2.2,'-'+c,'hurt');}
-  else{if(COINS.n<of.gem)return;COINS.n-=of.gem;saveCoins();coinHud();popNum(P.x,P.y+2.2,'-'+of.gem+' ◆','gem');tributo(of.gem);}
+  else{if(rubDisp()<of.gem)return;COINS.n-=rubSpesa(of.gem);saveCoins();coinHud();popNum(P.x,P.y+2.2,'-'+of.gem+' ◆','gem');tributo(of.gem);}
   merchant.used=true;closeMerch();burst(merchant.x,1.2,0xc7a8ff,30,5,3);sfx('pick');levelGroup.remove(merchant.g);merchant=null;toast('Affare fatto','Il mercante sparisce nell\'ombra');
   if(of.kind==='u'){openUpgrade();$('upEyebrow').textContent='Patto del mercante';}else{invAdd(of.o);showPick(of.o);}}
 merchantTrade=function(){openMerch();};
