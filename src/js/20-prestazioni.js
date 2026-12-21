@@ -258,8 +258,8 @@ function askRevive(die){P.hp=0;P.atk=null;P.vx=0;G.state='ask';showMeds(false);
   const back=()=>{G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();canvas.focus();};
   askOpen({icon:'sh-stone',ey:'Pietra della rinascita',t:'Stai per cadere',d:`Vuoi usare una pietra e rinascere sul posto con metà vita? Ne hai ${STONES.n}.`,yes:'Rinasci',no:'Lascia perdere',time:MP.live()?8:0,
     onYes(){back();STONES.n--;saveStones();G.runRevived=true;startRebirth();},onNo(){back();die();}});}
-/* ---------- sigillo del santuario: raro dai guardiani, fa partire dal primo santuario ---------- */
-var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.03,saveWarp=()=>store.set('warp',WARP);
+/* ---------- sigillo del santuario: ogni tanto dai guardiani, fa partire dal primo santuario ---------- */
+var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.12,saveWarp=()=>store.set('warp',WARP);
 G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
   if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){

@@ -1,7 +1,7 @@
 
 /* =========================================================
    SIGILLO DEL SANTUARIO
-   - Quando un guardiano lo lascia (3%, file 20) esce in un raggio azzurro, cade a terra e aspetta: raccoglierlo apre una scheda a gioco fermo.
+   - Quando un guardiano lo lascia (12%, file 20) esce in un raggio azzurro, cade a terra e aspetta: raccoglierlo apre una scheda a gioco fermo.
      È già salvato appena il guardiano muore: se te ne vai senza prenderlo ti segue da solo.
    - Usandolo si parte dal piano 13: tre scelte di potenziamenti (file 20) e un mercante che ne vende altri tre, diversi.
    ========================================================= */
@@ -26,7 +26,7 @@ const _aoSig=askOpen;askOpen=function(o){const r=_aoSig.apply(this,arguments),i=
 const sigTesto=()=>`Fa cominciare una scalata dal santuario del piano ${WARP_F}: scegli 3 potenziamenti e un mercante te ne vende altri 3. Si usa una volta sola, e il gioco te lo chiede quando sali. Ne hai ${WARP.n}.`;
 function sigPrendi(){const x=SIG.x,y=SIG.y;sigVia();burst(x,y,SIG_COL,60,8,5,.2,.3);burst(x,y,0xffffff,24,6,4,.2,.3);fxRing(x,y,.3,SIG_COL,3.2,.7,true,0);sfx('chestEpic');P.vx=0;P.atk=null;G.state='ask';showMeds(false);
   const fine=()=>{$('askNo').parentNode.hidden=false;$('askBox').classList.remove('sig');G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();canvas.focus();P.invul=Math.max(P.invul,.8);};
-  askOpen({icon:'sh-seal',ey:'Hai trovato un oggetto rarissimo',t:'Sigillo del Santuario',d:sigTesto(),yes:'Preso!',no:'',time:MP.live()?8:0,onYes:fine,onNo:fine});$('askNo').parentNode.hidden=true;$('askBox').classList.add('sig');}
+  askOpen({icon:'sh-seal',ey:'Hai trovato un oggetto raro',t:'Sigillo del Santuario',d:sigTesto(),yes:'Preso!',no:'',time:MP.live()?8:0,onYes:fine,onNo:fine});$('askNo').parentNode.hidden=true;$('askBox').classList.add('sig');}
 // chi va via senza raccoglierlo ce l'ha lo stesso: glielo si dice
 function sigSegue(){if(!SIG.g&&!SIG.avv)return;sigVia();SIG.avv=false;setTimeout(()=>toast('Sigillo del Santuario','È con te: lo trovi dal mercante, in «Per la scalata»'),2600);}
 const _sfSig=startFloor;startFloor=function(){sigSegue();return _sfSig.apply(this,arguments);};
