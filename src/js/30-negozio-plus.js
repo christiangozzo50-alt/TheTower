@@ -67,7 +67,7 @@ const RUN_PACK_P=Math.round(RUN_ITEMS.reduce((s,o)=>s+o.p,0)*0.75);
 
 /* ---------- garanzia sulle casse leggendarie e rinnovo delle skin ---------- */
 const PITY_N=10;let PITY=store.get('crpity',0);
-const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0;
+const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0,skrrMax=()=>rubGratis()?Infinity:SKRR_MAX;   // zero rinnova quanto vuole
 // stesse skin per tutti finché non le rinnovi tu
 dailySkins=function(){let s=((dayNo()*2654435761)+skrrN()*0x9E3779B1)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
@@ -107,7 +107,7 @@ $('shop').addEventListener('click',e=>{
   const bd=e.target.closest('[data-bundle]');if(bd&&!bd.disabled){const k=bd.dataset.bundle;
     if(k==='run'){if(!RUN_ITEMS.every(o=>riN(o.id)<RI_MAX)||!shPay(RUN_PACK_P))return;for(const o of RUN_ITEMS){RI.n[o.id]=riN(o.id)+1;RI.prep[o.id]=true;}saveRI();toast('Pacchetto della scalata','4 oggetti pronti per la prossima scalata');renderShop();return;}
 }
-  const rr=e.target.closest('[data-rr]');if(rr&&!rr.disabled){if(skrrN()>=SKRR_MAX||!shPay(SKRR_P))return;SKRR={d:dayNo(),n:skrrN()+1};store.set('skrr',SKRR);toast('Skin rinnovate','Il mercante tira fuori altre 3 skin');renderShop();return;}
+  const rr=e.target.closest('[data-rr]');if(rr&&!rr.disabled){if(skrrN()>=skrrMax()||!shPay(SKRR_P))return;SKRR={d:dayNo(),n:skrrN()+1};store.set('skrr',SKRR);toast('Skin rinnovate','Il mercante tira fuori altre 3 skin');renderShop();return;}
 });
 
 /* ---------- oggetti per la scalata: si consumano quando entri nella torre ---------- */
