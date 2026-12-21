@@ -251,7 +251,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-21b';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>Sigillo del Santuario</b>: ora i guardiani lo lasciano quattro volte più spesso. Cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
+<li><b>Sigillo del Santuario</b>: ora i guardiani lo lasciano il doppio delle volte. Cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
 <li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
 <li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
 <li><b>Cancello d'uscita</b>: la scala ora sta dietro il muro, e dalla finestrella intravedi gli eroi che salgono.</li>

@@ -1,7 +1,7 @@
 
 /* =========================================================
    SIGILLO DEL SANTUARIO
-   - Quando un guardiano lo lascia (12%, file 20) esce in un raggio azzurro, cade a terra e aspetta: raccoglierlo apre una scheda a gioco fermo.
+   - Quando un guardiano lo lascia (6%, file 20) esce in un raggio azzurro, cade a terra e aspetta: raccoglierlo apre una scheda a gioco fermo.
      È già salvato appena il guardiano muore: se te ne vai senza prenderlo ti segue da solo.
    - Usandolo si parte dal piano 13: tre scelte di potenziamenti (file 20) e un mercante che ne vende altri tre, diversi.
    ========================================================= */
