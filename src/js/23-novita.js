@@ -251,7 +251,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-21';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
+<li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici, santuari e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
 <li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>

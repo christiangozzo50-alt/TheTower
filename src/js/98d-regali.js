@@ -15,34 +15,35 @@ const regRestano=()=>Math.max(0,REG_MAX-(REG.d===dayNo()?REG.n:0));
 const regRun=id=>RUN_ITEMS.find(o=>o.id===id);
 
 /* ---------- che cosa si può regalare ----------
-   chiavi: c:<cassa> · s:<skin> · k:<cosmetico> · r:<oggetto|pack> · o:stone · o:frag:<eroe> */
+   chiavi: c:<cassa> · s:<skin> · k:<cosmetico> · q:<santuario> · r:<oggetto|pack> · o:stone · o:frag:<eroe> */
 function regValida(k){k=String(k||'');const v=k.slice(2);
   if(k.startsWith('c:'))return CRATES.some(c=>c.id===v);
   if(k.startsWith('s:')){const o=sParse(v),V=VARS[o.v];return !!(clsOf(o.cid)&&V&&!V.premio&&o.v!=='venom'&&SKINS[o.cid]&&SKINS[o.cid][o.sk]&&o.sk>=0&&o.sk<3&&v===sKey(o.cid,o.sk,o.v));}
   if(k.startsWith('k:'))return Object.prototype.hasOwnProperty.call(COS_BY,v);
+  if(k.startsWith('q:'))return Object.prototype.hasOwnProperty.call(SANT_BY,v)&&SANT_BY[v].p>0;
   if(k.startsWith('r:'))return v==='pack'||!!regRun(v);
   if(k==='o:stone')return true;
   if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));return !!(c&&UNLOCK[c.id]&&(c.tier||0)<3);}
   return false;}
 // in vendita oggi: le skin e i cosmetici si regalano solo quando il mercante li ha
 function regInVendita(k){if(!regValida(k))return false;if(k.startsWith('s:'))return dailySkins().includes(k.slice(2));if(k.startsWith('k:'))return cosToday().includes(COS_BY[k.slice(2)]);return true;}
-function regPrezzo(k){return k.startsWith('k:')?COS_BY[k.slice(2)].p:k==='r:pack'?RUN_PACK_P:k.startsWith('r:')?regRun(k.slice(2)).p:priceOf(k);}
-function regNome(k){const v=k.slice(2);if(k.startsWith('c:'))return CRATES.find(c=>c.id===v).n;if(k.startsWith('s:'))return skinName(v);if(k.startsWith('k:'))return COS_BY[v].n;
+function regPrezzo(k){return k.startsWith('q:')?SANT_BY[k.slice(2)].p:k.startsWith('k:')?COS_BY[k.slice(2)].p:k==='r:pack'?RUN_PACK_P:k.startsWith('r:')?regRun(k.slice(2)).p:priceOf(k);}
+function regNome(k){const v=k.slice(2);if(k.startsWith('c:'))return CRATES.find(c=>c.id===v).n;if(k.startsWith('s:'))return skinName(v);if(k.startsWith('k:'))return COS_BY[v].n;if(k.startsWith('q:'))return 'Santuario: '+SANT_BY[v].n;
   if(k==='r:pack')return 'Pacchetto della scalata';if(k.startsWith('r:'))return regRun(v).n;if(k==='o:stone')return 'Pietra della rinascita';return 'Frammento: '+clsOf(k.slice(7)).name;}
 function regColore(k){const v=k.slice(2);if(k.startsWith('c:'))return {viandante:0xc9a06a,eroe:0x5fb0ff,leggenda:0xc27bff,mitica:0xff5470}[v]||0xffd27a;if(k.startsWith('s:'))return parseInt(VARS[sParse(v).v].c.slice(1),16);
-  if(k.startsWith('k:'))return parseInt(COS_R[COS_BY[v].r].css.slice(1),16);if(k==='r:pack')return 0xffd27a;if(k.startsWith('r:'))return parseInt(regRun(v).col.slice(1),16);if(k==='o:stone')return 0xff4a64;return clsOf(k.slice(7)).fx||0x7fd0ff;}
+  if(k.startsWith('q:'))return SANT_BY[v].hex;if(k.startsWith('k:'))return parseInt(COS_R[COS_BY[v].r].css.slice(1),16);if(k==='r:pack')return 0xffd27a;if(k.startsWith('r:'))return parseInt(regRun(v).col.slice(1),16);if(k==='o:stone')return 0xff4a64;return clsOf(k.slice(7)).fx||0x7fd0ff;}
 
 /* ---------- che cosa ha già l'altro ---------- */
 let regPub=null;
 function regMio(){const f={},r={};for(const c of CLASSES)if(!isUnlocked(c)&&UNL.frag[c.id]>0)f[c.id]=UNL.frag[c.id];for(const o of RUN_ITEMS)if(riN(o.id))r[o.id]=riN(o.id);
-  return JSON.stringify({s:OWNS,k:COS.own,u:CLASSES.filter(isUnlocked).map(c=>c.id),f,r,o:STONES.n});}
+  return JSON.stringify({s:OWNS,k:COS.own,q:SAM.own,u:CLASSES.filter(isUnlocked).map(c=>c.id),f,r,o:STONES.n});}
 async function regPubblica(){if(!fbOn()||!store.get('nameok',false))return;const k=nameKey(MP.name()),rg=regMio();if(regPub===k+rg)return;
   try{await fbPatch('players/'+encodeURIComponent(k),{n:MP.name(),pid:PID,t:Date.now(),rg});regPub=k+rg;}catch(e){}}
 setInterval(regPubblica,45000);setTimeout(regPubblica,6000);
 const regHa=p=>{try{const o=JSON.parse(p&&p.rg||'null');return o&&typeof o==='object'?o:null;}catch(e){return null;}};
 // perché non glielo si può regalare ('' = si può)
 function regNo(k,p){const h=regHa(p);if(!h)return '';const v=k.slice(2),A=x=>Array.isArray(x)?x:[],r=h.r||{},f=h.f||{};
-  if(k.startsWith('s:')||k.startsWith('k:'))return A(h[k[0]]).includes(v)?'Ce l\'ha già':'';
+  if(/^[skq]:/.test(k))return A(h[k[0]]).includes(v)?'Ce l\'ha già':'';
   if(k==='r:pack')return RUN_ITEMS.some(o=>(r[o.id]||0)>=RI_MAX)?'Ne ha già il massimo':'';if(k.startsWith('r:'))return (r[v]||0)>=RI_MAX?'Ne ha già il massimo':'';
   if(k==='o:stone')return h.o>=STONE_MAX?'Ne ha già il massimo':'';
   if(k.startsWith('o:frag:')){const c=clsOf(k.slice(7));return A(h.u).includes(c.id)?'Ha già questo eroe':(f[c.id]||0)>=fragNeed(c)?'Li ha già tutti':'';}
@@ -163,7 +164,9 @@ const regCancella=id=>fbDel(`invites/${encodeURIComponent(nameKey(MP.name()))}/$
 function regArrivo(d){const L=[];for(const [id,v] of Object.entries(d||{})){if(!id.endsWith('__r')||!v||!v.g)continue;
     if(REG.visti.includes(id)||!regValida(v.g)){regCancella(id);continue;}
     L.push({id,n:String(v.n||'un giocatore').slice(0,14),g:v.g,t:+v.t||0});}
-  REGIN=L.sort((a,b)=>a.t-b.t);const q=REGIN[0];if(q&&q.g.startsWith('s:')&&EV.on){const o=sParse(q.g.slice(2));evCarica(evNome(o.cid,o.sk));}regMostra();}
+  REGIN=L.sort((a,b)=>a.t-b.t);if(REGIN[0])regModelli(REGIN[0].g);regMostra();}
+// i modelli che servono a far vedere il regalo (skin e santuari si scaricano a parte)
+function regModelli(k){if(!EV.on)return null;const v=k.slice(2);if(k.startsWith('s:')){const o=sParse(v);return evCarica(evNome(o.cid,o.sk));}if(k.startsWith('q:'))return Promise.all(SANT_BY[v].file.concat('arredo').map(f=>cvCarica(f)));return null;}
 // da 1 a 3 pacchi a terra, il primo davanti
 function regMostra(){if(REGA.fase)return;const f=REGIN.slice(0,3).map(q=>q.id).join();if(f===REGA.firma)return;REGA.firma=f;for(const m of REGA.L){REGA.g.remove(m);disposeObj(m);}REGA.L=[];
   REGIN.slice(0,3).forEach((q,i)=>{const m=regPacco(q.t%REG_CARTA.length);m.position.set([0,-.98,.92][i],0,[0,-.62,-.72][i]);m.rotation.y=[-.42,.35,.9][i];m.scale.setScalar([1,.74,.62][i]);REGA.g.add(m);REGA.L.push(m);});
@@ -182,6 +185,7 @@ function regPrendi(k){const v=k.slice(2),D={k,n:regNome(k),d:'',css:'#'+regColor
   if(k.startsWith('c:')){const cr=CRATES.find(c=>c.id===v);D.cr=cr;D.o=crateRoll(cr);D.d='È ancora chiusa: scopri che cosa c\'è dentro.';D.b=[['cassa','Apri la cassa']];return D;}
   if(k.startsWith('s:')){if(ownsS(v))return rub(regPrezzo(k),'Questa skin ce l\'hai già.');const c=clsOf(sParse(v).cid);OWNS.push(v);store.set('shopskins',OWNS);const u=isUnlocked(c);D.d=`Skin per ${c.name}.${u?'':' Potrai indossarla quando avrai sbloccato questo eroe.'}`;if(u)D.b=[['skin','Indossa']];return D;}
   if(k.startsWith('k:')){if(cosOwn(v))return rub(regPrezzo(k),'Questo cosmetico ce l\'hai già.');COS.own.push(v);saveCos();D.d=COS_CAT1[COS_BY[v].cat]+': '+COS_BY[v].d.charAt(0).toLowerCase()+COS_BY[v].d.slice(1)+'.';D.b=[['cos','Usa subito']];return D;}
+  if(k.startsWith('q:')){if(samOwn(v))return rub(regPrezzo(k),'Questa ambientazione ce l\'hai già.');SAM.own.push(v);saveSam();D.d=SANT_BY[v].d+'. La vedi ogni volta che arrivi in un santuario.';D.b=[['sant','Usa subito']];return D;}
   if(k.startsWith('r:')){let p=0;for(const o of v==='pack'?RUN_ITEMS:[regRun(v)])if(riN(o.id)<RI_MAX)RI.n[o.id]=riN(o.id)+1;else p+=o.p;saveRI();if(p&&v!=='pack')return rub(p,'Ne hai già il massimo.');
     D.d=(v==='pack'?RUN_ITEMS.map(o=>o.n).join(', '):regRun(v).d)+'. Si prepara dal mercante, in «Per la scalata».';if(p){addCoins(p);D.d+=` Per quelli che avevi al massimo ricevi ${fmtC(p)} rubini.`;}return D;}
   if(k==='o:stone'){if(STONES.n>=STONE_MAX)return rub(regPrezzo(k),'Ne hai già il massimo.');STONES.n++;saveStones();D.d=`Quando muori puoi rinascere sul posto. Ne hai ${STONES.n} su ${STONE_MAX}.`;return D;}
@@ -189,7 +193,7 @@ function regPrendi(k){const v=k.slice(2),D={k,n:regNome(k),d:'',css:'#'+regColor
   UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();D.d=UNL.frag[c.id]>=need?`Frammenti completi! Sblocca ${c.name} al piedistallo.`:`Ne hai ${UNL.frag[c.id]} su ${need} per sbloccare questo eroe.`;return D;}
 // la cosa che esce dal pacco
 function regOggetto(k){const v=k.slice(2),g=new THREE.Group();let m=null,h=1;try{
-    if(k.startsWith('c:')){m=crateModel(v);h=.95;}else if(k.startsWith('s:')){m=skinModel(v);m.rotation.y=m.userData.ry||.5;h=2.1;}
+    if(k.startsWith('c:')){m=crateModel(v);h=.95;}else if(k.startsWith('s:')){m=skinModel(v);m.rotation.y=m.userData.ry||.5;h=2.1;}else if(k.startsWith('q:')){m=saPlastico(v);m.rotation.set(.22,0,0);h=1.35;}
     else if(k.startsWith('k:')){if(COS_BY[v].cat==='pet'){m=petModel(v);h=.8;}}
     else if(CV_PAL.merce){const M=k==='r:pack'?BO_M.pack:k==='o:stone'?BO_M.stone:k.startsWith('r:')?BO_M[v]:['merce.frammento',{gemma:regColore(k)}];m=boModello(M[0],M[1]);h=.95;}}catch(e){console.warn('regalo',e);m=null;}
   if(m){m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),q=h/Math.max(s.y,s.x*.8,.01);m.scale.multiplyScalar(q);m.position.sub(c.multiplyScalar(q));g.add(m);}
@@ -203,7 +207,7 @@ async function regScarta(){const q=REGIN[0];if(!q||REGA.fase||G.state!=='cellar'
   if(!ok){regFine();toast('Il pacco non si apre','Serve la connessione: riprova tra poco');return;}
   REG.visti=REG.visti.concat(q.id).slice(-80);saveReg();REGIN=REGIN.filter(x=>x!==q);let D;try{D=regPrendi(q.g);}catch(e){console.warn('regalo',e);D={k:q.g,n:regNome(q.g),d:'',css:'#ffd27a',b:[]};}
   REGA.D=D;regPubblica();REGA.col=regColore(q.g);REGA.fase='trema';REGA.t=0;REGA.rat=0;
-  if(q.g.startsWith('s:')&&EV.on){const o=sParse(q.g.slice(2));REGA.att=Promise.race([evCarica(evNome(o.cid,o.sk)),new Promise(r=>setTimeout(r,3500))]).catch(()=>0);REGA.pronto=false;REGA.att.then(()=>{REGA.pronto=true;});}else REGA.pronto=true;}
+  REGA.pronto=false;Promise.race([regModelli(q.g),new Promise(r=>setTimeout(r,3500))]).catch(()=>0).then(()=>{REGA.pronto=true;});}
 function regBotto(){const m=REGA.L[0];REGA.fase='aperto';REGA.t=0;m.position.x=0;m.rotation.z=0;m.scale.setScalar(1);const x=REG_X,z=REG_Z;shake(.2);sfx('chestBurst');sfx('chest');padRumble(.6);fxRing(x,.06,z,REGA.col,3.0,.8);
   for(const [c,n] of [[0xffd27a,22],[REGA.col,22],[0xff6a8a,12],[0x7ff0e4,12],[0xf3ead7,12]])burst(x,1.0,c,n,5,6,.5,z);
   REGA.og=regOggetto(REGA.q.g);REGA.og.position.set(0,.5,0);REGA.og.scale.setScalar(.01);REGA.g.add(REGA.og);}
@@ -213,7 +217,8 @@ function regScheda(){const D=REGA.D,c=$('rgCard'),cos=D.k.startsWith('k:')&&REGA
 rgA.addEventListener('click',e=>{const b=e.target.closest('[data-rga]');if(!b||REGA.fase!=='scheda')return;const a=b.dataset.rga,D=REGA.D,v=D.k.slice(2);
   if(a==='cassa'){rgA.hidden=true;REGA.fase='cassa';try{crateShow(D.cr,D.o);}catch(err){console.warn('regalo',err);regFine();}return;}
   if(a==='skin'){const o=sParse(v);SSEL[o.cid]=v;store.set('shopskinsel',SSEL);if(G.cls.id===o.cid)setHero(G.cls);sfx('equip');toast('Skin indossata',regNome(D.k));}
-  else if(a==='cos'){COS.sel[COS_BY[v].cat]=v;saveCos();cosApply();sfx('equip');toast('Cosmetico in uso',COS_BY[v].n);}else sfx('ui');
+  else if(a==='cos'){COS.sel[COS_BY[v].cat]=v;saveCos();cosApply();sfx('equip');toast('Cosmetico in uso',COS_BY[v].n);}
+  else if(a==='sant'){SAM.sel=v;saveSam();sfx('equip');toast('Ambientazione in uso','La vedi dal prossimo santuario');}else sfx('ui');
   regFine();});
 function regFine(){rgA.hidden=true;$('rgCard').hidden=true;document.body.classList.remove('in-regalo');if(REGA.og){REGA.g.remove(REGA.og);disposeObj(REGA.og);REGA.og=null;}REGA.fase='';REGA.q=null;REGA.firma='-';regMostra();
   if(G.state==='regalo'){G.state='cellar';clearInput();$('touch').hidden=!isTouch;canvas.focus();}}
