@@ -289,7 +289,7 @@ function recolor(root,v){if(!VARS[v])return;if(v==='venom')return recolorVenom(r
     o.material=Array.isArray(o.material)?out:out[0];});}
 const _bhS=buildHero;
 buildHero=function(cls){const R=_bhS(cls);const v=varOf(cls.id);if(v)recolor(R.root,v);return R;};
-// rotazione giornaliera: 3 eroi diversi, modello e colore diversi (uguale per tutti i giocatori)
+// rotazione giornaliera: eroi diversi (5, file 30), modello e colore diversi (uguale per tutti i giocatori)
 const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
 function dailySkins(){let s=(dayNo()*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];

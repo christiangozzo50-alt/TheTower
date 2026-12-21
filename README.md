@@ -104,3 +104,4 @@ Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli
 - Colpo in basso (file 08): `QPL` è la quota della piattaforma su cui atterri; `inQuota` esclude chi sta sotto.
 - `src/js/98g-cancello.js`: il muro con la finestrella davanti alla scala d'uscita.
 - `src/js/98h-rarita-skin.js`: la rarità delle skin e l'ordine nell'armadio e nella bottega. L'account «zero» compra e regala senza spendere rubini (`rubDisp`/`rubSpesa`, file 16).
+- `src/js/98i-vetrina-skin.js`: 5 skin al giorno in bottega, miniature in piedi e anteprima con le mosse della selezione della classe.
