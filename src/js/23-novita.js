@@ -155,7 +155,7 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
 function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
-  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
+  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];if(merchant)used.push(merchant.x);const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
   if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
@@ -249,8 +249,11 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-21';
+const NEWS_V='2026-12-21b';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Sigillo del Santuario</b>: quando un guardiano lo lascia cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
+<li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
+<li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
 <li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici, santuari e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>

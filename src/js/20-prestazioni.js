@@ -264,11 +264,11 @@ G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
   if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
     const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
+    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario: scegli 3 potenziamenti, e un mercante te ne vende altri 3. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
-const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){G.warpPick=0;openUpgrade();$('upEyebrow').textContent='Sigillo del Santuario';$('upNext').textContent='Scegli un potenziamento: vale fino alla fine della scalata.';}}};
+const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){const k=4-G.warpN;G.warpN--;G.warpPick=G.warpN>0?0.45:0;openUpgrade();for(const o of offered)G.sigVisti.add(o.id);$('upEyebrow').textContent=`Sigillo del Santuario · scelta ${k} di 3`;$('upNext').textContent='I potenziamenti valgono fino alla fine della scalata.';if(!G.warpN)G.sigDetto=true;}}};
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
-  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+WARP_F),1400);}
+  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();sigCade(e);}      // è già tuo: cade a terra per farsi vedere (file 98e)
   return r;};
 /* ---------- negozio: un frammento alla volta, a caro prezzo ---------- */
 function heroThumb(c){const key='h.'+c.id;if(THUMB[key]!=null)return THUMB[key];try{const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);R.root.rotation.y=R.root.userData.ry||0.5;const fr=psFrame(R.root,1.12,0.75);fr.cy-=0.06;const u=psURL(psShot(R.root,72,96,fr,true));disposeObj(R.root);return THUMB[key]=u;}catch(e){return THUMB[key]='';}}

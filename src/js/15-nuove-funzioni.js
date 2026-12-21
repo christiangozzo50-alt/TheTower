@@ -142,7 +142,7 @@ function travelMerchantModel(){const g=new THREE.Group(),B=c=>new THREE.MeshBasi
   for(const s of [-1,1]){mesh(sph(0.13,10,8),dark,s*0.5,0.86,-0.46,g);mesh(new THREE.CylinderGeometry(0.06,0.07,0.08,10),gold,s*0.5,1.0,-0.46,g,true);}
   g.userData.parts={lamp,gem};return g;}
 function travelPortrait(){if(travelPortrait.v!=null)return travelPortrait.v;try{const m=travelMerchantModel();m.rotation.y=0.3;const u=psURL(psShot(m,48,48,{cx:0.02,cy:1.9,h:1.4,dist:9,oy:0.1},false));disposeObj(m);return travelPortrait.v=u;}catch(e){return travelPortrait.v='';}}
-function buildMerchant(){const x=GATE_X-1.6,g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
+function buildMerchant(){const x=postoMercante(),g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
   const P_=g.userData.parts;G.props.push({o:P_.lamp,flick:1},{o:P_.gem,spin:1.6});
   const l=new THREE.PointLight(0xffc56b,1.1,6,2);l.position.set(1.04,2.1,0.5);g.add(l);
   merchant={g,x,used:false,shown:false};}

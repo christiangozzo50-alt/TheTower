@@ -5663,7 +5663,7 @@ function updPlayer(dt){
   if(P.bonk&&vyBefore>4)burst(P.x,P.y+P.h,0xb9ad98,4,2,0);
   if(!wasGround&&P.onGround&&vyBefore<-6){P.landT=0.16;P.flipT=0;if(vyBefore<-12){sfx('land');burst(P.x,P.y+0.05,0xb9ad98,6,2.5,0.6);}}
   if(P.onGround&&P.dragon==='down')dragonImpact();
-  if(P.plunge&&(P.onGround||!P.atk)){P.plunge=false;if(P.atk)P.atk.hold=false;if(P.onGround){plungeImpact();
+  if(P.plunge&&(P.onGround||!P.atk)){P.plunge=false;if(P.atk)P.atk.hold=false;if(P.onGround){QPL=P.y>0.05?P.y:null;try{plungeImpact();}finally{QPL=null;}
     if(G.weapon.perk==='sisma')for(const s of [-1,1])spawnProj({x:P.x+s*0.8,y:P.y,vx:s*12,vy:0,w:0.6,h:1,dmg:weaponDamage()*0.6,owner:'p',life:0.8,kind:'shock'});}}
 }
 // colpo a terra dopo l'attacco in picchiata: ogni classe ha il suo
@@ -5671,6 +5671,8 @@ const CLS_COL={cavaliere:0x7fc8ff,berserker:0xff4a2e,lanciere:0x7ff0e4,assassino
 function aimTarget(x,y,f){let best=null,bs=1e9;for(const e of foes()){const dx=(e.x-x)*f;if(dx<0.3||dx>17)continue;const a=Math.atan2(e.y+e.h*0.5-y,dx);if(Math.abs(a)>0.8)continue;
   const s=dx+Math.abs(a)*5;if(s<bs){bs=s;best=e;}}return best;}
 const aimAngle=(x,y,f)=>{const e=aimTarget(x,y,f);return e?Math.atan2(e.y+e.h*0.5-y,Math.abs(e.x-x)):null;};
+// se atterri su una piattaforma lo schianto resta a quell'altezza: QPL è la quota, e chi sta sotto non viene toccato (null = sei a terra)
+let QPL=null;const inQuota=(e,q)=>q==null||(e.y+e.h>q+0.25&&e.y<q+4);
 function plungeImpact(){
   const id=G.cls.id,x=P.x,y=P.y,col=G.cls.fx||CLS_COL[id]||0xffffff,hit=(r,mul,o)=>aoe(x,y+0.9,r*1.15,mul*1.1,Object.assign({kb:7,ky:5,hs:0.3},o||{}));
   shake(0.38);G.hitstop=Math.max(G.hitstop,0.06);sfx('slam');burst(x,y+0.1,0xb9ad98,22,7,1.5);fxRing(x,y+0.05,0,0xffe2b0,3.6,0.5);moveName('da');burst(x,y+0.25,col,24,7,2,0.5);fxRing(x,y+0.06,0,col,2.8,0.45);
@@ -5743,7 +5745,7 @@ function updAttack(dt){
       burst(P.x+P.face*1.0,P.y+1.35,G.cls.fx||0xb48cff,6,3,0.5);}
     if(!A.noHit&&A.fin){shake(0.12);if(G.weapon.perk==='onda')spawnProj({x:P.x+P.face*1.0,y:P.y+1.1,vx:P.face*18,vy:0,w:0.9,h:1.4,dmg:weaponDamage()*0.7,owner:'p',life:0.6,kind:'wave'});}}
   const active=A.t>=A.wind&&(A.t<A.wind+A.act+0.03||(A.hold&&P.plunge));
-  if(!A.noHit&&active&&!A.casted)weaponHits(A);
+  if(!A.noHit&&active&&!A.casted){QPL=A.mv==='da'&&P.onGround&&P.y>0.05?P.y:null;try{weaponHits(A);}finally{QPL=null;}}
   if(A.t>=A.wind+A.act+A.rec)P.atk=null;
 }
 function weaponHits(A){
@@ -5754,6 +5756,7 @@ function weaponHits(A){
   else{const h=T.hit;x1=h[0]*sc;x2=h[1]*sc;y1=h[2];y2=h[3]*Math.min(1.25,sc);}
   if(P.face<0){const a=-x2;x2=-x1;x1=a;}
   x1+=P.x;x2+=P.x;y1+=P.y;y2+=P.y;
+  if(A.mv==='da'&&P.onGround&&P.y>0.05)y1=Math.max(y1,P.y+0.25);   // atterrato su una piattaforma: l'arma non passa sotto
   const dmg=weaponDamage()*(M.dmg||1)*(A.fin?1.6:1),kb=(M.kb!=null?M.kb:T.kb)*(A.fin?1.8:1);
   const ky=(M.ky||(A.fin?6:0))*(A.mv==='ul'&&G.weapon.perk==='slancio'?1.3:1),hs=M.hs||(A.fin?0.45:0.18);
   for(const e of G.enemies){if(e.dead||e.spawnT>0||A.hitSet.has(e))continue;
@@ -5964,9 +5967,9 @@ function abilityFx(n,ab){const col=G.cls.fx||CLS_COL[G.cls.id]||0x7ff0e4,x=P.x,y
   if(big&&!nuovo){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}
   else if(big)later(0.12,()=>{burst(x,y+0.3,col,40,14,2,0.6);shake(0.5);});}
 const FX=()=>G.cls.fx||0x7ff0e4;
-function later(t,fn){const a=G.inAbil;G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
+function later(t,fn){const a=G.inAbil;if(QPL!=null){const q=QPL,f0=fn;fn=()=>{const p=QPL;QPL=q;try{f0();}finally{QPL=p;}};}G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
 function updTimers(dt){for(const k of G.timers){k.t-=dt;if(k.t<=0&&!k.done){k.done=true;if(!P.dead)k.fn();}}if(G.timers.some(k=>k.done))G.timers=G.timers.filter(k=>!k.done);}
-function foes(){return G.enemies.filter(e=>!e.dead&&e.spawnT<=0);}
+function foes(){return G.enemies.filter(e=>!e.dead&&e.spawnT<=0&&inQuota(e,QPL));}
 function nearest(n,x,maxD){return foes().filter(e=>Math.abs(e.x-x)<(maxD||99)).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x)).slice(0,n);}
 function aoe(x,y,r,mul,o){let n=0;for(const e of foes()){const dx=e.x-x,dy=(e.y+e.h/2)-y;if(Math.hypot(dx,dy*0.8)<r+e.w/2){hitEnemy(e,weaponDamage()*mul,dx>=0?1:-1,Object.assign({kb:7,unblockable:true},o||{}));n++;}}return n;}
 function boomAt(x,y,r,dmg,eff,col){spray(x,y,col,14,9,3);burst(x,y,col,30,9,3);burst(x,y,0xffffff,10,6,2);shake(0.3);sfx('boom');
@@ -5978,7 +5981,7 @@ function updZones(dt){for(const z of G.zones){z.t-=dt;z.tick-=dt;z.m.material.op
     if(z.pull)for(const e of foes())if(e.type!=='boss'&&Math.abs(e.x-z.x)<z.r+3)e.x+=Math.sign(z.x-e.x)*Math.min(Math.abs(z.x-e.x),7*dt);
     if(z.tick<=0){z.tick=0.4;for(const e of foes())if(Math.abs(e.x-z.x)<z.r+e.w/2&&e.y<z.h)hitEnemy(e,z.dmg,e.x>=z.x?1:-1,{kb:1,noCombo:true,effect:z.eff});}}
   for(let i=G.zones.length-1;i>=0;i--)if(G.zones[i].t<=0){scene.remove(G.zones[i].m);G.zones[i].m.material.dispose();G.zones.splice(i,1);}}
-const pProj=o=>spawnProj(Object.assign({owner:'p',life:1,w:0.6,h:0.6,kb:5,effect:G.weapon.effect},o));
+const pProj=o=>spawnProj(Object.assign({owner:'p',life:1,w:0.6,h:0.6,kb:5,effect:G.weapon.effect},QPL!=null?{quota:QPL}:null,o));
 function shadowStep(target,noCrit){
   let best=target||null;if(!best){let bd=18;for(const e of foes()){const d=Math.abs(e.x-P.x)+Math.abs(e.y-P.y)*0.5;if(d<bd){bd=d;best=e;}}}
   burst(P.x,P.y+1,0x6b4fa0,18,4,2,0.2);
@@ -6204,7 +6207,7 @@ function applyEffect(e,eff,base,dir,o){
   else if(eff==='gelo'){e.slowT=2.5;burst(e.x,e.y+e.h/2,0x8fdcff,6,3,1,0.3);}
   else if(eff==='vampiro'){heal(Math.max(1,Math.round(base*0.08)),true);}
   else if(eff==='fulmine'&&!o.chained){let best=null,bd=6.5;
-    for(const x of G.enemies){if(x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
+    for(const x of G.enemies){if(!inQuota(x,QPL)||x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
     if(best){lightning(e.x,e.y+e.h/2,best.x,best.y+best.h/2);sfx('zap');hitEnemy(best,base*0.6,dir,{chained:true,kb:2});}}
 }
 function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();}
@@ -6801,10 +6804,11 @@ function meteorBoom(p){spray(p.x,0.6,0xff7a2e,12,8,4);burst(p.x,0.4,0xff7a2e,26,
 function updProjs(dt){
   for(const p of G.projs){if(p.dead)continue;
     if(p.ghost&&G.pvp&&p.foe&&!P.dead&&overlap(p.x-p.w/2,p.x+p.w/2,p.y-p.h/2,p.y+p.h/2,P)){p.dead=true;burst(p.x,p.y,p.col||0xff7a2e,10,4,1);continue;}
-    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
+    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){if(!inQuota(e,p.quota))continue;const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
       if(b){const a=Math.atan2(b.y+b.h/2-p.y,b.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
     else if(p.homing&&!P.dead){const a=Math.atan2(P.y+1-p.y,P.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}
     p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+    if(p.quota!=null&&p.y<p.quota-0.05){p.dead=true;burst(p.x,p.quota+0.1,p.col||0xc9a06a,4,2,1);continue;}   // colpo partito da una piattaforma: si ferma lì sopra
     if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p'){msBoom(p,p.x,0.5);boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);}else meteorBoom(p);continue;}
     if(p.kind==='spear'&&p.vy<-5&&p.y<0.2){p.dead=true;burst(p.x,0.2,0x7ff0e4,10,4,2);continue;}
     if(p.life<=0||p.x<-HALF+0.4||p.x>GATE_X||(GROUNDED[p.kind]&&p.y<0.1)){p.dead=true;
@@ -6882,7 +6886,7 @@ function placeChest(boss){
   let x,y=0;
   if(boss)x=-HALF+1.4;
   else if(G.solids.length&&Math.random()<0.5){const s=pick(G.solids);x=rand(s.x1+0.8,s.x2-0.8);y=s.y2;}
-  else x=rand(-HALF+5,GATE_X-3);
+  else for(let k=0;k<20;k++){x=rand(-HALF+5,GATE_X-4);if(!G.entry||Math.abs(x-G.entry.x)>2.6)break;}      // mai davanti a una porta
   spawnChest(x,y,boss);
 }
 let nearChest=null;
@@ -7156,7 +7160,8 @@ function bossLocked(){if(!isBossFloor(G.floor)||G.tutorial)return false;const c=
 function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.floor=f;clearActors();buildLevel(f);towerMood(f);
   // entri da una porta nel muro di fondo, in un punto diverso a ogni piano (lontano dal guardiano)
-  const ex=isSafeFloor(f)?-17:isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
+  const px=()=>isSafeFloor(f)?-17:isBossFloor(f)?postoLibero(-HALF+3,-HALF+11,1.95):postoLibero(-HALF+3,GATE_X-9,1.95);   // dove il muro è libero (file 98f); nei santuari mai dietro piedistallo, letto o armadio
+  const ex=MP.live()&&!G.tutorial?withSeed(MP.seed*977+f*31,px):px();
   buildEntryDoor(ex);keepDoorClear();
   Object.assign(P,{x:ex,y:0,z:-3.6,vx:0,vy:0,atk:null,dashT:0,invul:1.6,kbT:0,face:ex<-4?1:(Math.random()<0.5?1:-1),dragon:null,flipT:0,chargeT:0,spinT:0,throwT:0,plunge:false,punchT:0,onGround:true});
   G.gateMsg=false;
@@ -7177,6 +7182,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
 }
 /* ---------- Porta d'ingresso: sei appena salito dalle scale ---------- */
 function buildEntryDoor(x){
+  if(G.scene==='tower'&&!isSafeFloor(G.floor)){sgombra(x,1.75);sgombra(GATE_X-1,1.5);}
   stoneMat.userData.keep=true;
   const g=new THREE.Group();g.position.set(x,0,0);levelGroup.add(g);const Z=-2.98;
   const voidM=new THREE.MeshBasicMaterial({color:0x050308});
@@ -7370,7 +7376,7 @@ function startRun(){document.querySelector('.floor-label').style.visibility='';G
   ['settings','classes','upgrade','pause','over','loot','win'].forEach(id=>$(id).hidden=true);
   $('cellarHud').hidden=true;$('prompt').hidden=true;$('bUse').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;
   setupAbilUi();showMeds(true);
-  G.warpPick=G.warpTo?0.5:0;clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
+  G.warpPick=G.warpTo?0.5:0;G.warpN=G.warpTo?3:0;G.sigMerc=!!G.warpTo;G.sigVisti=new Set();clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
 }
 function endRun(){
   STATS.runs++;if(G.floor>STATS.best)STATS.best=G.floor;
@@ -8758,8 +8764,7 @@ const _startFloor=startFloor;
 startFloor=function(f){
   _startFloor(f);if(G.safe&&!G.tutorial)hubJoin(f);else hubLeave();MP.emap=new Map();MP.ready=false;for(const R of MP.players.values())R.ready=false;mpWait(false);
   if(!MP.live()||G.tutorial)return;
-  const ex=withSeed(MP.seed*977+f*31,()=>isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9));
-  if(G.entry){G.entry.g.position.x=ex;G.entry.x=ex;keepDoorClear();}
+  const ex=G.entry?G.entry.x:P.x;   // già scelta uguale per tutti in startFloor
   P.x=ex+[-0.6,0.6,-0.2,0.2][MP.myPid%4];P.face=ex<0?1:-1;
   if(!MP.host)G.spawnT=1e9;
 };
@@ -9455,7 +9460,7 @@ function travelMerchantModel(){const g=new THREE.Group(),B=c=>new THREE.MeshBasi
   for(const s of [-1,1]){mesh(sph(0.13,10,8),dark,s*0.5,0.86,-0.46,g);mesh(new THREE.CylinderGeometry(0.06,0.07,0.08,10),gold,s*0.5,1.0,-0.46,g,true);}
   g.userData.parts={lamp,gem};return g;}
 function travelPortrait(){if(travelPortrait.v!=null)return travelPortrait.v;try{const m=travelMerchantModel();m.rotation.y=0.3;const u=psURL(psShot(m,48,48,{cx:0.02,cy:1.9,h:1.4,dist:9,oy:0.1},false));disposeObj(m);return travelPortrait.v=u;}catch(e){return travelPortrait.v='';}}
-function buildMerchant(){const x=GATE_X-1.6,g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
+function buildMerchant(){const x=postoMercante(),g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
   const P_=g.userData.parts;G.props.push({o:P_.lamp,flick:1},{o:P_.gem,spin:1.6});
   const l=new THREE.PointLight(0xffc56b,1.1,6,2);l.position.set(1.04,2.1,0.5);g.add(l);
   merchant={g,x,used:false,shown:false};}
@@ -11506,11 +11511,11 @@ G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
   if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
     const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
+    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario: scegli 3 potenziamenti, e un mercante te ne vende altri 3. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
-const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){G.warpPick=0;openUpgrade();$('upEyebrow').textContent='Sigillo del Santuario';$('upNext').textContent='Scegli un potenziamento: vale fino alla fine della scalata.';}}};
+const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){const k=4-G.warpN;G.warpN--;G.warpPick=G.warpN>0?0.45:0;openUpgrade();for(const o of offered)G.sigVisti.add(o.id);$('upEyebrow').textContent=`Sigillo del Santuario · scelta ${k} di 3`;$('upNext').textContent='I potenziamenti valgono fino alla fine della scalata.';if(!G.warpN)G.sigDetto=true;}}};
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
-  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+WARP_F),1400);}
+  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();sigCade(e);}      // è già tuo: cade a terra per farsi vedere (file 98e)
   return r;};
 /* ---------- negozio: un frammento alla volta, a caro prezzo ---------- */
 function heroThumb(c){const key='h.'+c.id;if(THUMB[key]!=null)return THUMB[key];try{const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);R.root.rotation.y=R.root.userData.ry||0.5;const fr=psFrame(R.root,1.12,0.75);fr.cy-=0.06;const u=psURL(psShot(R.root,72,96,fr,true));disposeObj(R.root);return THUMB[key]=u;}catch(e){return THUMB[key]='';}}
@@ -11808,7 +11813,7 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
 function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
-  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
+  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];if(merchant)used.push(merchant.x);const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
   if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
@@ -11902,8 +11907,11 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-21';
+const NEWS_V='2026-12-21b';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Sigillo del Santuario</b>: quando un guardiano lo lascia cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
+<li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
+<li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
 <li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici, santuari e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
@@ -16303,7 +16311,7 @@ function boTutto(){const T=shTab,out=[],paga=(attr,p,t)=>`<button class="wr-go" 
       out.push({id:'r:'+o.id,img:boPic(o.id,m[0],m[1]),n:o.n,css:o.col,hex:parseInt(o.col.slice(1),16),r:'Si consuma entrando nella torre',p:full?0:o.p,cnt:n+'/'+RI_MAX,on,rib:on?'Pronto':'',d:o.d+'.',x:`<span class="bo-hai">Ne hai <b>${n}</b> su ${RI_MAX}</span>${full?'':manca(o.p)}${n?`<button class="bo-prep${on?' on':''}" data-riprep="${o.id}" aria-pressed="${on}">${on?'Pronto per la prossima scalata':'Prepara per la prossima scalata'}</button>`:''}`,act:full?'<button class="wr-go" disabled><b>Pieno</b></button>':paga(`data-ribuy="${o.id}"`,o.p),mod:()=>boModello(m[0],m[1]),h:1.05,k:1.25});}
     {const tot=RUN_ITEMS.reduce((s,o)=>s+o.p,0),ok=RUN_ITEMS.every(o=>riN(o.id)<RI_MAX);out.push({id:'r:pack',img:boPic('pack','merce.pacco',{}),n:'Pacchetto della scalata',css:'#ffd27a',hex:0xffd27a,r:'Uno di ognuno, già preparati',p:RUN_PACK_P,was:tot,rib:'−25%',d:'Amuleto, Chiave d\'oro, Pergamena e Tonico insieme, pronti per la prossima scalata.',x:manca(RUN_PACK_P),act:ok?paga('data-bundle="run"',RUN_PACK_P):'<button class="wr-go" disabled><b>Ne hai già troppi</b></button>',mod:()=>boModello('merce.pacco',{}),h:1.0,k:1.35});}
     {const full=STONES.n>=STONE_MAX,p=priceOf('o:stone');out.push({id:'o:stone',img:boPic('stone',...BO_M.stone),n:'Pietra della rinascita',css:'#ff6a80',hex:0xff4a64,r:'Resta finché non la usi',p:full?0:p,cnt:STONES.n+'/'+STONE_MAX,d:'Quando muori puoi scegliere se usarla: rinasci sul posto con metà vita. Una volta per scalata.',x:`<span class="bo-hai">Ne hai <b>${STONES.n}</b> su ${STONE_MAX}</span>${full?'':manca(p)}`,act:full?`<button class="wr-go" disabled><b>Ne hai già ${STONE_MAX}</b></button>`:paga('data-buy="o:stone"',p),mod:()=>boModello(...BO_M.stone),h:1.0,k:1.2});}
-    out.push({id:'o:seal',img:boPic('seal',...BO_M.seal),n:'Sigillo del Santuario',css:'#7fd0ff',hex:0x7fd0ff,r:'Solo dai guardiani',p:0,cnt:String(WARP.n),d:`A inizio scalata puoi usarlo per partire dal piano ${WARP_F} con un potenziamento a scelta. Lo lasciano, molto di rado, i guardiani dal piano 15 in su.`,x:`<span class="bo-hai">Ne hai <b>${WARP.n}</b></span>`,act:'<button class="wr-go" disabled><b>Non in vendita</b></button>',mod:()=>boModello(...BO_M.seal),h:1.05,k:1.3});}
+    out.push({id:'o:seal',img:boPic('seal',...BO_M.seal),n:'Sigillo del Santuario',css:'#7fd0ff',hex:0x7fd0ff,r:'Solo dai guardiani',p:0,cnt:String(WARP.n),d:`Fa cominciare una scalata dal santuario del piano ${WARP_F}: scegli 3 potenziamenti e un mercante te ne vende altri 3. Lo lasciano cadere i guardiani dal piano 15 in su, ma è rarissimo: 3 volte su 100.`,x:`<span class="bo-hai">Ne hai <b>${WARP.n}</b></span>`,act:'<button class="wr-go" disabled><b>Non in vendita</b></button>',mod:()=>boModello(...BO_M.seal),h:1.05,k:1.3});}
   else for(const c of CLASSES.filter(c=>!isUnlocked(c)&&UNLOCK[c.id]&&c.tier<3).sort((a,b)=>a.tier-b.tier)){const need=fragNeed(c),n=Math.min(need,UNL.frag[c.id]||0),k='o:frag:'+c.id,p=priceOf(k),hx=c.fx||0x7fd0ff;
       out.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:n>=need?0:p,cnt:n+'/'+need,d:`Con ${need} frammenti sblocchi ${esc(c.name)}. Si trovano anche nei forzieri, più spesso in quelli dei guardiani.`,x:`<div class="bo-fr"><i style="width:${n/need*100}%"></i><b>${n} / ${need}</b></div>${n>=need?'':manca(p)}`,act:n>=need?'<button class="wr-go" disabled><b>Completo</b></button>':paga(`data-buy="${k}"`,p,'Un frammento'),mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
   return out;}
@@ -19341,6 +19349,8 @@ const CN_I={
  evo:'<rect x="5" y="2" width="14" height="20" fill="#2a2010" stroke="#ffd27a" stroke-width="1.8"/><path d="m12 6 1.7 4.3 4.3 1.7-4.3 1.7L12 18l-1.7-4.3L6 12l4.3-1.7z" fill="#ffd27a"/>',
  voto:'<circle cx="12" cy="12" r="10" fill="none" stroke="#ffd27a" stroke-width="1.6"/><path d="M15.5 8.3c-1.2-1.9-6.3-1.9-6.3.9 0 2.9 6.4 1.9 6.4 5 0 3-5.6 3-7.2.6" fill="none" stroke="#ffd27a" stroke-width="2.4"/>',
  benda:'<rect x="3" y="7" width="18" height="10" fill="#f3ead7"/><path d="M12 8.8v6.4M8.8 12h6.4" stroke="#d94b3a" stroke-width="2.4"/>',
+ sigillo:'<circle cx="12" cy="13" r="8.500" fill="#c4d6ea" stroke="#ffd27a" stroke-width="2"/><path d="m12 7.500 1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z" fill="#2f6fd0"/><circle cx="12" cy="2.800" r="1.600" fill="none" stroke="#ffd27a" stroke-width="1.400"/>',
+ picchia:'<path d="M2 17h20v3.500H2z" fill="#8a6a4a"/><path d="M12 2v10M7.500 8 12 13l4.500-5" fill="none" stroke="#ffd27a" stroke-width="2.600"/><path d="M3 14.500h4M17 14.500h4" stroke="#ff8a3a" stroke-width="2"/>',
  pacco:'<path d="M4 11h16v10H4z" fill="#b3263a"/><path d="M2.500 7h19v4.500h-19z" fill="#d8374d"/><path d="M10.300 7h3.400v14h-3.400z" fill="#ffd27a"/><path d="M12 7C8.500 7 6 6 6.500 3.800 7.200 1.500 11 2.500 12 7zM12 7c3.500 0 6-1 5.500-3.200C16.800 1.500 13 2.500 12 7z" fill="none" stroke="#ffd27a" stroke-width="1.800"/>',
  invia:'<path d="M4 9h16l-1.500 12h-13z" fill="#8a5a30"/><path d="M8 9c0-7 8-7 8 0" fill="none" stroke="#c9a06a" stroke-width="2"/><path d="M8.500 15h7m-2.800-2.800 2.800 2.800-2.800 2.800" fill="none" stroke="#ffd27a" stroke-width="2"/>',
  letto:'<path d="M2 5v15M2 16h20v4M22 16v-3c0-2-1.5-3-3.5-3H9v6" fill="none" stroke="#c7a8ff" stroke-width="2.2"/><circle cx="5.5" cy="12.5" r="2" fill="#c7a8ff"/>'};
@@ -19350,7 +19360,8 @@ const CN_S=[
  {id:'stanza1',t:'Usa la stanza',k:['barile3','lampadario','spuntoni','segreto','segreto2'],r:[['barile','Barili rossi','Colpiscili e scappa: esplodono dopo un secondo, anche su di te.'],['lampad','Lampadari','Salta e colpiscili: cadono sui nemici.'],['spunt','Spuntoni','Feriscono chi ci sta sopra. Scaraventaci i nemici.'],['muro','Muri crepati','Rompili a colpi: dietro c\'è una stanza segreta.']]},
  {id:'carte1',t:'Le carte',k:['carte','evo'],r:[['carta','Carte speciali','Cambiano il modo di combattere. Ognuna si prende al massimo 2 volte.'],['evo','Carta dorata','Porta al massimo due carte che vanno d\'accordo e si evolvono in una molto più forte.']]},
  {id:'salita1',t:'Salendo',k:['voto','bende','santuari13'],r:[['voto','Voto di stile','Veloce, pochi danni e combo lunghe: con A e S guadagni rubini.'],['benda','Bende dai guardiani','Cadono quando il guardiano scende al 75%, 50% e 25% di vita.'],['letto','Santuari ogni 13 piani','Riposati e salva la scalata nel letto.']]},
- {id:'regali1',t:'Fai un regalo',k:[],r:[['invia','Dal mercante','Scegli la merce, tocca «Regala» e cerca il giocatore. Puoi mandare 3 regali al giorno.'],['pacco','Pacchi in arrivo','Quando qualcuno ti fa un regalo, lo trovi nel seminterrato vicino alle scale: avvicinati e scartalo.']]}];
+ {id:'regali1',t:'Fai un regalo',k:[],r:[['invia','Dal mercante','Scegli la merce, tocca «Regala» e cerca il giocatore. Puoi mandare 3 regali al giorno.'],['pacco','Pacchi in arrivo','Quando qualcuno ti fa un regalo, lo trovi nel seminterrato vicino alle scale: avvicinati e scartalo.']]},
+ {id:'sigillo1',t:'Colpo in basso e sigillo',k:[],r:[['picchia','Salto e colpo in basso','Su una piattaforma colpisce solo chi è lì sopra. Per piombare a terra scendi con giù e salto, poi attacca.'],['sigillo','Sigillo del Santuario','Un guardiano, molto di rado, lo lascia cadere: raccoglilo e la prossima scalata può partire dal piano 13.']]}];
 const CN={visti:store.get('consigli',{})||{},pronto:false,L:null,i:0,t:0,iv:0,lab:null};
 {const st=document.createElement('style');st.textContent=`
 #consigli{z-index:58;background:rgba(6,5,10,.86)}
@@ -19630,6 +19641,93 @@ const _ucRegalo=updCamera;updCamera=function(dt){_ucRegalo(dt);if(G.scene!=='cel
   const w=REGA.fase?1:0;REGA.z+=(w-REGA.z)*damp(dt,4.2);if(REGA.z<.002||SALA.on)return;const su=innerHeight<=500?.62:.42;regV.set(REG_X+.1,2.35,REG_Z+7.2);regW.set(REG_X,1.45-su,REG_Z);
   const e=REGA.z;camera.position.lerp(regV,e);regV.copy(camLook).lerp(regW,e);camera.lookAt(regV);};
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{apriShop:()=>openShop(),REG,REGA,REGIN:()=>REGIN,regArrivo,regValida,regNo,regMio,regPrendi,regScarta,P,stato:()=>G.state,inp:input,RI,STONES,UNL,OWNS,invN:()=>INV.items.length});
+
+/* =========================================================
+   SIGILLO DEL SANTUARIO
+   - Quando un guardiano lo lascia (3%, file 20) esce in un raggio azzurro, cade a terra e aspetta: raccoglierlo apre una scheda a gioco fermo.
+     È già salvato appena il guardiano muore: se te ne vai senza prenderlo ti segue da solo.
+   - Usandolo si parte dal piano 13: tre scelte di potenziamenti (file 20) e un mercante che ne vende altri tre, diversi.
+   ========================================================= */
+const SIG={g:null,x:0,y:0,vy:0,att:0,t:0,giu:false},SIG_COL=0x7fd0ff;
+function sigVia(){if(SIG.g){if(SIG.g.parent)SIG.g.parent.remove(SIG.g);disposeObj(SIG.g);SIG.g=null;}}
+function sigCade(e){sigVia();const c=G.bossChestX,m=(-HALF+GATE_X)/2,cx=c!=null?c:m;let x=clamp(e.x,-HALF+4,GATE_X-4);if(Math.abs(x-cx)<3.2)x=cx+(x>=cx?3.6:-3.6);
+  if(!CV_PAL.merce&&EV.on)cvCarica('merce');Object.assign(SIG,{x,y:Math.max(2.5,e.y+e.h*.6),vy:9,att:1.5,t:0,giu:false,f:G.floor,avv:true});SIG.da=e.x;}
+function sigCrea(){const g=SIG.g=new THREE.Group(),add=(o,c)=>new THREE.MeshBasicMaterial({color:c||SIG_COL,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),spin=new THREE.Group();g.add(spin);
+  if(CV_PAL.merce){const m=boModello(...BO_M.seal);m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=1.05/Math.max(s.x,s.y,.01);m.scale.multiplyScalar(k);m.position.sub(c.multiplyScalar(k));spin.add(m);}
+  else{const d=mesh(new THREE.CylinderGeometry(.45,.45,.12,20),toon(0x4a8ad0,{emissive:0x1a4a8a,emissiveIntensity:.6}),0,0,0,spin);d.rotation.x=Math.PI/2;}
+  const alone=new THREE.Mesh(new THREE.SphereGeometry(.85,14,10),add(.16)),raggio=new THREE.Mesh(new THREE.CylinderGeometry(.42,.72,9,20,1,true),add(.20)),int=new THREE.Mesh(new THREE.CylinderGeometry(.14,.30,9,14,1,true),add(.30,0xe8fbff)),an=new THREE.Mesh(new THREE.RingGeometry(.80,.95,32),add(.55));an.rotation.x=-Math.PI/2;
+  raggio.position.y=int.position.y=4.2;an.position.y=-.86;g.add(alone,raggio,int,an);Object.assign(g.userData,{spin,alone,raggio,int,an});scene.add(g);}
+function sigTick(dt){if(!SIG.avv&&!SIG.g)return;if(G.scene!=='tower'||P.dead&&!SIG.g){sigVia();SIG.avv=false;return;}
+  if(SIG.avv){SIG.att-=dt;if(SIG.att>0||G.finT>0||G.killcam)return;SIG.avv=false;sigCrea();sfx('legend');shake(.15);burst(SIG.da,SIG.y,SIG_COL,46,7,5,.3);burst(SIG.da,SIG.y,0xffffff,18,5,4,.2);fxRing(SIG.da,SIG.y,0,SIG_COL,2.6,.7,true,0);SIG.x0=SIG.da;SIG.t=0;}
+  const g=SIG.g,u=g.userData;SIG.t+=dt;if(!SIG.giu){SIG.vy-=20*dt;SIG.y+=SIG.vy*dt;if(SIG.y<=.9&&SIG.vy<0){SIG.y=.9;SIG.giu=true;SIG.t=0;sfx('slam');shake(.12);fxRing(SIG.x,.06,0,SIG_COL,3.0,.8);burst(SIG.x,.3,SIG_COL,30,6,4,.3);}}
+  const k=SIG.giu?1:Math.min(1,SIG.t/.9),x=lerp(SIG.x0,SIG.x,k);g.position.set(x,SIG.y+(SIG.giu?Math.sin(SIG.t*2.2)*.09+.05:0),.35);u.spin.rotation.y+=dt*(SIG.giu?1.5:9);
+  const vis=SIG.giu?Math.min(1,SIG.t/.4):0,p=.85+.15*Math.sin(SIG.t*4);u.raggio.material.opacity=.20*vis*p;u.int.material.opacity=.30*vis*p;u.an.material.opacity=.55*vis;u.an.scale.setScalar(1+.12*Math.sin(SIG.t*3));u.raggio.rotation.y+=dt*.5;
+  if(Math.random()<dt*(SIG.giu?16:40))burst(x+rand(-.5,.5),SIG.y+rand(-.6,1.6),Math.random()<.6?SIG_COL:0xffffff,1,.6,1.5,-.15,.3);
+  if(SIG.giu&&SIG.t>.3&&G.state==='play'&&!P.dead&&Math.abs(P.x-SIG.x)<1.15&&P.y<2.2&&!(G.finT>0))sigPrendi();}
+// nelle finestre il sigillo è quello vero, scolpito: la pallina disegnata resta solo se il modello non è ancora arrivato
+const _aoSig=askOpen;askOpen=function(o){const r=_aoSig.apply(this,arguments),i=$('askIc'),u=o.icon==='sh-seal'&&CV_PAL.merce?boPic('seal',...BO_M.seal):'';i.style.cssText=u?`background:center/contain no-repeat url(${u});width:112%;border-radius:0;box-shadow:none;transform:translate(-50%,-50%);image-rendering:pixelated`:'';return r;};
+const sigTesto=()=>`Fa cominciare una scalata dal santuario del piano ${WARP_F}: scegli 3 potenziamenti e un mercante te ne vende altri 3. Si usa una volta sola, e il gioco te lo chiede quando sali. Ne hai ${WARP.n}.`;
+function sigPrendi(){const x=SIG.x,y=SIG.y;sigVia();burst(x,y,SIG_COL,60,8,5,.2,.3);burst(x,y,0xffffff,24,6,4,.2,.3);fxRing(x,y,.3,SIG_COL,3.2,.7,true,0);sfx('chestEpic');P.vx=0;P.atk=null;G.state='ask';showMeds(false);
+  const fine=()=>{$('askNo').parentNode.hidden=false;$('askBox').classList.remove('sig');G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();canvas.focus();P.invul=Math.max(P.invul,.8);};
+  askOpen({icon:'sh-seal',ey:'Hai trovato un oggetto rarissimo',t:'Sigillo del Santuario',d:sigTesto(),yes:'Preso!',no:'',time:MP.live()?8:0,onYes:fine,onNo:fine});$('askNo').parentNode.hidden=true;$('askBox').classList.add('sig');}
+// chi va via senza raccoglierlo ce l'ha lo stesso: glielo si dice
+function sigSegue(){if(!SIG.g&&!SIG.avv)return;sigVia();SIG.avv=false;setTimeout(()=>toast('Sigillo del Santuario','È con te: lo trovi dal mercante, in «Per la scalata»'),2600);}
+const _sfSig=startFloor;startFloor=function(){sigSegue();return _sfSig.apply(this,arguments);};
+const _ecSig=enterCellar;enterCellar=function(){sigSegue();return _ecSig.apply(this,arguments);};
+const _upSig=update;update=function(dt){const r=_upSig.apply(this,arguments);try{sigTick(dt);}catch(e){console.warn('sigillo',e);sigVia();SIG.avv=false;}
+  if(G.sigDetto&&G.state==='play'&&!(G.warpN>0)){G.sigDetto=false;if(SGM.g)toast('Un mercante ti aspettava',`Vende altri ${sgmOfferte().length} potenziamenti: è a sinistra della porta`);}return r;};
+
+/* ---------- il mercante del piano 13: tre potenziamenti diversi da quelli già scelti ----------
+   Un po' più caro del Patto del mercante errante (che al piano 13 chiede 215 rubini o il 20% della vita). Se ne può comprare più di uno. */
+const SGM_X=-21.2,SGM_GEM=260,SGM_HP=.24,SGM={g:null,of:null};
+function sgmOfferte(){if(SGM.of)return SGM.of;const L=[];for(let k=0;k<30&&L.length<3;k++)for(const u of rollUpgrades(3))if(L.length<3&&u.id!=='heal'&&!u.evo&&!(G.lv[u.id]>0)&&!(k<20&&G.sigVisti.has(u.id))&&!L.some(q=>q.u===u))L.push({u,preso:false});return SGM.of=L;}
+const _bsSg=buildSafeRoom;buildSafeRoom=function(){const r=_bsSg.apply(this,arguments);SGM.g=null;SGM.of=null;if(!G.sigMerc||G.floor!==WARP_F||G.pvp)return r;G.sigMerc=false;
+  // gli arredi di quel punto lasciano il posto alla bancarella
+  const B=new THREE.Box3();for(const c of SA.g.children){B.setFromObject(c);if(B.isEmpty()||B.max.x-B.min.x>9||B.min.y>2.8||B.max.y<.1||B.max.z<-2.95)continue;if(B.max.x>SGM_X-2.2&&B.min.x<SGM_X+2.2)c.visible=false;}
+  const g=SGM.g=travelMerchantModel();g.position.set(SGM_X,0,-1.55);g.rotation.y=.12;SA.g.add(g);const pr=g.userData.parts;if(pr&&pr.lamp)G.props.push({o:pr.lamp,flick:1});
+  G.safeInter.push({x:SGM_X,y:2.9,name:'Mercante',safe:1,sub:()=>{const n=sgmOfferte().filter(o=>!o.preso).length;return n?`${n} potenziament${n===1?'o':'i'} in vendita`:'Ha venduto tutto';},act:()=>sgmApri()});return r;};
+const sgmBox=document.createElement('section');sgmBox.className='screen';sgmBox.id='sgmBox';sgmBox.hidden=true;sgmBox.setAttribute('role','dialog');sgmBox.setAttribute('aria-labelledby','sgmT');
+sgmBox.innerHTML='<div class="sh-frame mbx-frame"><header class="sh-top mbx-top"><img id="sgmPic" class="sh-port" alt="" hidden><div class="sh-title"><div class="eyebrow">Mercante del santuario</div><h2 id="sgmT">Tre potenziamenti</h2><p class="mb-q">«Il sigillo ti ha portato lontano, viandante. Io ti porto più in alto.»</p></div><div class="mbx-have" id="sgmHave"></div></header><div class="mbx-opts" id="sgmOpts"></div><div class="row"><button class="ghost" id="sgmClose">Chiudi</button></div></div>';document.body.appendChild(sgmBox);
+{const st=document.createElement('style');st.textContent=`#sgmBox{z-index:60;background:rgba(8,9,13,.93)}#sgmBox .mbx-card.preso{opacity:.6}#sgmBox :is(.sh-title,.sh-port){visibility:visible}#sgmBox .sgm-ok{width:100%;padding:9px 4px;font-weight:700;font-size:14px;color:#7ff0e4;border:2px solid #3fcfc0;background:rgba(16,40,36,.9);text-align:center}
+#askBox.sig .ask-ic{animation:sigGira 2.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(127,208,255,.8))}#askBox.sig .eyebrow{color:#7fd0ff}#askBox.sig h2{color:#bfe8ff}@keyframes sigGira{50%{transform:translateY(-6px) scale(1.06)}}@media (prefers-reduced-motion:reduce){#askBox.sig .ask-ic{animation:none}}`;document.head.appendChild(st);}
+const sgmHp=()=>Math.max(1,Math.round(S.maxHp*SGM_HP));
+function sgmCard(o,i){const u=o.u,lv=G.lv[u.id]||0,h=sgmHp(),s=UPG.includes(u)?`Livello ${lv||1} di ${u.max}`:'';
+  return `<article class="mbx-card${o.preso?' preso':''}" style="--rc:#7fd0ff;--rcg:rgba(127,208,255,.28)"><div class="mbx-pic">${svg(u.icon)}</div><b>${esc(u.name)}</b><small>${o.preso?s:'Potenziamento'}</small><p>${u.desc()}</p>${o.preso?'<div class="sgm-ok">Preso</div>':`<div class="mbx-pay"><button class="sh-buy mb-hp" data-sgm="${i}" data-pay="hp" ${P.hp-h<1?'disabled':''} aria-label="Paga ${h} vita"><i class="hp-i" aria-hidden="true"></i><span>${h}</span></button><button class="sh-buy" data-sgm="${i}" data-pay="gem" ${COINS.n<SGM_GEM?'disabled':''} aria-label="Paga ${SGM_GEM} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(SGM_GEM)}</span></button></div>`}</article>`;}
+function sgmDisegna(){$('sgmOpts').innerHTML=sgmOfferte().map(sgmCard).join('');$('sgmHave').innerHTML=`<span><i class="hp-i" aria-hidden="true"></i>${Math.ceil(P.hp)}</span><span><i class="cn" aria-hidden="true"></i>${fmtC(COINS.n)}</span>`;}
+const sgmFuoco=()=>{if(PAD.on||!isTouch){const b=sgmBox.querySelector('[data-sgm]:not(:disabled)')||$('sgmClose');if(b)b.focus();}};
+function sgmApri(){if(!SGM.g||G.state!=='play'||P.dead)return;G.state='sgm';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);const pi=travelPortrait(),pe=$('sgmPic');if(pi)pe.src=pi;pe.hidden=!pi;sgmDisegna();sgmBox.hidden=false;sfx('ui');setTimeout(sgmFuoco,50);}
+function sgmChiudi(){sgmBox.hidden=true;if(G.state==='sgm'){G.state='play';$('touch').hidden=!isTouch;clearInput();canvas.focus();}}
+$('sgmClose').onclick=()=>{sfx('ui');sgmChiudi();};
+$('sgmOpts').addEventListener('click',e=>{const b=e.target.closest('[data-sgm]');if(!b||b.disabled||G.state!=='sgm')return;const o=sgmOfferte()[+b.dataset.sgm];if(!o||o.preso||(G.lv[o.u.id]||0)>=o.u.max)return;
+  if(b.dataset.pay==='hp'){const c=sgmHp();if(P.hp-c<1)return;P.hp-=c;RK.lastHp=P.hp;}else{if(COINS.n<SGM_GEM)return;COINS.n-=SGM_GEM;saveCoins();coinHud();tributo(SGM_GEM);}
+  o.u.apply();G.lv[o.u.id]=(G.lv[o.u.id]||0)+1;o.preso=true;sfx('lvl');burst(P.x,P.y+1.2,SIG_COL,30,5,3,.3);sgmDisegna();sgmFuoco();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&G.state==='sgm'){e.preventDefault();e.stopPropagation();sgmChiudi();}},true);
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{SIG,SGM,WARP,sigCade,sgmOfferte,ingombri,postoLibero,quota:()=>QPL,stBuildMerchant:()=>{buildMerchant();return merchant;},entry:()=>G.entry,sf:f=>startFloor(f),nf:()=>nextFloor()});
+
+/* =========================================================
+   PORTE SEMPRE LIBERE
+   La porta da cui entri (nel muro di fondo) si apre dove non c'è niente davanti: né piattaforme, né arredi, né colonne.
+   Se il piano è troppo pieno si prende il punto migliore e si tolgono gli arredi che lo coprono. Anche davanti al cancello non resta niente.
+   In co-op il posto è uguale per tutti: si sceglie con lo stesso numero (startFloor, file 10).
+   ========================================================= */
+// tutto quello che sta davanti al muro fino all'altezza della porta: {a,b} da dove a dove, o l'oggetto, p quanto pesa
+function ingombri(){const L=[],B=new THREE.Box3(),bar=new Set((G.barrels||[]).map(b=>b.g)),E=G.entry&&G.entry.g;
+  for(const q of G.solids||[])L.push({a:q.x1-.35,b:q.x2+.35,p:12});
+  for(const c of levelGroup.children){if(c===E||c===(merchant&&merchant.g)||!c.visible)continue;B.setFromObject(c);if(B.isEmpty()||B.max.z<-2.93||B.min.y>4.0||B.max.y<.14||B.max.y-B.min.y<.12)continue;
+    const w=B.max.x-B.min.x;if(w>12||B.min.y>2.2&&(G.solids||[]).some(q=>B.max.x>q.x1-.4&&B.min.x<q.x2+.4&&B.min.y>=q.y2-.8))continue;      // piattaforme e catene sono già contate
+    L.push({a:Math.round(B.min.x*4)/4,b:Math.round(B.max.x*4)/4,o:c,bar:bar.has(c),p:bar.has(c)?.4:1+w*.3});}
+  return L;}
+function postoLibero(lo,hi,hw,vicino,altri){const I=ingombri().concat(altri||[]),C=[];let m=1e9;
+  for(let x=lo;x<=hi+.01;x+=.5){let c=0;for(const i of I){const s=Math.min(i.b,x+hw)-Math.max(i.a,x-hw);if(s>0)c+=i.p*(.3+Math.min(1,s/hw));}for(const t of towerTorches)if(Math.abs(t.flame.position.x-x)<1.1)c+=.25;C.push([x,c]);if(c<m)m=c;}
+  // quasi libero va bene lo stesso (un arredo piccolo si toglie): così la porta cambia posto a ogni piano. Mai però sotto o dietro una piattaforma
+  const B=C.filter(q=>q[1]<=(vicino!=null?m+.01:Math.max(m+.01,2.4)));if(vicino!=null)return B.sort((a,b)=>Math.abs(a[0]-vicino)-Math.abs(b[0]-vicino))[0][0];
+  return B[Math.floor(Math.random()*B.length)][0];}
+// toglie gli arredi rimasti davanti, a gruppi interi (mai mezza libreria): i barili si spostano da soli (keepDoorClear)
+function sgombra(x,hw){const I=ingombri().filter(i=>i.o&&!i.bar),via=new Set(I.filter(i=>i.b>x-hw&&i.a<x+hw));if(!via.size)return;
+  for(let g=true,k=0;g&&k<6;k++){g=false;for(const i of I){if(via.has(i))continue;for(const v of via)if(i.b-v.a>.3&&v.b-i.a>.3&&i.b-i.a<4){via.add(i);g=true;break;}}}
+  for(const i of via){levelGroup.remove(i.o);const s=new Set();i.o.traverse(o=>s.add(o));G.props=(G.props||[]).filter(p=>!s.has(p.o));disposeObj(i.o);}}
+// il mercante errante: vicino all'uscita, ma a lato, mai davanti al cancello
+function postoMercante(){const x=postoLibero(GATE_X-16,GATE_X-5.2,2.3,GATE_X-6.2,G.entry?[{a:G.entry.x-1.7,b:G.entry.x+1.7,p:20}]:[]);sgombra(x,2.0);return x;}
 requestAnimationFrame(frame);
 })();
 </script>

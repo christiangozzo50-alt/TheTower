@@ -44,7 +44,7 @@ function placeChest(boss){
   let x,y=0;
   if(boss)x=-HALF+1.4;
   else if(G.solids.length&&Math.random()<0.5){const s=pick(G.solids);x=rand(s.x1+0.8,s.x2-0.8);y=s.y2;}
-  else x=rand(-HALF+5,GATE_X-3);
+  else for(let k=0;k<20;k++){x=rand(-HALF+5,GATE_X-4);if(!G.entry||Math.abs(x-G.entry.x)>2.6)break;}      // mai davanti a una porta
   spawnChest(x,y,boss);
 }
 let nearChest=null;
@@ -318,7 +318,8 @@ function bossLocked(){if(!isBossFloor(G.floor)||G.tutorial)return false;const c=
 function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.floor=f;clearActors();buildLevel(f);towerMood(f);
   // entri da una porta nel muro di fondo, in un punto diverso a ogni piano (lontano dal guardiano)
-  const ex=isSafeFloor(f)?-17:isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
+  const px=()=>isSafeFloor(f)?-17:isBossFloor(f)?postoLibero(-HALF+3,-HALF+11,1.95):postoLibero(-HALF+3,GATE_X-9,1.95);   // dove il muro è libero (file 98f); nei santuari mai dietro piedistallo, letto o armadio
+  const ex=MP.live()&&!G.tutorial?withSeed(MP.seed*977+f*31,px):px();
   buildEntryDoor(ex);keepDoorClear();
   Object.assign(P,{x:ex,y:0,z:-3.6,vx:0,vy:0,atk:null,dashT:0,invul:1.6,kbT:0,face:ex<-4?1:(Math.random()<0.5?1:-1),dragon:null,flipT:0,chargeT:0,spinT:0,throwT:0,plunge:false,punchT:0,onGround:true});
   G.gateMsg=false;
@@ -339,6 +340,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
 }
 /* ---------- Porta d'ingresso: sei appena salito dalle scale ---------- */
 function buildEntryDoor(x){
+  if(G.scene==='tower'&&!isSafeFloor(G.floor)){sgombra(x,1.75);sgombra(GATE_X-1,1.5);}
   stoneMat.userData.keep=true;
   const g=new THREE.Group();g.position.set(x,0,0);levelGroup.add(g);const Z=-2.98;
   const voidM=new THREE.MeshBasicMaterial({color:0x050308});

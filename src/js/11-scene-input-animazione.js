@@ -25,7 +25,7 @@ function startRun(){document.querySelector('.floor-label').style.visibility='';G
   ['settings','classes','upgrade','pause','over','loot','win'].forEach(id=>$(id).hidden=true);
   $('cellarHud').hidden=true;$('prompt').hidden=true;$('bUse').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;
   setupAbilUi();showMeds(true);
-  G.warpPick=G.warpTo?0.5:0;clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
+  G.warpPick=G.warpTo?0.5:0;G.warpN=G.warpTo?3:0;G.sigMerc=!!G.warpTo;G.sigVisti=new Set();clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
 }
 function endRun(){
   STATS.runs++;if(G.floor>STATS.best)STATS.best=G.floor;

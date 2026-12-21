@@ -97,3 +97,8 @@ Pose, suoni e aspetto nuovo degli attacchi di nemici e guardiani: `src/js/93-mos
 Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del giocatore, pacco da scartare nel seminterrato. Limite al giorno: `REG_MAX`.
 Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.
 Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli si regalano doppioni; un doppione che arriva lo stesso diventa rubini.
+
+## Sigillo del Santuario e porte
+- `src/js/98e-sigillo.js`: il sigillo che cade dal guardiano (probabilità `WARP_DROP`, file 20), la scheda, e il mercante del piano 13 (`SGM_GEM` rubini o `SGM_HP` della vita massima).
+- `src/js/98f-porte.js`: `postoLibero` sceglie dove aprire la porta d'ingresso, `sgombra` toglie gli arredi rimasti davanti, `postoMercante` tiene il mercante lontano dal cancello.
+- Colpo in basso (file 08): `QPL` è la quota della piattaforma su cui atterri; `inQuota` esclude chi sta sotto.

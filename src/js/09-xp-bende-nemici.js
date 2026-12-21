@@ -138,7 +138,7 @@ function applyEffect(e,eff,base,dir,o){
   else if(eff==='gelo'){e.slowT=2.5;burst(e.x,e.y+e.h/2,0x8fdcff,6,3,1,0.3);}
   else if(eff==='vampiro'){heal(Math.max(1,Math.round(base*0.08)),true);}
   else if(eff==='fulmine'&&!o.chained){let best=null,bd=6.5;
-    for(const x of G.enemies){if(x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
+    for(const x of G.enemies){if(!inQuota(x,QPL)||x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
     if(best){lightning(e.x,e.y+e.h/2,best.x,best.y+best.h/2);sfx('zap');hitEnemy(best,base*0.6,dir,{chained:true,kb:2});}}
 }
 function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();}
@@ -735,10 +735,11 @@ function meteorBoom(p){spray(p.x,0.6,0xff7a2e,12,8,4);burst(p.x,0.4,0xff7a2e,26,
 function updProjs(dt){
   for(const p of G.projs){if(p.dead)continue;
     if(p.ghost&&G.pvp&&p.foe&&!P.dead&&overlap(p.x-p.w/2,p.x+p.w/2,p.y-p.h/2,p.y+p.h/2,P)){p.dead=true;burst(p.x,p.y,p.col||0xff7a2e,10,4,1);continue;}
-    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
+    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){if(!inQuota(e,p.quota))continue;const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
       if(b){const a=Math.atan2(b.y+b.h/2-p.y,b.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
     else if(p.homing&&!P.dead){const a=Math.atan2(P.y+1-p.y,P.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}
     p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+    if(p.quota!=null&&p.y<p.quota-0.05){p.dead=true;burst(p.x,p.quota+0.1,p.col||0xc9a06a,4,2,1);continue;}   // colpo partito da una piattaforma: si ferma lì sopra
     if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p'){msBoom(p,p.x,0.5);boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);}else meteorBoom(p);continue;}
     if(p.kind==='spear'&&p.vy<-5&&p.y<0.2){p.dead=true;burst(p.x,0.2,0x7ff0e4,10,4,2);continue;}
     if(p.life<=0||p.x<-HALF+0.4||p.x>GATE_X||(GROUNDED[p.kind]&&p.y<0.1)){p.dead=true;

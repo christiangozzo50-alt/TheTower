@@ -134,7 +134,7 @@ function updPlayer(dt){
   if(P.bonk&&vyBefore>4)burst(P.x,P.y+P.h,0xb9ad98,4,2,0);
   if(!wasGround&&P.onGround&&vyBefore<-6){P.landT=0.16;P.flipT=0;if(vyBefore<-12){sfx('land');burst(P.x,P.y+0.05,0xb9ad98,6,2.5,0.6);}}
   if(P.onGround&&P.dragon==='down')dragonImpact();
-  if(P.plunge&&(P.onGround||!P.atk)){P.plunge=false;if(P.atk)P.atk.hold=false;if(P.onGround){plungeImpact();
+  if(P.plunge&&(P.onGround||!P.atk)){P.plunge=false;if(P.atk)P.atk.hold=false;if(P.onGround){QPL=P.y>0.05?P.y:null;try{plungeImpact();}finally{QPL=null;}
     if(G.weapon.perk==='sisma')for(const s of [-1,1])spawnProj({x:P.x+s*0.8,y:P.y,vx:s*12,vy:0,w:0.6,h:1,dmg:weaponDamage()*0.6,owner:'p',life:0.8,kind:'shock'});}}
 }
 // colpo a terra dopo l'attacco in picchiata: ogni classe ha il suo
@@ -142,6 +142,8 @@ const CLS_COL={cavaliere:0x7fc8ff,berserker:0xff4a2e,lanciere:0x7ff0e4,assassino
 function aimTarget(x,y,f){let best=null,bs=1e9;for(const e of foes()){const dx=(e.x-x)*f;if(dx<0.3||dx>17)continue;const a=Math.atan2(e.y+e.h*0.5-y,dx);if(Math.abs(a)>0.8)continue;
   const s=dx+Math.abs(a)*5;if(s<bs){bs=s;best=e;}}return best;}
 const aimAngle=(x,y,f)=>{const e=aimTarget(x,y,f);return e?Math.atan2(e.y+e.h*0.5-y,Math.abs(e.x-x)):null;};
+// se atterri su una piattaforma lo schianto resta a quell'altezza: QPL è la quota, e chi sta sotto non viene toccato (null = sei a terra)
+let QPL=null;const inQuota=(e,q)=>q==null||(e.y+e.h>q+0.25&&e.y<q+4);
 function plungeImpact(){
   const id=G.cls.id,x=P.x,y=P.y,col=G.cls.fx||CLS_COL[id]||0xffffff,hit=(r,mul,o)=>aoe(x,y+0.9,r*1.15,mul*1.1,Object.assign({kb:7,ky:5,hs:0.3},o||{}));
   shake(0.38);G.hitstop=Math.max(G.hitstop,0.06);sfx('slam');burst(x,y+0.1,0xb9ad98,22,7,1.5);fxRing(x,y+0.05,0,0xffe2b0,3.6,0.5);moveName('da');burst(x,y+0.25,col,24,7,2,0.5);fxRing(x,y+0.06,0,col,2.8,0.45);
@@ -214,7 +216,7 @@ function updAttack(dt){
       burst(P.x+P.face*1.0,P.y+1.35,G.cls.fx||0xb48cff,6,3,0.5);}
     if(!A.noHit&&A.fin){shake(0.12);if(G.weapon.perk==='onda')spawnProj({x:P.x+P.face*1.0,y:P.y+1.1,vx:P.face*18,vy:0,w:0.9,h:1.4,dmg:weaponDamage()*0.7,owner:'p',life:0.6,kind:'wave'});}}
   const active=A.t>=A.wind&&(A.t<A.wind+A.act+0.03||(A.hold&&P.plunge));
-  if(!A.noHit&&active&&!A.casted)weaponHits(A);
+  if(!A.noHit&&active&&!A.casted){QPL=A.mv==='da'&&P.onGround&&P.y>0.05?P.y:null;try{weaponHits(A);}finally{QPL=null;}}
   if(A.t>=A.wind+A.act+A.rec)P.atk=null;
 }
 function weaponHits(A){
@@ -225,6 +227,7 @@ function weaponHits(A){
   else{const h=T.hit;x1=h[0]*sc;x2=h[1]*sc;y1=h[2];y2=h[3]*Math.min(1.25,sc);}
   if(P.face<0){const a=-x2;x2=-x1;x1=a;}
   x1+=P.x;x2+=P.x;y1+=P.y;y2+=P.y;
+  if(A.mv==='da'&&P.onGround&&P.y>0.05)y1=Math.max(y1,P.y+0.25);   // atterrato su una piattaforma: l'arma non passa sotto
   const dmg=weaponDamage()*(M.dmg||1)*(A.fin?1.6:1),kb=(M.kb!=null?M.kb:T.kb)*(A.fin?1.8:1);
   const ky=(M.ky||(A.fin?6:0))*(A.mv==='ul'&&G.weapon.perk==='slancio'?1.3:1),hs=M.hs||(A.fin?0.45:0.18);
   for(const e of G.enemies){if(e.dead||e.spawnT>0||A.hitSet.has(e))continue;
@@ -435,9 +438,9 @@ function abilityFx(n,ab){const col=G.cls.fx||CLS_COL[G.cls.id]||0x7ff0e4,x=P.x,y
   if(big&&!nuovo){fxPillar(x,y,0,0xffffff,0.35,30,0.7);fxRing(x,y+2.2,0,col,5,0.6,true,0);later(0.12,()=>{fxRing(x,y+0.06,0,col,9,0.7);burst(x,y+0.3,col,50,14,2,0.6);shake(0.5);});}
   else if(big)later(0.12,()=>{burst(x,y+0.3,col,40,14,2,0.6);shake(0.5);});}
 const FX=()=>G.cls.fx||0x7ff0e4;
-function later(t,fn){const a=G.inAbil;G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
+function later(t,fn){const a=G.inAbil;if(QPL!=null){const q=QPL,f0=fn;fn=()=>{const p=QPL;QPL=q;try{f0();}finally{QPL=p;}};}G.timers.push({t,fn:a?()=>{G.inAbil=true;try{fn();}finally{G.inAbil=false;}}:fn});}
 function updTimers(dt){for(const k of G.timers){k.t-=dt;if(k.t<=0&&!k.done){k.done=true;if(!P.dead)k.fn();}}if(G.timers.some(k=>k.done))G.timers=G.timers.filter(k=>!k.done);}
-function foes(){return G.enemies.filter(e=>!e.dead&&e.spawnT<=0);}
+function foes(){return G.enemies.filter(e=>!e.dead&&e.spawnT<=0&&inQuota(e,QPL));}
 function nearest(n,x,maxD){return foes().filter(e=>Math.abs(e.x-x)<(maxD||99)).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x)).slice(0,n);}
 function aoe(x,y,r,mul,o){let n=0;for(const e of foes()){const dx=e.x-x,dy=(e.y+e.h/2)-y;if(Math.hypot(dx,dy*0.8)<r+e.w/2){hitEnemy(e,weaponDamage()*mul,dx>=0?1:-1,Object.assign({kb:7,unblockable:true},o||{}));n++;}}return n;}
 function boomAt(x,y,r,dmg,eff,col){spray(x,y,col,14,9,3);burst(x,y,col,30,9,3);burst(x,y,0xffffff,10,6,2);shake(0.3);sfx('boom');
@@ -449,7 +452,7 @@ function updZones(dt){for(const z of G.zones){z.t-=dt;z.tick-=dt;z.m.material.op
     if(z.pull)for(const e of foes())if(e.type!=='boss'&&Math.abs(e.x-z.x)<z.r+3)e.x+=Math.sign(z.x-e.x)*Math.min(Math.abs(z.x-e.x),7*dt);
     if(z.tick<=0){z.tick=0.4;for(const e of foes())if(Math.abs(e.x-z.x)<z.r+e.w/2&&e.y<z.h)hitEnemy(e,z.dmg,e.x>=z.x?1:-1,{kb:1,noCombo:true,effect:z.eff});}}
   for(let i=G.zones.length-1;i>=0;i--)if(G.zones[i].t<=0){scene.remove(G.zones[i].m);G.zones[i].m.material.dispose();G.zones.splice(i,1);}}
-const pProj=o=>spawnProj(Object.assign({owner:'p',life:1,w:0.6,h:0.6,kb:5,effect:G.weapon.effect},o));
+const pProj=o=>spawnProj(Object.assign({owner:'p',life:1,w:0.6,h:0.6,kb:5,effect:G.weapon.effect},QPL!=null?{quota:QPL}:null,o));
 function shadowStep(target,noCrit){
   let best=target||null;if(!best){let bd=18;for(const e of foes()){const d=Math.abs(e.x-P.x)+Math.abs(e.y-P.y)*0.5;if(d<bd){bd=d;best=e;}}}
   burst(P.x,P.y+1,0x6b4fa0,18,4,2,0.2);
