@@ -92,3 +92,8 @@ Il codice che le colora e le anima, una tavolozza e un sigillo per classe, è in
 
 I suoni delle mosse sono in `audio/mosse-1.mp3`, costruiti da `modelli/suoni/mosse_suoni.py` (registrazioni CC0 di OpenGameArt e Kenney più strati sintetizzati).
 Pose, suoni e aspetto nuovo degli attacchi di nemici e guardiani: `src/js/93-mosse-vive.js`. Niente ricompilazioni a metà combattimento: `src/js/94-senza-scatti.js`.
+
+## Regali tra giocatori
+Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del giocatore, pacco da scartare nel seminterrato. Limite al giorno: `REG_MAX`.
+Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.
+Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli si regalano doppioni; un doppione che arriva lo stesso diventa rubini.

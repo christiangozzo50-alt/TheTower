@@ -123,7 +123,7 @@ let invShown={};
 let INV_WAIT=null;
 setInterval(()=>{const w=INV_WAIT;if(!w)return;if(Date.now()-w.t>120000){INV_WAIT=null;return;}if(G.state==='cellar'&&!MP.live()){INV_WAIT=null;w.go();}},1000);
 setInterval(async()=>{if(!fbOn()||!store.get('nameok',false)||!$('inviteBox').hidden)return;const me=nameKey(MP.name());
-  try{const d=await fbGet('invites/'+encodeURIComponent(me));if(!d)return;
+  try{const d=await fbGet('invites/'+encodeURIComponent(me));regArrivo(d);if(!d)return;   // regali: file 98d
     for(const [from,v] of Object.entries(d)){if(from.endsWith('__r'))continue;const kind=from.endsWith('__f')?'f':from.endsWith('__a')?'a':'g',who=kind==='g'?from:from.slice(0,-3),del=()=>fbDel(`invites/${encodeURIComponent(me)}/${encodeURIComponent(from)}`).catch(()=>{});
       if(!v||Date.now()-v.t>(kind==='g'?120000:7*864e5)){del();continue;}
       if(kind==='a'){del();if(!FRIENDS.some(f=>f.k===who)){FRIENDS.push({k:who,n:v.n});saveFriends();}FRPEND=FRPEND.filter(f=>f.k!==who);saveFrPend();toast('Nuovo amico!',`${v.n} ha accettato la tua richiesta`);sfx('lvl');if(G.state==='friends')renderFriends();continue;}
@@ -236,7 +236,7 @@ async function tribFlush(){if(tribBusy||TRIB<=0||!fbOn())return;tribBusy=true;co
 setInterval(tribFlush,60000);setTimeout(tribFlush,4000);
 async function tribCollect(){if(!fbOn()||!isTribTo())return;
   try{const d=await fbGet('invites/'+encodeURIComponent(TRIB_TO));if(!d)return;let tot=0;const da=new Set();
-    for(const [k,v] of Object.entries(d)){if(!k.endsWith('__r'))continue;const r=Math.round(+(v&&v.r)||0);
+    for(const [k,v] of Object.entries(d)){if(!k.endsWith('__r')||(v&&v.g))continue;const r=Math.round(+(v&&v.r)||0);
       if(!(await fbDel(`invites/${encodeURIComponent(TRIB_TO)}/${encodeURIComponent(k)}`).catch(()=>false)))continue;
       if(r>0&&r<=1e6){tot+=r;if(v.n)da.add(String(v.n).slice(0,14));}}
     if(tot>0){addCoins(tot);sfx('pick');const l=[...da];toast(`+${fmtC(tot)} rubini`,l.length?'Spesi nello shop da '+(l.length>2?l.slice(0,2).join(', ')+` e altri ${l.length-2}`:l.join(' e ')):'Spesi nello shop dagli altri giocatori');}}
