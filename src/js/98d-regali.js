@@ -11,7 +11,7 @@
    ========================================================= */
 const REG_MAX=3,REG_X=10.3,REG_Z=-.95;
 const REG=Object.assign({d:0,n:0,visti:[]},store.get('regali',{}));const saveReg=()=>store.set('regali',REG);
-const regRestano=()=>Math.max(0,REG_MAX-(REG.d===dayNo()?REG.n:0));
+const regRestano=()=>rubGratis()?Infinity:Math.max(0,REG_MAX-(REG.d===dayNo()?REG.n:0));   // zero non ha limite
 const regRun=id=>RUN_ITEMS.find(o=>o.id===id);
 
 /* ---------- che cosa si può regalare ----------
@@ -99,7 +99,7 @@ const regI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function regApriScelta(k){if(!regInVendita(k))return;if(!store.get('nameok',false)){toast('Prima scegli il tuo nome','Serve per firmare i regali');return;}if(!fbOn()){toast('Serve la connessione','I regali viaggiano online');return;}
   const it=boTutto().find(x=>x.id===k)||{};RG.k=k;RG.chi=null;RG.busy=false;$('rgCosa').style.setProperty('--rc',it.css||'#ffd27a');
   $('rgCosa').innerHTML=`<span class="bo-im" style="--rc:${it.css||'#ffd27a'}">${it.img?`<img src="${it.img}" alt="">`:it.svg||''}</span><span><b>${esc(regNome(k))}</b><small id="rgQuanti"></small></span><span class="bo-p">${coinI}${fmtC(regPrezzo(k))}</span>`;
-  const n=regRestano();$('rgQuanti').textContent=n===1?'Oggi puoi mandare ancora 1 regalo':`Oggi puoi mandare ancora ${n} regali`;$('rgQ').value='';rgBox.hidden=false;sfx('ui');regAmici();if(!isTouch&&!PAD.on)setTimeout(()=>$('rgQ').focus(),50);}
+  const n=regRestano();$('rgQuanti').textContent=n===Infinity?'Puoi mandare tutti i regali che vuoi':n===1?'Oggi puoi mandare ancora 1 regalo':`Oggi puoi mandare ancora ${n} regali`;$('rgQ').value='';rgBox.hidden=false;sfx('ui');regAmici();if(!isTouch&&!PAD.on)setTimeout(()=>$('rgQ').focus(),50);}
 // «Indietro»: dalla conferma alla lista, dalla lista alla bottega
 function regIndietro(){if(RG.busy)return;sfx('ui');if(RG.chi){RG.chi=null;$('rgS').hidden=false;regLista();return;}regChiudi();}
 function regChiudi(){RG.giro++;RG.chi=null;$('rgS').hidden=false;rgBox.hidden=true;canvas.focus();}
