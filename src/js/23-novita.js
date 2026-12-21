@@ -254,6 +254,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Sigillo del Santuario</b>: quando un guardiano lo lascia cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
 <li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
 <li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
+<li><b>Cancello d'uscita</b>: la scala ora sta dietro il muro, e dalla finestrella intravedi gli eroi che salgono.</li>
 <li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici, santuari e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>

@@ -450,7 +450,8 @@ function updClimb(dt){
   if(P.x>DOOR_X-1.1)P.climbTurn=approach(P.climbTurn,1,dt*2.4);
   if(P.climbTurn>0.35){const s=easeInOutCubic(P.climbTurn);P.z-=dt*2.7*s;P.vx=Math.max(P.vx*0.95,2.2*s+0.6);
     if(P.z<-3.25)P.y=STAIR_TOP+(-3.25-P.z)*0.72;}
-  if(P.z<-3.7&&!G.climbFaded){G.climbFaded=true;fadeThen(G.tutorial?endPrisonTutorial:nextFloor);}
+  if(P.z<-0.9&&!G.climbFaded){   // oltre la finestrella non si vede più: si passa subito al piano dopo
+    G.climbFaded=true;fadeThen(G.tutorial?endPrisonTutorial:nextFloor);}
 }
 /* ---------- Vittoria al piano 100 ---------- */
 function winGame(){G.won=true;G.winT=3.2;sfx('win');setTimeout(collectAllItems,2600);}
