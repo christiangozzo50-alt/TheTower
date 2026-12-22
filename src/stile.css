@@ -1228,7 +1228,7 @@ body.ntip-on #tutBox{width:auto;max-width:min(470px,calc(100vw - 40px));padding:
 /* il tasto da usare si illumina */
 body[data-tut=move] #joy,body[data-tut=jump] #bJump,body[data-tut=atk] #bAtk,body[data-tut=dash] #bDash,body[data-tut=abil] #bAbil,body[data-tut=abil] #abilBar .ab[data-slot="1"]{border-color:#ffd27a!important;color:#ffd27a;opacity:1!important;animation:tutPulsa 1.1s ease-out infinite}
 body[data-tut=move] #joy:not(.on) #joyKnob{animation:tutJoy 1.5s ease-in-out infinite}
-body[data-tut=jump] #touch .tbtn:not(#bJump),body[data-tut=atk] #touch .tbtn:not(#bAtk),body[data-tut=dash] #touch .tbtn:not(#bDash),body[data-tut=abil] #touch .tbtn:not(#bAbil),body[data-tut=move] #touch .tbtn{opacity:.28}
+body.tut-on[data-tut=jump] #touch .tbtn:not(#bJump),body.tut-on[data-tut=atk] #touch .tbtn:not(#bAtk),body.tut-on[data-tut=dash] #touch .tbtn:not(#bDash),body.tut-on[data-tut=abil] #touch .tbtn:not(#bAbil),body.tut-on[data-tut=move] #touch .tbtn{opacity:.28}
 @keyframes tutPulsa{0%{box-shadow:0 0 0 0 rgba(255,210,122,.85)}100%{box-shadow:0 0 0 20px rgba(255,210,122,0)}}@keyframes tutJoy{25%{transform:translateX(22px)}75%{transform:translateX(-22px)}}
 /* freccia verso il punto da raggiungere */
 #tutGo{position:fixed;left:0;top:0;z-index:24;pointer-events:none;display:grid;justify-items:center;gap:4px;color:#ffd27a}#tutGo[hidden]{display:none}

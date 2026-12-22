@@ -38,8 +38,6 @@ document.body.classList.toggle('is-touch',isTouch);
   const on=()=>{document.body.classList.toggle('calm',!!SETTINGS.calm);$('optCalm').checked=!!SETTINGS.calm;};
   $('optCalm').addEventListener('change',()=>{SETTINGS.calm=$('optCalm').checked;store.set('settings',SETTINGS);on();});const _osC=openSettings;openSettings=function(){const r=_osC.apply(this,arguments);on();return r;};on();}
 
-/* ---------- gli avvisi aspettano che sparisca il titolo del piano ---------- */
-const _sfTip=startFloor;startFloor=function(){const r=_sfTip.apply(this,arguments);if(!NT.cur)NT.gap=Math.max(NT.gap,3.2);return r;};
 
 /* ---------- targhette dei nemici d'élite: se si toccano si impilano ---------- */
 const _etUi=updEliteTags;
