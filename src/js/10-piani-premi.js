@@ -214,8 +214,8 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-// fusione: 5 uguali per Non comune, 6 per Rara, 12 per Epica, 20 per Leggendaria e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
-const fuseN=r=>[5,6,12,20,20,20][r]||20;
+// fusione: 5 uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>[5,6,8,12,15,15][r]||15;
 const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
 function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
   const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
@@ -472,7 +472,7 @@ function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&pr
 const lootMaxR=f=>maxRarity(f);
 /* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
    le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
-   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 20 (fusione e fabbro compresi). */
+   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 19 (fusione e fabbro compresi). */
 function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
   const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
   const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}

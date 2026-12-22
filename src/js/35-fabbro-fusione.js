@@ -1,7 +1,7 @@
 
 /* =========================================================
    FABBRO: mostra da solo gli oggetti che puoi fondere
-   (5 oggetti uguali per Non comune, 6 per Rara, 12 per Epica, 20 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
+   (5 oggetti uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
    ========================================================= */
 function fuseReady(){const seen=new Set(),out=[];
   for(const it of INV.items){if(seen.has(it.id))continue;const o=it.w||it.g;const grp=fuseGroup(it);for(const g of grp)seen.add(g.id);

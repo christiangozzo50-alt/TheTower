@@ -398,7 +398,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,30,300,2000,6000,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
+const DISM=[1,2,5,12,30,80,200],UPC=[8,30,200,1200,4500,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}

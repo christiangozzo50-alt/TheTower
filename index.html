@@ -7082,8 +7082,8 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-// fusione: 5 uguali per Non comune, 6 per Rara, 12 per Epica, 20 per Leggendaria e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
-const fuseN=r=>[5,6,12,20,20,20][r]||20;
+// fusione: 5 uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>[5,6,8,12,15,15][r]||15;
 const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
 function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
   const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
@@ -7340,7 +7340,7 @@ function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&pr
 const lootMaxR=f=>maxRarity(f);
 /* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
    le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
-   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 20 (fusione e fabbro compresi). */
+   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 19 (fusione e fabbro compresi). */
 function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
   const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
   const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}
@@ -7446,7 +7446,7 @@ const TIPS=[
   ()=>'Quando un nemico si carica per colpire, allontanati o schiva: aspettare il colpo costa caro.',
   ()=>'Le <b>bende</b> curano un quarto della vita. Se hai la vita piena non le raccogli: lasciale lì per dopo.',
   ()=>'Gli oggetti dei forzieri cadono a terra: raccoglili e poi indossali dall\'<b>armadio</b> del seminterrato.',
-  ()=>'Nell\'armadio puoi <b>fondere</b> gli oggetti uguali (5 per Non comune, 6 per Rara, 12 per Epica, 20 per Leggendaria) per ottenerne uno di rarità superiore.',
+  ()=>'Nell\'armadio puoi <b>fondere</b> gli oggetti uguali (5 per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria) per ottenerne uno di rarità superiore.',
   ()=>'Spendi i <b>punti livello</b> al piedistallo del seminterrato: ogni punto ti rende più forte per tutte le scalate.',
   ()=>'Ogni 5 piani ti aspetta un <b>guardiano</b>. Guarda bene i suoi attacchi prima di lanciarti: ognuno ha il suo ritmo e i suoi momenti scoperti.',
   ()=>'Le <b>abilità</b> si ricaricano da sole: usale spesso, non tenerle da parte aspettando il momento perfetto.',
@@ -9748,7 +9748,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,30,300,2000,6000,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
+const DISM=[1,2,5,12,30,80,200],UPC=[8,30,200,1200,4500,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}
@@ -11936,7 +11936,8 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 const NEWS_V='2026-12-22c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
 <li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
-<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 12 per un'Epica e 20 per una Leggendaria o più.</li>
+<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
+<li><b>Piani medi più giusti</b>: dal piano 20 in su i nemici hanno meno vita e fanno un po' meno male, soprattutto tra il 30 e il 50. Con la bravura si sale anche senza oggetti Epici.</li>
 <li><b>Consigli un po' alla volta</b>: niente più schede prima di salire. Ogni cosa ti viene spiegata quando la incontri, al massimo una per piano, e se muori il consiglio riguarda chi ti ha sconfitto.</li>
 <li><b>Oggetti trovati</b>: mentre combatti non compare più niente. A piano libero un riepilogo ti mostra cosa hai trovato di meglio, e scegli cosa indossare.</li>
 <li><b>Livello in scalata</b>: in alto a sinistra vedi il numero del livello e la barra dell'esperienza. Quella viola sotto è il prossimo potenziamento.</li>
@@ -14167,7 +14168,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{R
 
 /* =========================================================
    FABBRO: mostra da solo gli oggetti che puoi fondere
-   (5 oggetti uguali per Non comune, 6 per Rara, 12 per Epica, 20 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
+   (5 oggetti uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
    ========================================================= */
 function fuseReady(){const seen=new Set(),out=[];
   for(const it of INV.items){if(seen.has(it.id))continue;const o=it.w||it.g;const grp=fuseGroup(it);for(const g of grp)seen.add(g.id);
@@ -17041,7 +17042,7 @@ renderForge=function(){if(!$('fgTabs'))return;$('fgFrag').textContent=fmtC(FRAG.
   else{L=fuOrd(INV.items.filter(i=>!isEquipped(i.id)));if(FU.r!=null&&!bulkOf(FU.r).length&&!bulkEq(FU.r).length)FU.r=null;if(FU.r==null&&!L.some(i=>i.id===fgSel)){const r=RARITY.findIndex((_,r)=>bulkOf(r).length||bulkEq(r).length);if(r>=0)FU.r=r;else fgSel=(L[0]||{}).id||null;}
     let a='';for(let r=0;r<RARITY.length;r++){const n=bulkOf(r).length,ne=bulkEq(r).length;if(!n&&!ne)continue;const R=RARITY[r];a+=`<button class="bo-c" data-r="${r}" aria-pressed="${FU.r===r}" style="--rc:${R.css}"><span class="bo-im">${boPic('fr'+r,'merce.frammento',{gemma:R.hex})?`<img src="${BO_PIC['fr'+r]}" alt="">`:svg('')}<u>${n+ne}</u></span><b>${R.name}</b><span class="bo-p">${frI}+${fmtC(n*DISM[r])}</span></button>`;}
     html=(a?`<div class="bo-h"><b>Tutti di una rarità</b></div>${a}`:'')+(L.length?`<div class="bo-h"><b>Uno alla volta</b></div>${L.map(it=>fuCarta(it,`<span class="bo-p">${frI}+${DISM[(it.w||it.g).rarity]}</span>`)).join('')}`:'');}
-  box.innerHTML=html||`<p class="note" style="width:min(320px,88vw);margin:0;padding-left:18px">${T==='fondi'?'Niente da fondere, per ora. Servono oggetti uguali: 5 per una Non comune, 6 per una Rara, 12 per un\'Epica, 20 da Leggendaria in su.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
+  box.innerHTML=html||`<p class="note" style="width:min(320px,88vw);margin:0;padding-left:18px">${T==='fondi'?'Niente da fondere, per ora. Servono oggetti uguali: 5 per una Non comune, 6 per una Rara, 8 per un\'Epica, 12 per una Leggendaria, 15 oltre.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
   if(T==='giu'&&FU.r!=null){const r=FU.r,R=RARITY[r],n=bulkOf(r).length,ne=bulkEq(r).length,gn=n*DISM[r];tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>Da smontare</small><b>${n+ne} ${n+ne===1?'oggetto':'oggetti'}</b>`;
     det.innerHTML=`<b class="n" style="--rc:${R.css}">${R.name}</b><span class="fg-nota">Ogni oggetto vale <b>${DISM[r]}</b> ${DISM[r]===1?'frammento':'frammenti'}. ${ne?`Ne indossi ${ne}: prima di toccarl${ne===1?'o':'i'} il fabbro ti chiede cosa fare. `:''}I pezzi dei set restano al sicuro.</span>`;
     act.innerHTML=`<button class="wr-go" data-fg="tutti"><b>${fgArm===r?'Confermi?':'Smonta tutti'}</b><span class="bo-pr">${frI}+${fmtC(gn)}</span></button>`;fuCentro();return;}
@@ -19964,7 +19965,13 @@ function scConverti(o){if(!o||o.sc===SC_V||!RARITY[o.rarity])return false;const 
   if(n)upMetti(o,n);scSegna(o);return true;}
 function scTutti(){if(INV.items.map(i=>scConverti(i.w||i.g)).some(Boolean)){saveInv();return true;}return false;}
 if(scTutti())try{if(G.scene==='cellar')applyLoadout();}catch(e){}
-if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize};
+/* ---------- piani medi più accessibili ----------
+   Con le Epiche più rare, chi è bravo deve arrivare circa al piano 50 anche tutto in Raro. I nemici perdono fino al 20% di vita e al 10% di danno:
+   si parte dal 20, pieno tra il 30 e il 50, poi cala fino a un quarto al 75 e resta così. I guardiani hanno la metà dello sconto. Orda e PvP non cambiano. */
+const SCONTO=f=>{const p=PD(f);return p<=20?0:p<30?(p-20)/10:p<=50?1:p<75?1-.75*(p-50)/25:.25;};
+const _seSconto=spawnEnemy;spawnEnemy=function(){const e=_seSconto.apply(this,arguments);if(!e||e.scn||G.scene!=='tower'||G.horde||G.pvp||G.tutorial||MP.live()&&!MP.host)return e;
+  e.scn=1;const k=SCONTO(G.floor)*(e.type==='boss'?.5:1);if(k>0){const v=1-.20*k;e.hp*=v;e.maxHp*=v;e.dmg*=1-.10*k;}return e;};
+if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize,SCONTO,spawnEnemy:(...a)=>spawnEnemy(...a),weaponDamage};
 requestAnimationFrame(frame);
 })();
 </script>

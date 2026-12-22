@@ -11,4 +11,10 @@ function scConverti(o){if(!o||o.sc===SC_V||!RARITY[o.rarity])return false;const 
   if(n)upMetti(o,n);scSegna(o);return true;}
 function scTutti(){if(INV.items.map(i=>scConverti(i.w||i.g)).some(Boolean)){saveInv();return true;}return false;}
 if(scTutti())try{if(G.scene==='cellar')applyLoadout();}catch(e){}
-if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize};
+/* ---------- piani medi più accessibili ----------
+   Con le Epiche più rare, chi è bravo deve arrivare circa al piano 50 anche tutto in Raro. I nemici perdono fino al 20% di vita e al 10% di danno:
+   si parte dal 20, pieno tra il 30 e il 50, poi cala fino a un quarto al 75 e resta così. I guardiani hanno la metà dello sconto. Orda e PvP non cambiano. */
+const SCONTO=f=>{const p=PD(f);return p<=20?0:p<30?(p-20)/10:p<=50?1:p<75?1-.75*(p-50)/25:.25;};
+const _seSconto=spawnEnemy;spawnEnemy=function(){const e=_seSconto.apply(this,arguments);if(!e||e.scn||G.scene!=='tower'||G.horde||G.pvp||G.tutorial||MP.live()&&!MP.host)return e;
+  e.scn=1;const k=SCONTO(G.floor)*(e.type==='boss'?.5:1);if(k>0){const v=1-.20*k;e.hp*=v;e.maxHp*=v;e.dmg*=1-.10*k;}return e;};
+if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize,SCONTO,spawnEnemy:(...a)=>spawnEnemy(...a),weaponDamage};
