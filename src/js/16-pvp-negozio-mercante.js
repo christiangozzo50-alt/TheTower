@@ -360,8 +360,8 @@ function thumbOf(k){if(THUMB[k]!=null)return THUMB[k];try{const m=skinModel(k);m
 /* ---------- casse del negozio ---------- */
 const CRATES=[{id:'viandante',n:'Cassa del viandante',p:300,min:1,d:'Un\'arma o un pezzo d\'armatura, almeno Non comune'},
   {id:'eroe',n:'Cassa dell\'eroe',p:900,min:2,d:'Un oggetto Raro, con il 3% di trovarlo Epico'},
-  {id:'leggenda',n:'Cassa epica',p:1700,min:3,d:'Un oggetto Epico, con il 3% di trovarlo Leggendario'},
-  {id:'mitica',n:'Cassa mitica',p:2400,min:4,d:'Un oggetto Leggendario o Mitico'}];
+  {id:'leggenda',n:'Cassa epica',p:8000,min:3,d:'Un oggetto Epico, con il 3% di trovarlo Leggendario'},
+  {id:'mitica',n:'Cassa mitica',p:40000,min:4,d:'Un oggetto Leggendario o Mitico'}];
 // sconto del 30% a rotazione ogni giorno, ma mai sulla Cassa mitica
 function dailyOffer(){const L=CRATES.filter(c=>c.id!=='mitica');return 'c:'+L[dayNo()%L.length].id;}
 // la Cassa mitica è in sconto solo di rado (circa 1 giorno su 10) e al massimo del 10%
@@ -427,9 +427,9 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
 
 /* ---------- mercante errante: scegli come pagare ---------- */
 // tre offerte decise una volta sola per mercante: arma, armatura e un potenziamento subito
-// prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 2400 rubini), un po' più bassi perché li trovi in scalata.
+// prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 8000 rubini), un po' più bassi perché li trovi in scalata.
 // Pagando con la vita si dà una parte della vita MASSIMA che cresce con la rarità (prima era il 30% della vita attuale: a vita bassa costava quasi niente)
-const MERCH_GEM=[120,260,600,1500,3200],MERCH_HP=[0.12,0.18,0.26,0.38,0.5];
+const MERCH_GEM=[120,260,700,5500,25000],MERCH_HP=[0.12,0.18,0.3,0.6,0.85];
 function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));

@@ -148,7 +148,7 @@ function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();
   if(bony)burst(e.x,e.y+1,0xf3ead7,14,5,4);
   if(!e.summon){const base=boss?40+G.floor*4:TYPES[e.type].xp;xpToKiller(e,e.x,e.y+e.h*0.6,base*(1+0.15*(G.floor-1))*(e.elite?2.5:1)*(boss?1:runXpMul()));}
   if(!boss&&!e.summon&&Math.random()<0.0255*bendeMul(G.floor))spawnBandage(e.x,0);
-  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.4){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
+  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.1){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
   if(!e.summon&&G.scene==='tower'){G.upKills++;if(G.upKills>=G.upNeed&&!G.upPending){G.upKills=0;G.upNeed+=6;G.upPending=true;G.upDelay=0.5;}}
   if(G.weapon&&G.weapon.perk==='schegge'&&G.scene==='tower')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;spawnProj({x:e.x,y:e.y+e.h/2,vx:Math.cos(a)*16,vy:Math.sin(a)*16,w:0.5,h:0.35,dmg:weaponDamage()*0.5,owner:'p',life:0.45,kind:'knife',kb:3});}
   e.parts.bar.visible=false;

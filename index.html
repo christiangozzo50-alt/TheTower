@@ -2497,12 +2497,12 @@ const PERKS={
 };
 const RARITY=[
   {name:'Comune',     css:'#b4ab9b',glow:'rgba(180,171,155,.22)',hex:0xb4ab9b,mul:1},
-  {name:'Non comune', css:'#7fe08a',glow:'rgba(127,224,138,.22)',hex:0x7fe08a,mul:1.25},
-  {name:'Rara',       css:'#5aa9ff',glow:'rgba(90,169,255,.25)', hex:0x5aa9ff,mul:1.55},
-  {name:'Epica',      css:'#c27bff',glow:'rgba(194,123,255,.25)',hex:0xc27bff,mul:1.9},
-  {name:'Leggendaria',css:'#ffb347',glow:'rgba(255,179,71,.3)',  hex:0xffb347,mul:2.35},
-  {name:'Mitica',     css:'#ff5470',glow:'rgba(255,84,112,.34)', hex:0xff5470,mul:3.1},
-  {name:'Divina',     css:'#7ef9ff',glow:'rgba(126,249,255,.38)',hex:0x7ef9ff,mul:4},
+  {name:'Non comune', css:'#7fe08a',glow:'rgba(127,224,138,.22)',hex:0x7fe08a,mul:1.35},
+  {name:'Rara',       css:'#5aa9ff',glow:'rgba(90,169,255,.25)', hex:0x5aa9ff,mul:1.85},
+  {name:'Epica',      css:'#c27bff',glow:'rgba(194,123,255,.25)',hex:0xc27bff,mul:2.6},
+  {name:'Leggendaria',css:'#ffb347',glow:'rgba(255,179,71,.3)',  hex:0xffb347,mul:3.7},
+  {name:'Mitica',     css:'#ff5470',glow:'rgba(255,84,112,.34)', hex:0xff5470,mul:5.2},
+  {name:'Divina',     css:'#7ef9ff',glow:'rgba(126,249,255,.38)',hex:0x7ef9ff,mul:7},
 ];
 const MAX_R=RARITY.length-1;
 const EFFECTS={
@@ -2524,8 +2524,8 @@ const statPt=v=>Math.round((v||0)*1000);
 const gearDesc=g=>[g.hp?`+${g.hp} Vita`:'',g.armor?`+${statPt(g.armor)} Armatura`:'',g.atkSpd?`+${statPt(g.atkSpd)} Velocità d'attacco`:'',g.crit?`+${statPt(g.crit)} Critico`:''].filter(Boolean).join(' · ');
 const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
-const maxRarity=f=>f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
-const RARITY_FROM=[1,3,11,31,61,86,100];
+const maxRarity=f=>f<3?0:f<11?1:f<25?2:f<61?3:f<86?4:f<100?5:6;
+const RARITY_FROM=[1,3,11,25,61,86,100];
 // bende: un po' meno nei primi piani, un po' di più dal 20 e ancora un po' di più dal 60 (vale per barili, nemici, piani e guardiani)
 const bendeMul=f=>{const d=PD(f);return d<20?0.75:d<60?1.25:1.5;};
 
@@ -6243,7 +6243,7 @@ function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();
   if(bony)burst(e.x,e.y+1,0xf3ead7,14,5,4);
   if(!e.summon){const base=boss?40+G.floor*4:TYPES[e.type].xp;xpToKiller(e,e.x,e.y+e.h*0.6,base*(1+0.15*(G.floor-1))*(e.elite?2.5:1)*(boss?1:runXpMul()));}
   if(!boss&&!e.summon&&Math.random()<0.0255*bendeMul(G.floor))spawnBandage(e.x,0);
-  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.4){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
+  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.1){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
   if(!e.summon&&G.scene==='tower'){G.upKills++;if(G.upKills>=G.upNeed&&!G.upPending){G.upKills=0;G.upNeed+=6;G.upPending=true;G.upDelay=0.5;}}
   if(G.weapon&&G.weapon.perk==='schegge'&&G.scene==='tower')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;spawnProj({x:e.x,y:e.y+e.h/2,vx:Math.cos(a)*16,vy:Math.sin(a)*16,w:0.5,h:0.35,dmg:weaponDamage()*0.5,owner:'p',life:0.45,kind:'knife',kb:3});}
   e.parts.bar.visible=false;
@@ -6949,12 +6949,12 @@ function updChests(dt){
 const GEAR_RARO=0.7;
 function openChest(c){
   if(c.open)return;c.open=true;STATS.chests++;sfx('chest');burst(c.x,c.y+0.8,0xffd27a,24,5,4,0.4);$('prompt').hidden=true;$('bUse').hidden=true;
-  const f=G.floor,r=c.bonus?rand(0.56,1):Math.random(),minR=c.boss?2:c.bonus?1:0,loot=[];if(Math.random()<(c.boss?0.3:0.06))addFragment(f);
-  if(c.boss){if(G.cage&&!G.cage.broken)G.camFocusPending=true;const nv=novice(),n=1+Math.floor(f/50)+(nv?1:0),mR=Math.min(lootMaxR(f),1+Math.floor(f/30));
+  const f=G.floor,r=c.bonus?rand(0.71,1):Math.random(),minR=c.boss?2:c.bonus?1:0,loot=[];if(Math.random()<(c.boss?0.3:0.06))addFragment(f);
+  if(c.boss){if(G.cage&&!G.cage.broken)G.camFocusPending=true;const nv=novice(),n=1+Math.floor(f/50)+(nv?1:0),mR=1+Math.floor(f/40);
     dropXP(c.x,c.y+1.2,40+f*6);
-    for(let i=0;i<n;i++){const rr=rollRarity(f,mR+(i===0?1:0)),wp=nv&&n>1?i===0:Math.random()<1-0.5*GEAR_RARO;loot.push(wp?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f));}
+    for(let i=0;i<n;i++){const rr=rollRarity(f,mR+(i===0&&f>=15?1:0)),wp=nv&&n>1?i===0:Math.random()<1-0.5*GEAR_RARO;loot.push(wp?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f));}
     burst(c.x,c.y+1,0xffd27a,40,8,6,0.4);shake(0.3);if(f>=TOP_FLOOR)winGame();}
-  else if(r<(novice()?0.25:0.55)){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
+  else if(r<(novice()?0.45:0.70)){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
   else if(r<0.75&&Math.random()>=GEAR_RARO){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
   else if(r<0.75)loot.push(makeGear(pick(Object.keys(GEAR)),rollRarity(f,novice()?1:minR),f));
   else loot.push(makeWeapon(G.cls.weapon,rollRarity(f,novice()?1:minR),f));
@@ -7082,8 +7082,8 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-// fusione: 5 uguali per salire fino a Rara, 6 per Epica e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
-const fuseN=r=>r+1>=3?6:5;
+// fusione: 5 uguali per Non comune, 6 per Rara, 12 per Epica, 20 per Leggendaria e oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>[5,6,12,20,20,20][r]||20;
 const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
 function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
   const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
@@ -7337,13 +7337,16 @@ $('winCellar').onclick=()=>{sfx('ui');$('win').hidden=true;G.state='menu';fadeTh
 // le rarità alte compaiono solo dai piani indicati da maxRarity
 // aiuto ai nuovi giocatori: sotto il piano 20 (o con la classe sotto il livello 20) i bottini sono più forti e frequenti
 function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&prog(G.cls.id).lv<20));}
-const lootMaxR=f=>novice()&&f<20?Math.max(maxRarity(f),f>=12?3:f>=6?2:1):maxRarity(f);
-function rollRarity(f,minR){const mx=lootMaxR(f),nv=novice();minR=Math.min(minR||0,mx);
-  const w=[nv?30:55,28+f*0.2,(12+f*0.5)*(nv?1.8:1),(4+f*0.35)*(nv?2:1),1+f*0.2,0.7,0.2].map((v,i)=>i<minR||i>mx?0:v);
-  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i;}return mx;}
-// una rarità in più (mercante, guardiani furiosi, élite): Epica e oltre un terzo delle volte scendono di uno,
-// e non si va mai più di una rarità sopra il massimo del piano; Leggendari solo dal piano 31
-function rarPiu(f,min){min=min||0;let r=rollRarity(f,0)+1;if(r>=3&&Math.random()<1/3)r--;const cap=Math.max(min,Math.min(lootMaxR(f)+1,maxRarity(f)>=3?4:3));return Math.min(Math.max(min,r),cap);}
+const lootMaxR=f=>maxRarity(f);
+/* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
+   le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
+   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 20 (fusione e fabbro compresi). */
+function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
+  const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
+  const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}
+function rollRarity(f,minR){const p=rarProb(f,minR,novice());let r=Math.random();for(let i=6;i>=0;i--){if(p[i]>0&&(r-=p[i])<0)return i;}return Math.min(minR||0,2,maxRarity(f));}
+// un po' meglio del normale (mercante, élite, guardiani furiosi)
+function rarPiu(f,min){return rollRarity(f,(min||0)+1);}
 function rollUpgrades(n){
   const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):1,out=[];   // a vita piena la Pozione non serve: non esce quasi mai
   while(out.length<n&&list.length){let r=Math.random()*list.reduce((s,u)=>s+weight(u),0);for(let i=0;i<list.length;i++){if((r-=weight(list[i]))<0){out.push(list.splice(i,1)[0]);break;}}}
@@ -7443,7 +7446,7 @@ const TIPS=[
   ()=>'Quando un nemico si carica per colpire, allontanati o schiva: aspettare il colpo costa caro.',
   ()=>'Le <b>bende</b> curano un quarto della vita. Se hai la vita piena non le raccogli: lasciale lì per dopo.',
   ()=>'Gli oggetti dei forzieri cadono a terra: raccoglili e poi indossali dall\'<b>armadio</b> del seminterrato.',
-  ()=>'Nell\'armadio puoi <b>fondere</b> 5 oggetti con lo stesso nome (6 per Epica e oltre) per ottenerne uno di rarità superiore.',
+  ()=>'Nell\'armadio puoi <b>fondere</b> gli oggetti uguali (5 per Non comune, 6 per Rara, 12 per Epica, 20 per Leggendaria) per ottenerne uno di rarità superiore.',
   ()=>'Spendi i <b>punti livello</b> al piedistallo del seminterrato: ogni punto ti rende più forte per tutte le scalate.',
   ()=>'Ogni 5 piani ti aspetta un <b>guardiano</b>. Guarda bene i suoi attacchi prima di lanciarti: ognuno ha il suo ritmo e i suoi momenti scoperti.',
   ()=>'Le <b>abilità</b> si ricaricano da sole: usale spesso, non tenerle da parte aspettando il momento perfetto.',
@@ -9424,7 +9427,7 @@ killEnemy=function(e){const was=e.dead;const r=_keF(e);if(was||e.pvp!=null)retur
   const k=bestKeyOf(e),b=BEST[k]||(BEST[k]={s:1,k:0});b.k++;bestDirty=true;
   if(e.elite&&!e.summon&&G.scene==='tower'){TRO.elites++;
     // bottino raro: non lo lasciano tutti
-    if(Math.random()<0.2){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
+    if(Math.random()<0.05){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
     try{dropItem(o,e.x,e.y+1,0,1);}catch(err){invAdd(o);showPick(o);}}
     if(e.emod==='esplosivo'){burst(e.x,e.y+1,0xff7a2e,40,9,4,0.3);sfx('boom');shake(0.4);
       if(MP.host||!MP.live()){if(!P.dead&&Math.abs(P.x-e.x)<2.4&&P.y<3)hurtPlayer(e.dmg*1.2,e.x,null);
@@ -9572,7 +9575,7 @@ function hordeBossSep(dt){if(!G.horde||(MP.live()&&!MP.host))return;const b=G.en
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const A=b[i],C=b[j],need=(A.w+C.w)/2+2,d=C.x-A.x,ad=Math.abs(d);if(ad>=need||Math.abs(A.y-C.y)>5)continue;
     const s=d>=0?1:-1,p=Math.min(need-ad,16*dt)/2;A.x=clamp(A.x-s*p,-HALF+1.5,GATE_X-1.5);C.x=clamp(C.x+s*p,-HALF+1.5,GATE_X-1.5);}}
 /* premio di fine Orda in base all'ondata raggiunta: rubini sempre, oggetti a soglie (rarità in ordine di estrazione) */
-const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[2]],[15,[2,2]],[20,[3,2]],[30,[3,3]],[40,[4,3]],[50,[4,4]],[65,[5,4]],[80,[5,5]],[100,[6,5]]];
+const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[1,1]],[15,[2]],[20,[2,1]],[30,[2,2]],[40,[3,2]],[50,[3,3]],[65,[4,3]],[80,[4,4]],[100,[5,4]]];
 function hordePrize(){if(!G.horde||G.hordePaid)return G.hordeResult||null;G.hordePaid=true;
   const W=Math.max(1,G.wave||1),f=Math.min(100,W*2),rub=W*8+Math.floor(W/5)*30;let tier=null,next=null;for(const t of HORDE_PRIZES){if(W>=t[0])tier=t;else if(!next)next=t;}
   const items=(tier?tier[1]:[]).map((r,i)=>i===0?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f));
@@ -9745,7 +9748,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,25,120,450,1800,6000];   // frammenti per salire di rarità: verso Epica e oltre costa la metà in più
+const DISM=[1,2,5,12,30,80,200],UPC=[8,30,300,2000,6000,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}
@@ -10191,8 +10194,8 @@ function thumbOf(k){if(THUMB[k]!=null)return THUMB[k];try{const m=skinModel(k);m
 /* ---------- casse del negozio ---------- */
 const CRATES=[{id:'viandante',n:'Cassa del viandante',p:300,min:1,d:'Un\'arma o un pezzo d\'armatura, almeno Non comune'},
   {id:'eroe',n:'Cassa dell\'eroe',p:900,min:2,d:'Un oggetto Raro, con il 3% di trovarlo Epico'},
-  {id:'leggenda',n:'Cassa epica',p:1700,min:3,d:'Un oggetto Epico, con il 3% di trovarlo Leggendario'},
-  {id:'mitica',n:'Cassa mitica',p:2400,min:4,d:'Un oggetto Leggendario o Mitico'}];
+  {id:'leggenda',n:'Cassa epica',p:8000,min:3,d:'Un oggetto Epico, con il 3% di trovarlo Leggendario'},
+  {id:'mitica',n:'Cassa mitica',p:40000,min:4,d:'Un oggetto Leggendario o Mitico'}];
 // sconto del 30% a rotazione ogni giorno, ma mai sulla Cassa mitica
 function dailyOffer(){const L=CRATES.filter(c=>c.id!=='mitica');return 'c:'+L[dayNo()%L.length].id;}
 // la Cassa mitica è in sconto solo di rado (circa 1 giorno su 10) e al massimo del 10%
@@ -10258,9 +10261,9 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
 
 /* ---------- mercante errante: scegli come pagare ---------- */
 // tre offerte decise una volta sola per mercante: arma, armatura e un potenziamento subito
-// prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 2400 rubini), un po' più bassi perché li trovi in scalata.
+// prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 8000 rubini), un po' più bassi perché li trovi in scalata.
 // Pagando con la vita si dà una parte della vita MASSIMA che cresce con la rarità (prima era il 30% della vita attuale: a vita bassa costava quasi niente)
-const MERCH_GEM=[120,260,600,1500,3200],MERCH_HP=[0.12,0.18,0.26,0.38,0.5];
+const MERCH_GEM=[120,260,700,5500,25000],MERCH_HP=[0.12,0.18,0.3,0.6,0.85];
 function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
   return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
@@ -11930,8 +11933,10 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-22b';
+const NEWS_V='2026-12-22c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
+<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 12 per un'Epica e 20 per una Leggendaria o più.</li>
 <li><b>Consigli un po' alla volta</b>: niente più schede prima di salire. Ogni cosa ti viene spiegata quando la incontri, al massimo una per piano, e se muori il consiglio riguarda chi ti ha sconfitto.</li>
 <li><b>Oggetti trovati</b>: mentre combatti non compare più niente. A piano libero un riepilogo ti mostra cosa hai trovato di meglio, e scegli cosa indossare.</li>
 <li><b>Livello in scalata</b>: in alto a sinistra vedi il numero del livello e la barra dell'esperienza. Quella viola sotto è il prossimo potenziamento.</li>
@@ -13628,7 +13633,7 @@ const hexCss=h=>typeof h==='string'?h:'#'+(h||0).toString(16).padStart(6,'0');
 /* ---------- oggetti per una scalata ---------- */
 const RUN_ITEMS=[
   {id:'amu',n:'Amuleto del mercante',d:'+50% rubini raccolti per tutta la scalata',p:220,col:'#ff4d6a'},
-  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Epico',p:650,col:'#ffd27a'},
+  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Raro',p:450,col:'#ffd27a'},
   {id:'scr',n:'Pergamena del sapere',d:'Appena entri nella torre scegli un potenziamento su tre',p:450,col:'#c7a8ff'},
   {id:'ton',n:'Tonico del viandante',d:'+25% vita massima finché non batti il primo guardiano',p:180,col:'#7fe08a'}];
 const RI_MAX=5;
@@ -13695,10 +13700,10 @@ startRun=function(){const was=G.scene;G.rb=null;const r=_srRI.apply(this,argumen
 const _ecRI=enterCellar;enterCellar=function(){G.rb=null;G.rbScroll=0;return _ecRI.apply(this,arguments);};
 // Amuleto: +50% rubini raccolti nella torre
 const _acRI=addCoins;addCoins=function(n,x,y){if(G.rb&&G.rb.amu&&G.scene==='tower'&&x!=null&&n>0)n=Math.round(n*1.5);return _acRI(n,x,y);};
-// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Epico
+// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Raro
 // (il forziere prima fa la sua animazione: il bottino si decide in chestBurst, lì si alza la rarità)
 let KEYC=false;
-const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(3,r):r;};
+const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(2,r):r;};
 const _ocRI=openChest;openChest=function(c){if(c&&!c.open&&!c.fx&&G.rb&&G.rb.key){G.rb.key=false;c.gkey=true;}return _ocRI.apply(this,arguments);};
 const _cbRI=chestBurst;chestBurst=function(c){if(!c||!c.gkey)return _cbRI.apply(this,arguments);c.gkey=false;c.bonus=true;KEYC=true;
   try{return _cbRI.apply(this,arguments);}finally{KEYC=false;popNum(c.x,c.y+2.4,'Chiave d\'oro!','crit');sfx('legend');}};
@@ -14162,7 +14167,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{R
 
 /* =========================================================
    FABBRO: mostra da solo gli oggetti che puoi fondere
-   (5 oggetti uguali, 6 per Epica e oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
+   (5 oggetti uguali per Non comune, 6 per Rara, 12 per Epica, 20 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
    ========================================================= */
 function fuseReady(){const seen=new Set(),out=[];
   for(const it of INV.items){if(seen.has(it.id))continue;const o=it.w||it.g;const grp=fuseGroup(it);for(const g of grp)seen.add(g.id);
@@ -14170,7 +14175,7 @@ function fuseReady(){const seen=new Set(),out=[];
   return out.sort((a,b)=>b.o.rarity-a.o.rarity);}
 
 /* =========================================================
-   CASSE DEL NEGOZIO: Cassa epica (1700) e Cassa mitica (2400, Leggendaria o Mitica),
+   CASSE DEL NEGOZIO: Cassa epica (8000) e Cassa mitica (40000, Leggendaria o Mitica),
    e ogni cassa mostra la legenda con le probabilità di ciò che può uscire
    (calcolate sul tuo piano migliore, come l'estrazione vera).
    ========================================================= */
@@ -14180,9 +14185,8 @@ function crateOdds(cr){
   if(cr.id==='eroe')return [0,0,0.97,0.03,0,0,0];      // Cassa dell'eroe: 97% Rara, 3% Epica
   if(cr.id==='leggenda')return [0,0,0,0.97,0.03,0,0];
   if(cr.id==='mitica')return [0,0,0,0,1-CRATE_MYTH,CRATE_MYTH,0];
-  const f=Math.max(5,STATS.best||1),mx=lootMaxR(f),nv=novice();
-  const w=[nv?30:55,28+f*0.2,(12+f*0.5)*(nv?1.8:1),(4+f*0.35)*(nv?2:1),1+f*0.2,0.7,0.2].map((v,i)=>i>mx?0:v),tot=w.reduce((a,b)=>a+b,0)||1;
-  let p=w.map(v=>v/tot);
+  const f=Math.max(5,STATS.best||1),p0=rarProb(f,cr.min,novice());
+  let p=p0.slice();
   for(let i=0;i<cr.min;i++){p[cr.min]+=p[i];p[i]=0;}
   if(cr.leg){p=p.map(v=>v*(1-cr.leg));p[4]+=cr.leg;}
   for(let i=5;i<p.length;i++){p[4]+=p[i];p[i]=0;}
@@ -17037,7 +17041,7 @@ renderForge=function(){if(!$('fgTabs'))return;$('fgFrag').textContent=fmtC(FRAG.
   else{L=fuOrd(INV.items.filter(i=>!isEquipped(i.id)));if(FU.r!=null&&!bulkOf(FU.r).length&&!bulkEq(FU.r).length)FU.r=null;if(FU.r==null&&!L.some(i=>i.id===fgSel)){const r=RARITY.findIndex((_,r)=>bulkOf(r).length||bulkEq(r).length);if(r>=0)FU.r=r;else fgSel=(L[0]||{}).id||null;}
     let a='';for(let r=0;r<RARITY.length;r++){const n=bulkOf(r).length,ne=bulkEq(r).length;if(!n&&!ne)continue;const R=RARITY[r];a+=`<button class="bo-c" data-r="${r}" aria-pressed="${FU.r===r}" style="--rc:${R.css}"><span class="bo-im">${boPic('fr'+r,'merce.frammento',{gemma:R.hex})?`<img src="${BO_PIC['fr'+r]}" alt="">`:svg('')}<u>${n+ne}</u></span><b>${R.name}</b><span class="bo-p">${frI}+${fmtC(n*DISM[r])}</span></button>`;}
     html=(a?`<div class="bo-h"><b>Tutti di una rarità</b></div>${a}`:'')+(L.length?`<div class="bo-h"><b>Uno alla volta</b></div>${L.map(it=>fuCarta(it,`<span class="bo-p">${frI}+${DISM[(it.w||it.g).rarity]}</span>`)).join('')}`:'');}
-  box.innerHTML=html||`<p class="note">${T==='fondi'?'Per fondere servono 5 armi uguali, o 5 pezzi d\'armatura dello stesso tipo e rarità (6 per arrivare a Epica o più). Quando li hai, compaiono qui.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
+  box.innerHTML=html||`<p class="note" style="width:min(320px,88vw);margin:0;padding-left:18px">${T==='fondi'?'Niente da fondere, per ora. Servono oggetti uguali: 5 per una Non comune, 6 per una Rara, 12 per un\'Epica, 20 da Leggendaria in su.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
   if(T==='giu'&&FU.r!=null){const r=FU.r,R=RARITY[r],n=bulkOf(r).length,ne=bulkEq(r).length,gn=n*DISM[r];tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>Da smontare</small><b>${n+ne} ${n+ne===1?'oggetto':'oggetti'}</b>`;
     det.innerHTML=`<b class="n" style="--rc:${R.css}">${R.name}</b><span class="fg-nota">Ogni oggetto vale <b>${DISM[r]}</b> ${DISM[r]===1?'frammento':'frammenti'}. ${ne?`Ne indossi ${ne}: prima di toccarl${ne===1?'o':'i'} il fabbro ti chiede cosa fare. `:''}I pezzi dei set restano al sicuro.</span>`;
     act.innerHTML=`<button class="wr-go" data-fg="tutti"><b>${fgArm===r?'Confermi?':'Smonta tutti'}</b><span class="bo-pr">${frI}+${fmtC(gn)}</span></button>`;fuCentro();return;}
@@ -19947,6 +19951,20 @@ const _ucVs=updCamera;updCamera=function(dt){_ucVs(dt);if(SALA.on!=='bottega')re
   if(g&&it&&it.sk&&g.userData.R&&!CV.on)try{vsMostra(dt,g,g.userData.R,g.userData.cls);}catch(e){console.warn('vetrina',e);g.userData.R=null;}};
 
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{BO,vsMostra,thumbOf,dailySkins:()=>dailySkins()});
+/* =========================================================
+   SCALA DELLE RARITÀ
+   Dal 22 dicembre 2026 lo stacco tra le rarità è più ampio (mul in 03-dati-gioco.js). Gli oggetti già trovati restano e prendono i valori nuovi:
+   ognuno si converte una volta sola (segno sc) e il potenziamento coi rubini si ricalcola sulla base nuova.
+   ========================================================= */
+const SC_PRIMA=[1,1.25,1.55,1.9,2.35,3.1,4],SC_V='2';     // sc è un testo: il fabbro moltiplica tutti i numeri di un'armatura
+const scSegna=o=>{if(o)o.sc=SC_V;return o;};
+{const w=makeWeapon,g=makeGear;makeWeapon=function(){return scSegna(w.apply(this,arguments));};makeGear=function(){return scSegna(g.apply(this,arguments));};}
+function scConverti(o){if(!o||o.sc===SC_V||!RARITY[o.rarity])return false;const k=RARITY[o.rarity].mul/SC_PRIMA[o.rarity],n=o.up||0;if(n)upMetti(o,0);
+  for(const c of UP_CAMPI)if(typeof o[c]==='number')o[c]=c==='dmg'||c==='hp'?Math.round(o[c]*k):+(o[c]*k).toFixed(4);
+  if(n)upMetti(o,n);scSegna(o);return true;}
+function scTutti(){if(INV.items.map(i=>scConverti(i.w||i.g)).some(Boolean)){saveInv();return true;}return false;}
+if(scTutti())try{if(G.scene==='cellar')applyLoadout();}catch(e){}
+if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize};
 requestAnimationFrame(frame);
 })();
 </script>

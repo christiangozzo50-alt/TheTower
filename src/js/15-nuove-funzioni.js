@@ -77,7 +77,7 @@ killEnemy=function(e){const was=e.dead;const r=_keF(e);if(was||e.pvp!=null)retur
   const k=bestKeyOf(e),b=BEST[k]||(BEST[k]={s:1,k:0});b.k++;bestDirty=true;
   if(e.elite&&!e.summon&&G.scene==='tower'){TRO.elites++;
     // bottino raro: non lo lasciano tutti
-    if(Math.random()<0.2){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
+    if(Math.random()<0.05){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
     try{dropItem(o,e.x,e.y+1,0,1);}catch(err){invAdd(o);showPick(o);}}
     if(e.emod==='esplosivo'){burst(e.x,e.y+1,0xff7a2e,40,9,4,0.3);sfx('boom');shake(0.4);
       if(MP.host||!MP.live()){if(!P.dead&&Math.abs(P.x-e.x)<2.4&&P.y<3)hurtPlayer(e.dmg*1.2,e.x,null);
@@ -225,7 +225,7 @@ function hordeBossSep(dt){if(!G.horde||(MP.live()&&!MP.host))return;const b=G.en
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const A=b[i],C=b[j],need=(A.w+C.w)/2+2,d=C.x-A.x,ad=Math.abs(d);if(ad>=need||Math.abs(A.y-C.y)>5)continue;
     const s=d>=0?1:-1,p=Math.min(need-ad,16*dt)/2;A.x=clamp(A.x-s*p,-HALF+1.5,GATE_X-1.5);C.x=clamp(C.x+s*p,-HALF+1.5,GATE_X-1.5);}}
 /* premio di fine Orda in base all'ondata raggiunta: rubini sempre, oggetti a soglie (rarità in ordine di estrazione) */
-const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[2]],[15,[2,2]],[20,[3,2]],[30,[3,3]],[40,[4,3]],[50,[4,4]],[65,[5,4]],[80,[5,5]],[100,[6,5]]];
+const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[1,1]],[15,[2]],[20,[2,1]],[30,[2,2]],[40,[3,2]],[50,[3,3]],[65,[4,3]],[80,[4,4]],[100,[5,4]]];
 function hordePrize(){if(!G.horde||G.hordePaid)return G.hordeResult||null;G.hordePaid=true;
   const W=Math.max(1,G.wave||1),f=Math.min(100,W*2),rub=W*8+Math.floor(W/5)*30;let tier=null,next=null;for(const t of HORDE_PRIZES){if(W>=t[0])tier=t;else if(!next)next=t;}
   const items=(tier?tier[1]:[]).map((r,i)=>i===0?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f));
@@ -398,7 +398,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,25,120,450,1800,6000];   // frammenti per salire di rarità: verso Epica e oltre costa la metà in più
+const DISM=[1,2,5,12,30,80,200],UPC=[8,30,300,2000,6000,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}

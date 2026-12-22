@@ -57,7 +57,7 @@ const hexCss=h=>typeof h==='string'?h:'#'+(h||0).toString(16).padStart(6,'0');
 /* ---------- oggetti per una scalata ---------- */
 const RUN_ITEMS=[
   {id:'amu',n:'Amuleto del mercante',d:'+50% rubini raccolti per tutta la scalata',p:220,col:'#ff4d6a'},
-  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Epico',p:650,col:'#ffd27a'},
+  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Raro',p:450,col:'#ffd27a'},
   {id:'scr',n:'Pergamena del sapere',d:'Appena entri nella torre scegli un potenziamento su tre',p:450,col:'#c7a8ff'},
   {id:'ton',n:'Tonico del viandante',d:'+25% vita massima finché non batti il primo guardiano',p:180,col:'#7fe08a'}];
 const RI_MAX=5;
@@ -124,10 +124,10 @@ startRun=function(){const was=G.scene;G.rb=null;const r=_srRI.apply(this,argumen
 const _ecRI=enterCellar;enterCellar=function(){G.rb=null;G.rbScroll=0;return _ecRI.apply(this,arguments);};
 // Amuleto: +50% rubini raccolti nella torre
 const _acRI=addCoins;addCoins=function(n,x,y){if(G.rb&&G.rb.amu&&G.scene==='tower'&&x!=null&&n>0)n=Math.round(n*1.5);return _acRI(n,x,y);};
-// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Epico
+// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Raro
 // (il forziere prima fa la sua animazione: il bottino si decide in chestBurst, lì si alza la rarità)
 let KEYC=false;
-const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(3,r):r;};
+const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(2,r):r;};
 const _ocRI=openChest;openChest=function(c){if(c&&!c.open&&!c.fx&&G.rb&&G.rb.key){G.rb.key=false;c.gkey=true;}return _ocRI.apply(this,arguments);};
 const _cbRI=chestBurst;chestBurst=function(c){if(!c||!c.gkey)return _cbRI.apply(this,arguments);c.gkey=false;c.bonus=true;KEYC=true;
   try{return _cbRI.apply(this,arguments);}finally{KEYC=false;popNum(c.x,c.y+2.4,'Chiave d\'oro!','crit');sfx('legend');}};
