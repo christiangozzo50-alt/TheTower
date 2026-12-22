@@ -11920,6 +11920,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-22';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Ladro di tesori</b>: più veloce e furbo. Salta sulle piattaforme, schiva qualche colpo e dopo 15 secondi scappa davvero nel portale: prendilo prima.</li>
 <li><b>Skin nella bottega</b>: ogni giorno 5 skin invece di 3, e nell'anteprima l'eroe fa le sue mosse della selezione della classe.</li>
 <li><b>Rarità delle skin</b>: ogni skin ha la sua rarità, da Comune a Divina, e nell'armadio e nella bottega le trovi in ordine, dalla più rara.</li>
 <li><b>Sigillo del Santuario</b>: ora i guardiani lo lasciano il doppio delle volte. Cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
@@ -17542,7 +17543,7 @@ AVT.tempo=dt=>{const C=AVV.clock;if(G.evT==null){if(AVV.t<2.5){if(C){C.s2.scale.
 // il tuo ritmo si misura sui piani normali
 const _sgAv=showGrade;showGrade=function(){try{if(!G.event&&!G.boss0&&!G.safe&&(G.stN||0)>=4){const r=clamp((G.time-G.stT0-4)/G.stN,.9,4);G.avRit=G.avRit?G.avRit*.6+r*.4:r;}}catch(e){}return _sgAv.apply(this,arguments);};
 /* =========================================================  LADRO DI TESORI: folletto col sacco, ogni colpo ne fa cadere l'oro  */
-const LADRO_N=12,LADRO_T=24,LADRO_V=['Ih ih ih! Tutto mio!','Non mi prendi, non mi prendi!','Con permesso, vado di fretta!','Grazie per la collezione!'],LADRO_A=['Ehi! Quello era mio!','Le mie monete!','Ahia! Il sacco no!','Ma che modi!','Piano! È fragile!'];
+const LADRO_N=12,LADRO_T=15,LADRO_S=['Mancato!','Troppo lento!','Oplà!','Quasi!'],LADRO_V=['Ih ih ih! Tutto mio!','Non mi prendi, non mi prendi!','Con permesso, vado di fretta!','Grazie per la collezione!'],LADRO_A=['Ehi! Quello era mio!','Le mie monete!','Ahia! Il sacco no!','Ma che modi!','Piano! È fragile!'];
 // il telaio resta quello del folletto (barra della vita, lampi); le forme sono sue
 function ladroVesti(e){if(e.la)return e.la;const p=e.parts;if(!p||!CV_PAL.eventi){cvCarica('eventi');return null;}const via=[];p.root.traverse(o=>{if(o!==p.root&&(o.isMesh||o.isPoints||o.isSkinnedMesh)&&!avvSotto(o,p.bar))via.push(o);});for(const o of via)o.visible=false;
   const mat=bmMat();mat.emissive.setHex(0xffd27a);mat.emissiveIntensity=.10;mat.userData.baseE=mat.emissive.clone();mat.userData.baseI=.10;p.mats=[mat];p.tick=null;const g=new THREE.Group();p.root.add(g);const gr=(q,x,y,z)=>evG(q,x,y,z),c=gr(g,0,0,0),te=gr(c,0,1.10,.04),sp=gr(c,.10,1.12,-.20),br=[gr(c,-.25,1.0,0),gr(c,.25,1.0,0)],ga=[gr(g,-.12,.50,0),gr(g,.12,.50,0)],o={mat};
@@ -17553,23 +17554,38 @@ function ladroPosa(e,dt){const L=ladroVesti(e);if(!L)return;const v=Math.abs(e.v
   L.sp.rotation.set(-.35-co*.35+s*co*.22,0,Math.sin(f)*.16*co);const bs=L.gy>0?1:0,bl=1-bs;L.br[bs].rotation.set(-2.75-L.c.rotation.x,0,bs?-.35:.35);L.br[bl].rotation.set(e.beffa?-2.7+Math.sin(t*18)*.35:Math.cos(f)*1.0*co-.2,0,(e.beffa?.5:.18)*(bl?1:-1));for(const i of [0,1]){const a=aria?(i?.9:-.8):Math.sin(f+(i?Math.PI:0))*1.15*co;L.ga[i].rotation.set(a,0,i?.04:-.04);L.ga[i].position.y=.50+(aria?.05:Math.max(0,Math.cos(f+(i?Math.PI:0)))*.14*co);}
   if(Math.random()<dt*9)burst(e.x-e.face*.5,e.y+1.0,0xffd27a,1,1.2,.8,.35);}
 const _seAv=syncEnemy;syncEnemy=function(e,dt){const r=_seAv.apply(this,arguments);if(isThief(e)&&!e.dead&&e.parts)ladroPosa(e,dt);else if(e.giga&&!e.dead&&!(e.spawnT>0))gigaPasso(e);return r;};
-function ladroArriva(x){const e=spawnEnemy('imp',{x});if(!e)return null;Object.assign(e,{thief:true,elite:false,emod:'',ename:'Ladro di tesori',hp:LADRO_N,maxHp:LADRO_N,speed:8.6,escT:LADRO_T,sc:1.25,h:1.7,w:.9,dmg:0,beffa:2.4,y:5,vy:0});e.ename='Ladro di tesori';G.evThief=e;for(const m of e.parts.mats)m.userData.baseI=.1;ladroVesti(e);return e;}
+function ladroArriva(x){const e=spawnEnemy('imp',{x});if(!e)return null;Object.assign(e,{thief:true,elite:false,emod:'',ename:'Ladro di tesori',hp:LADRO_N,maxHp:LADRO_N,speed:9.6,escT:LADRO_T,sc:1.25,h:1.7,w:.9,dmg:0,beffa:2.4,y:5,vy:0});e.ename='Ladro di tesori';G.evThief=e;for(const m of e.parts.mats)m.userData.baseI=.1;ladroVesti(e);return e;}
 AVI.ladro=()=>{const x=avvPosto(clamp((G.entry?G.entry.x:-HALF+3)+10,-HALF+6,GATE_X-9),2.5);AVV.q={x,h:3.0,d:.34,t:2.9,suono:'roar',via(){if(evSolo())ladroArriva(x);}};};
-AVT.ladro=dt=>{const e=G.enemies.find(q=>!q.dead&&isThief(q));if(!e){if(!evHud.hidden)evHud.hidden=true;return;}const k=e.hp/LADRO_N;if(e.escT!=null)avvBarra(e.escT<7?'Scappa tra '+Math.ceil(Math.max(0,e.escT)):'Sacco del ladro',e.escT<7?e.escT/7:k,e.escT<7,'#ffd27a');else avvBarra('Sacco del ladro',k,false,'#ffd27a');avvPunta(e.x,e.y+e.h*e.sc+1.15,'Ladro','#ffd27a');};
+AVT.ladro=dt=>{const e=G.enemies.find(q=>!q.dead&&isThief(q));if(!e){if(!evHud.hidden)evHud.hidden=true;return;}const k=e.hp/LADRO_N;if(e.escT!=null)avvBarra(e.escT<6?'Scappa tra '+Math.ceil(Math.max(0,e.escT)):'Sacco del ladro',e.escT<6?Math.max(0,e.escT)/6:k,e.escT<6,'#ffd27a');else avvBarra('Sacco del ladro',k,false,'#ffd27a');avvPunta(e.x,e.y+e.h*e.sc+1.15,'Ladro','#ffd27a');};
 function ladroCervello(e,dt){e.t+=dt;e.flash-=dt;e.flinch-=dt;e.cd-=dt;if(e.beffa>0){const g0=e.onGround;e.beffa-=dt;e.vx=0;e.vy+=GRAV*dt;moveBody(e,dt);if(!g0&&e.onGround){puffAt(e.x,0,1,5,4);puffAt(e.x,0,-1,5,4);burst(e.x,.3,0xffd27a,14,5,3);sfx('land');if(!e.detto){e.detto=1;avvDi(Object.assign(e,{alt:3.1}),pick(LADRO_V),2.4);if(audioOk())for(let i=0;i<5;i++)note(700+i%2*240,{type:'square',dur:.06,vol:.04,at:AU.ctx.currentTime+.15+i*.1});}}if(e.beffa<=0){e.beffa=0;e.face=P.x>e.x?-1:1;sfx('dash');}return;}
   e.escT-=dt;let tx=P.dead?null:P.x,bd=P.dead?1e9:Math.abs(P.x-e.x);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead&&Math.abs(R.x-e.x)<bd){bd=Math.abs(R.x-e.x);tx=R.x;}
-  const L=-HALF+1.8,R_=GATE_X-1.8;
-  if(e.escT<4.2&&!e.porta){const gx=tx!=null&&tx>0?-HALF+4:GATE_X-4;e.porta=ladroPorta(gx);sfx('gate');}
-  let dir;if(e.porta){dir=e.porta.x>e.x?1:-1;e.porta.g.rotation.z+=dt*3;e.porta.g.scale.setScalar(Math.min(1,(4.2-e.escT)*2)*(1+Math.sin(G.time*9)*.04));if(Math.abs(e.porta.x-e.x)<.8&&e.escT<3||e.escT<=0){ladroVia(e);if(MP.host&&MP.live())MP.bcast({t:'evesc',f:G.floor,id:e.id});return;}}
-  else{dir=e.fug||(tx==null?1:e.x>=tx?1:-1);if(bd<7&&tx!=null&&!(e.svT>0))dir=e.x>=tx?1:-1;if(e.svT>0)e.svT-=dt;if(e.x<L+.6&&dir<0||e.x>R_-.6&&dir>0){dir=-dir;if(bd<9){e.vy=15;e.svT=1.1;}}e.fug=dir;
-    // lontano da te si ferma a fare le beffe: così si vede e si raggiunge
-    if(bd>11&&e.onGround&&!(e.svT>0)){dir=0;e.face=tx>e.x?1:-1;if(e.cd<=0){e.vy=6;e.cd=.55;}}}
-  if(dir)e.face=dir;const sp=e.speed*(bd<3?1.0:bd<7?.86:.72);if(e.kbT>0){e.kbT-=dt;e.vx*=.9;}else e.vx=approach(e.vx,dir*sp,34*dt);if(e.onGround&&e.cd<=0&&bd<5&&Math.random()<.03){e.vy=11;e.cd=1.2;}e.vy+=GRAV*dt;moveBody(e,dt);}
+  const L=-HALF+1.8,R_=GATE_X-1.8,via=tx==null?(e.face||1):e.x>=tx?1:-1;
+  e.scd=(e.scd||0)-dt;e.pcd=(e.pcd||0)-dt;e.tcd=(e.tcd==null?3:e.tcd)-dt;if(e.svT>0)e.svT-=dt;if(e.scT>0)e.scT-=dt;
+  // il portale si apre lontano da chi lo insegue, ma a una distanza che riesce a correre davvero
+  if(e.escT<4.2&&!e.porta){let gx=clamp(e.x+via*20,-HALF+4,GATE_X-4);if(Math.abs(gx-e.x)<6)gx=clamp(e.x-via*20,-HALF+4,GATE_X-4);e.porta=ladroPorta(gx);sfx('gate');avvDi(Object.assign(e,{alt:3.1}),'Ciao ciao!',1.4);}
+  let dir;if(e.porta){const d=e.porta.x-e.x,vic=Math.abs(d)<.8;dir=vic?0:d>0?1:-1;e.porta.g.rotation.z+=dt*3;e.porta.g.scale.setScalar(Math.min(1,(4.2-e.escT)*2)*(1+Math.sin(G.time*9)*.04));if(vic&&e.escT<1||e.escT<-2.5){ladroVia(e);if(MP.host&&MP.live())MP.bcast({t:'evesc',f:G.floor,id:e.id});return;}}
+  else{dir=e.fug||via;if(bd<7&&tx!=null&&!(e.svT>0))dir=via;
+    // messo all'angolo: ti salta sopra la testa
+    if(e.x<L+.6&&dir<0||e.x>R_-.6&&dir>0){dir=-dir;if(bd<9){e.vy=16;e.svT=1.0;e.pcd=.8;}}e.fug=dir;
+    // lontano da te si ferma un attimo a fare le beffe, poi riparte
+    if(bd>12&&e.onGround&&!(e.svT>0)&&e.tcd<=0){e.beT=.9;e.tcd=4.5;}if(e.beT>0){e.beT-=dt;if(bd<8)e.beT=0;else{dir=0;e.face=tx>e.x?1:-1;if(e.onGround&&e.cd<=0){e.vy=6;e.cd=.45;}}}}
+  // schivata: vede partire il colpo e, qualche volta, salta via
+  const col=[];if(!P.dead)col.push([P,P.atk]);for(const R of MP.players.values())if(R.sc==='tower'&&R.fl===G.floor&&!R.dead)col.push([R,R.atk]);
+  for(const [q,a] of col){if(!a||a===e.visto)continue;e.visto=a;if(e.scd<=0&&e.onGround&&Math.abs(q.x-e.x)<3.6&&Math.abs(q.y-e.y)<2.4&&Math.random()<.4)ladroSchiva(e,q.x);}
+  if(e.scT>0)dir=e.scD;if(dir)e.face=dir;const sp=e.speed*(e.scT>0?1.35:e.svT>0?1.1:bd<5?1:.92);
+  if(e.kbT>0){e.kbT-=dt;e.vx*=.9;}else e.vx=approach(e.vx,dir*sp,60*dt);
+  // piattaforme: salta solo quando atterra davvero sopra
+  if(e.onGround&&dir&&e.pcd<=0&&!(e.kbT>0)&&!(e.scT>0)){const s=ladroSalto(e,dir*sp);if(s){e.pcd=.9;if(Math.random()<.75)e.vy=s;}else if(e.cd<=0&&bd<4&&Math.random()<dt*1.5){e.vy=11;e.cd=1.2;}}
+  e.vy+=GRAV*dt;moveBody(e,dt);}
+function ladroSalto(e,vx){for(const s of G.solids){const h=s.y2-e.y;if(h<.8||h>4.8)continue;const v=Math.sqrt(-2*GRAV*(h+.45)),t=(v+Math.sqrt(v*v+2*GRAV*h))/-GRAV,x=e.x+vx*t;if(x>s.x1+.5&&x<s.x2-.5)return v;}return 0;}
+function ladroSchiva(e,x){e.scd=2.4;e.scT=.34;e.colT=G.time+.32;let d=e.x>=x?1:-1;if(e.x+d*4<-HALF+2||e.x+d*4>GATE_X-2)d=-d;e.scD=d;e.fug=d;e.vy=d===(e.x>=x?1:-1)?8:14;puffAt(e.x,e.y,-d,6,4);sfx('dash');popNum(e.x,e.y+2.6,pick(LADRO_S),'xp');}
 function ladroPorta(x){const g=new THREE.Group();g.position.set(x,1.5,-.6);levelGroup.add(g);const M=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});const d=mesh(new THREE.CircleGeometry(1.35,28),M(0x12061e,.95),0,0,0,g,true);for(let i=0;i<3;i++){const m=mesh(new THREE.TorusGeometry(1.35-i*.36,.07,6,30,4.6),M(i%2?0x7aff9a:0x9a5aff,.9),0,0,.04+i*.02,g,true);m.rotation.z=i*2;}g.scale.setScalar(.01);popNum(x,3.4,'Ha aperto un portale!','hurt');return {g,x};}
 function ladroVia(e){if(e.dead)return;e.dead=true;e.escaped=true;avvZitto(e);popNum(e.x,e.y+3,'Scappato!','hurt');sfx('gate');burst(e.x,e.y+1,0x9a5aff,40,7,4,.2);fxRing(e.x,1.5,-.5,0x9a5aff,2.4,.4,true);if(e.parts){e.parts.bar.visible=false;scene.remove(e.parts.root);}if(e.porta){const q=e.porta.g;later(.35,()=>{if(q.parent)q.parent.remove(q);});}avvFr.hidden=true;evHud.hidden=true;toast('Il ladro è scappato','Ti restano le monete che ha perso');}
 const _ueAv=updEnemy;updEnemy=function(e,dt){if(e.thief&&!e.net&&!e.dead){if(e.spawnT>0){e.spawnT-=dt;return;}if(e.stunT>0){e.stunT-=dt*2.5;e.vx*=.9;e.vy+=GRAV*dt;moveBody(e,dt);return;}ladroCervello(e,dt);return;}if(e.champ&&!e.net&&campSalto(e,dt))return;if(e.giga&&e.cala)return gigaCala(e,dt);return _ueAv.apply(this,arguments);};
 const _heAv=hitEnemy;hitEnemy=function(e,base,dir,o){if(!e||e.dead||G.scene!=='tower')return _heAv.apply(this,arguments);
-  if(isThief(e)){if(e.spawnT>0||e.beffa>0||G.time<(e.colT||0))return false;e.colT=G.time+.10;const pn=popNum,h0=e.hp;popNum=()=>{};let r;try{r=_heAv(e,.5,dir,{kb:3,ky:e.onGround?4:2,hs:0,noCombo:true,card:true,melee:o&&o.melee});}finally{popNum=pn;}const v=4+Math.round(G.floor*.35);avvMonete(e.x,e.y+1.4,3,v,dir);e.svT=0;if(h0>2&&Math.random()<.3&&!avvParla(e))avvDi(Object.assign(e,{alt:3.1}),pick(LADRO_A),1.3);sfx('pick');return r;}
+  if(isThief(e)){if(e.spawnT>0||e.beffa>0||G.time<(e.colT||0))return false;e.colT=G.time+.10;const pn=popNum,h0=e.hp;popNum=()=>{};let r;try{r=_heAv(e,.5,dir,{kb:3,ky:e.onGround?4:2,hs:0,noCombo:true,card:true,melee:o&&o.melee});}finally{popNum=pn;}const v=4+Math.round(G.floor*.35);avvMonete(e.x,e.y+1.4,3,v,dir);
+    // tre colpi di fila e sguscia via: niente ladro inchiodato all'angolo
+    e.fila=G.time-(e.filaT||-9)<1.6?(e.fila||0)+1:1;e.filaT=G.time;if(e.fila>=3&&!e.dead){e.fila=0;ladroSchiva(e,e.x-dir);e.scT=.5;e.colT=G.time+.5;e.svT=1.1;e.kbT=0;}if(h0>2&&Math.random()<.3&&!avvParla(e))avvDi(Object.assign(e,{alt:3.1}),pick(LADRO_A),1.3);sfx('pick');return r;}
   if(G.event==='furia'&&e.pvp==null&&base>0&&!(o&&o.env))base*=1.5+.06*(AVV.f||0);return _heAv(e,base,dir,o);};
 /* =========================================================  PIANO BUIO: tre bracieri da accendere, occhi che brillano nel nero  */
 AVI.buio=()=>{AVV.f=0;for(const x0 of [-16,1,17]){const x=avvPosto(x0,3),g=new THREE.Group();g.position.set(x,0,-.95);g.scale.setScalar(1.12);levelGroup.add(g);arr(g,'eventi.bracierone',{});const L={x,y:1.5,k:0,spento:1};AVV.luci.push(L);avvOgg({k:'braciere',x,r:.5,g,max:1,fine(){L.spento=0;L.on=1;avvFiamma(g,0,1.28,0,1.5);avvFiamma(g,-.2,1.2,.1,1.0);avvFiamma(g,.22,1.2,.05,1.0);sfx('boom');if(sbOk())S_('fire',.9,{rate:.9});flashLight(x,2,0xffa040,4,.7);fxRing(x,1.6,-.8,0xffb050,4,.5,true);burst(x,1.7,0xffa040,40,7,6,.2);shake(.15);const n=AVV.luci.filter(q=>q.on).length;popNum(x,3.2,n+' di 3','xp');for(const e of foes())if(Math.abs(e.x-x)<6)hzHit(e,e.maxHp*.12,e.x<x?-1:1,{kb:7,ky:5,stun:1.2});if(n===3){AVV.fatto=true;sfx('win');toast('La luce è tornata','');avvForziere(P.x+(P.x<GATE_X-7?3:-3));for(const e of foes())e.stunT=Math.max(e.stunT||0,2);}}});}AVV.q={suono:'roar'};};
@@ -17638,6 +17654,7 @@ const _keAv=killEnemy;killEnemy=function(e){const vivo=!e.dead&&!e.escaped&&G.sc
     if(th){if(e.porta)levelGroup.remove(e.porta.g);evHud.hidden=true;sfx('win');toast('Preso!','Il sacco è tutto tuo');popNum(e.x,e.y+3,'Tutto il sacco!','crit');avvMonete(e.x,e.y+1.2,34,60+f*5);const L=[makeWeapon(G.cls.weapon,rollRarity(f,2),f),makeGear(pick(Object.keys(GEAR)),rollRarity(f,2),f)];L.forEach((o,i)=>dropItem(o,e.x,e.y+1,i,2));fxRing(e.x,.12,-.3,0xffd27a,5,.5);flashLight(e.x,1.5,0xffd27a,3.5,.6);}
     if(ch||re){sfx('win');toast(ch?'Campione sconfitto':'Il re è caduto','');avvForziere(e.x,ch?'Il tesoro del campione!':'Il tesoro del re!');}
     if(G.event==='furia'&&!e.summon)furiaUcciso(e);}catch(x){console.warn('premio',x);}return r;};
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{AVV,ladroArriva,avvPiano1:f=>startFloor(f),updEnemy1:(e,d)=>updEnemy(e,d)});
 /* =========================================================
    PRIGIONIERO E COMPAGNO
    Un eroe del gioco chiuso in gabbia: batti i carcerieri, rompi la gabbia e combatte con te fino al guardiano, con la sua arma.
