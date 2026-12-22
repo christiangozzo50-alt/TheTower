@@ -141,7 +141,18 @@ kbd{font-family:var(--f-body);font-weight:700;font-size:11px;color:var(--ink);ba
 .dmg.info{font-family:var(--f-body);font-weight:700;font-size:14px;color:#cfe8ff}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,30,.55));opacity:0}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
-.bar.upb{height:4px;width:clamp(120px,18vw,200px)}
+/* livello dell'eroe col numero davanti, e prossimo potenziamento con la sua icona */
+.hud-r{display:flex;align-items:center;gap:7px;width:clamp(160px,26vw,280px)}
+.hud-r .bar{flex:1 1 0;width:auto;min-width:0;border-width:1px}
+#xpLv{flex:none;display:flex;align-items:baseline;gap:4px;padding:1px 7px 2px;background:rgba(12,14,19,.82);border:1px solid #ffc861;color:#ffd98a;font-size:15px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+#xpLv small{font-size:9px;letter-spacing:.08em;color:#f3ead7;opacity:.8}
+.bar.xpb{height:11px}.bar.xpb .fill{background:linear-gradient(180deg,#ffe39a,#ffb437 60%,#c97a16);transition:transform .25s}
+.bar.xpb span{position:absolute;inset:0;display:grid;place-items:center;transform:skewX(14deg);font-size:9px;font-weight:800;letter-spacing:.12em;color:#2a1804}.bar.xpb span[hidden]{display:none}
+#xpRow.su #xpLv{animation:xpSu .7s ease-out}@keyframes xpSu{0%{background:#ffd27a;color:#2a1804;transform:scale(1.35)}100%{transform:none}}
+.upr svg{flex:none;width:13px;height:13px;color:#b48cff}
+.bar.upb{height:6px}
+@media (max-height:500px){#xpLv{font-size:13px;padding:0 6px 1px}.bar.xpb{height:9px}}
+@media (prefers-reduced-motion:reduce){#xpRow.su #xpLv{animation:none}}
 .bar.upb .fill{background:#b48cff;transform-origin:left}
 #combo{position:fixed;right:max(18px,env(safe-area-inset-right,0px));top:34%;text-align:right;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .2s,transform .12s}
 #combo.show{opacity:1;transform:none}
@@ -1360,7 +1371,8 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
   <div class="hud-left">
     <div class="bar hp"><i class="lag" id="hpLag"></i><i class="fill" id="hpFill"></i><span id="hpText">100 / 100</span></div>
     <div class="bar stam" id="stamBar"><i class="fill" id="stamFill"></i></div>
-    <div class="bar upb" title="Prossimo potenziamento"><i class="fill" id="upFill"></i></div>
+    <div class="hud-r" id="xpRow" title="Livello dell'eroe"><b id="xpLv"><small>LIV</small><span id="xpN">1</span></b><div class="bar xpb"><i class="fill" id="xpFill"></i><span id="xpMax" hidden>MAX</span></div></div>
+    <div class="hud-r upr" id="upRow" title="Prossimo potenziamento"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1h10v14H3z"/><path fill="#17101f" d="M8 4l3.5 4H9.3v4H6.7V8H4.5z"/></svg><div class="bar upb"><i class="fill" id="upFill"></i></div></div>
     <div id="mpMate" hidden></div>
   </div>
   <div class="hud-center">
@@ -8317,6 +8329,8 @@ function updHud(){updAbilBar();
   const k=Math.max(0,P.hp/S.maxHp);
   $('hpFill').style.transform=`scaleX(${k})`;$('hpLag').style.transform=`scaleX(${k})`;$('hpText').textContent=`${Math.ceil(P.hp)} / ${Math.round(S.maxHp)}`;
   $('stamFill').style.transform=`scaleX(${Math.max(0,P.stam/S.stamMax)})`;
+  {const pr=prog(G.cls.id),mx=pr.lv>=MAX_LV,row=$('xpRow'),k2=G.cls.id+pr.lv;$('xpFill').style.transform=`scaleX(${mx?1:clamp(pr.xp/xpNeed(pr.lv),0,1)})`;
+   if(row._k!==k2){const su=row._c===G.cls.id&&pr.lv>row._l;row._k=k2;row._c=G.cls.id;row._l=pr.lv;$('xpN').textContent=pr.lv;$('xpMax').hidden=!mx;row.classList.remove('su');if(su){void row.offsetWidth;row.classList.add('su');}}}
   $('upFill').style.transform=`scaleX(${Math.min(1,G.upKills/G.upNeed)})`;
   const cOn=G.cmb>=2&&G.time-G.cmbT<1.6;$('combo').classList.toggle('show',cOn);if(cOn)$('comboN').textContent=G.cmb;
   const n=aliveCount()+G.queue.length;
@@ -11920,6 +11934,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-22';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Livello in scalata</b>: in alto a sinistra vedi il numero del livello e la barra dell'esperienza. Quella viola sotto è il prossimo potenziamento.</li>
 <li><b>Ladro di tesori</b>: più veloce e furbo. Salta sulle piattaforme, schiva qualche colpo e dopo 15 secondi scappa davvero nel portale: prendilo prima.</li>
 <li><b>Skin nella bottega</b>: ogni giorno 5 skin invece di 3, e nell'anteprima l'eroe fa le sue mosse della selezione della classe.</li>
 <li><b>Rarità delle skin</b>: ogni skin ha la sua rarità, da Comune a Divina, e nell'armadio e nella bottega le trovi in ordine, dalla più rara.</li>

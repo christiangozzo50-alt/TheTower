@@ -57,6 +57,8 @@ function updHud(){updAbilBar();
   const k=Math.max(0,P.hp/S.maxHp);
   $('hpFill').style.transform=`scaleX(${k})`;$('hpLag').style.transform=`scaleX(${k})`;$('hpText').textContent=`${Math.ceil(P.hp)} / ${Math.round(S.maxHp)}`;
   $('stamFill').style.transform=`scaleX(${Math.max(0,P.stam/S.stamMax)})`;
+  {const pr=prog(G.cls.id),mx=pr.lv>=MAX_LV,row=$('xpRow'),k2=G.cls.id+pr.lv;$('xpFill').style.transform=`scaleX(${mx?1:clamp(pr.xp/xpNeed(pr.lv),0,1)})`;
+   if(row._k!==k2){const su=row._c===G.cls.id&&pr.lv>row._l;row._k=k2;row._c=G.cls.id;row._l=pr.lv;$('xpN').textContent=pr.lv;$('xpMax').hidden=!mx;row.classList.remove('su');if(su){void row.offsetWidth;row.classList.add('su');}}}
   $('upFill').style.transform=`scaleX(${Math.min(1,G.upKills/G.upNeed)})`;
   const cOn=G.cmb>=2&&G.time-G.cmbT<1.6;$('combo').classList.toggle('show',cOn);if(cOn)$('comboN').textContent=G.cmb;
   const n=aliveCount()+G.queue.length;

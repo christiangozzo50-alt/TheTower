@@ -251,6 +251,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-22';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Livello in scalata</b>: in alto a sinistra vedi il numero del livello e la barra dell'esperienza. Quella viola sotto è il prossimo potenziamento.</li>
 <li><b>Ladro di tesori</b>: più veloce e furbo. Salta sulle piattaforme, schiva qualche colpo e dopo 15 secondi scappa davvero nel portale: prendilo prima.</li>
 <li><b>Skin nella bottega</b>: ogni giorno 5 skin invece di 3, e nell'anteprima l'eroe fa le sue mosse della selezione della classe.</li>
 <li><b>Rarità delle skin</b>: ogni skin ha la sua rarità, da Comune a Divina, e nell'armadio e nella bottega le trovi in ordine, dalla più rara.</li>
