@@ -12,7 +12,7 @@
    ========================================================= */
 const SPT={ui:new Map(),full:0,salvati:null,camOk:false,cp:new THREE.Vector3(),cl:new THREE.Vector3(),hzFl:-1};
 const SPT_RADICI=['hud','abilMed','abilMed2','abilMed3','abilBar','toast','banner','hint','combo','gateMsg','fightMsg','pickMsg','cine','upgrade','bossVig','darkFx','curseFx',
-  'deathFx','unlockFx','evHud','gradeFx','lowHp','pdFx','chestFlash','xray','oggAvv','cfBan','comboBar'];
+  'deathFx','unlockFx','evHud','gradeFx','lowHp','pdFx','chestFlash','xray','cfBan','comboBar'];
 const sptGuardato=()=>(SPB.conns.length>0||RL.on)&&!SPEC.on;
 {const st=document.createElement('style');st.textContent='.spt-specchio,.spt-specchio *{pointer-events:none!important}'+
   // con l'interfaccia dell'amico in alto al centro c'è il suo piano e il tempo: il riquadro di chi guarda scende sotto, i potenziamenti a sinistra sotto la sua vita
