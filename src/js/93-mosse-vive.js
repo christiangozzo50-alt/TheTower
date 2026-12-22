@@ -32,7 +32,7 @@ const MSP_MOSSA={scudo:['guardia',0.65],bastione:['pianta',0.78],furia:['ruggito
   lanciaghiaccio:['spinta',0.45],nova:['terra',0.72],bufera:['cielo',0.91],catena:['avanti',0.59],tempestafulmini:['cielo',1.3],spine:['terra',0.65],rigenera:['cura',1.04],orso:['ruggito',0.91],
   stelle:['avanti',0.59],gravita:['avanti',0.78],supernova:['supernova',1.23],ossa:['avanti',0.45],raccolto:['raccogli',0.91],nube:['avanti',0.65],lucesacra:['cura',0.91],giudizio:['spinta',0.52],
   scudodivino:['cura',1.17],pioggiafrecce:['mira_cielo',0.65],colpopreciso:['mira',0.65],vuoto:['ampio',0.59],palmo:['spinta',0.59],fumogeno:['terra',0.52]};
-const msInPosa=()=>P.mossaId!=null&&G.time-P.mossaT0<P.mossaDur;
+let msInPosa=()=>P.mossaId!=null&&G.time-P.mossaT0<P.mossaDur;
 function msPosa(t){if(!msInPosa())return;const K=MSP_POSE[P.mossaId];if(!K)return;const u=clamp((G.time-P.mossaT0)/P.mossaDur,0,1);
   let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1]||a,s=b[0]>a[0]?clamp((u-a[0])/(b[0]-a[0]),0,1):1,e=s*s*(3-2*s);
   const w=Math.min(1,u/.08)*Math.min(1,(1-u)/.15);

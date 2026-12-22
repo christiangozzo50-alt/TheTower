@@ -32,7 +32,7 @@ function openClimbAsk(){if(G.state!=='cellar')return;G.state='climbask';clearInp
   $('climbAsk').hidden=false;setTimeout(()=>{const b=sv&&solo?$('caResume'):$('caNew');if(b&&(PAD.on||!isTouch))b.focus();},60);}
 function closeClimbAsk(){$('climbAsk').hidden=true;if(G.state==='climbask'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 $('caCancel').onclick=()=>{sfx('ui');closeClimbAsk();};
-$('caNew').onclick=()=>{sfx('ui');$('climbAsk').hidden=true;if(!MP.live())clearSave();G.state='menu';fadeThen(()=>{startRun();G.fadeTarget=0;});};
+$('caNew').onclick=()=>{sfx('ui');$('climbAsk').hidden=true;if(!MP.live())clearSave();G.state='menu';partiDa(()=>{startRun();G.fadeTarget=0;});};
 $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;sfx('ui');$('climbAsk').hidden=true;G.state='menu';fadeThen(()=>{resumeRun(sv);G.fadeTarget=0;});};
 {const st=INTER.find(i=>i.id==='stairs');if(st){st.act=openClimbAsk;st.sub=()=>'Freccia su per salire';}}
 let upWas=false;

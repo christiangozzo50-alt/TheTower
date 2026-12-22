@@ -263,7 +263,7 @@ var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.0
 G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
   if(WARP.n>0&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
-    const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
+    const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';partiDa(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
     G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${WARP_F}?`,d:`Il sigillo ti porta subito al primo santuario: scegli 3 potenziamenti, e un mercante te ne vende altri 3. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${WARP_F}`,no:'Parti dal piano 1',onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
 const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){const k=4-G.warpN;G.warpN--;G.warpPick=G.warpN>0?0.45:0;openUpgrade();for(const o of offered)G.sigVisti.add(o.id);$('upEyebrow').textContent=`Sigillo del Santuario · scelta ${k} di 3`;$('upNext').textContent='I potenziamenti valgono fino alla fine della scalata.';if(!G.warpN)G.sigDetto=true;}}};

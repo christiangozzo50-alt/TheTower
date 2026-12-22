@@ -239,8 +239,9 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-22c';
+const NEWS_V='2026-12-22d';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Partenze a sorpresa</b>: ogni scalata comincia in un modo diverso. Cannone, palloncini, portale, buca… sono 14, ognuna col suo arrivo al primo piano.</li>
 <li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
 <li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
 <li><b>Piani medi più giusti</b>: dal piano 20 in su i nemici hanno meno vita e fanno un po' meno male, soprattutto tra il 30 e il 50. Con la bravura si sale anche senza oggetti Epici.</li>
