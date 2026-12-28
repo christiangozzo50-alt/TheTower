@@ -93,7 +93,13 @@ def assassino():
     return C
 # --------------------------------------------------------------- Monaco: pugni e calci
 def monaco():
-    motore.FILTRO[0]=stile(lean=-1,giu=.03,giro=1.12);W=[.045,.07,.11];la=.2
+    s0=stile(lean=7,giu=.03,giro=1.12,testa=-4)
+    def f(nome,p):      # peso sempre in avanti, sulle punte: all'indietro solo quel poco che serve per calciare
+        k=.75 if nome=='ua' else .4
+        for c in('bx','tx','cx'):
+            if p.get(c,0)<0:p[c]*=k
+        return s0(nome,p)
+    motore.FILTRO[0]=f;W=[.045,.07,.11];la=.2
     GU=guardia(**H(-.02,-.10,.30,150,6,re=14),**L(-.06,-.04,.42,20),le=12);PU=lambda rx,ry,rz,**k:H(rx,ry,rz,170,6,**k)
     CA=riposo(**H(.18,-.28,.26,130,-10,re=30),**L(-.18,-.28,.26,20),le=30)
     CO={**H(-.10,-.30,.14,140,8,re=14),**L(.10,-.30,.14,70)};A={**PU(-.26,-.10,.18),**L(.28,-.04,.22,60)}
