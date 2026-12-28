@@ -124,6 +124,7 @@ Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi
 Le pose si scrivono in `modelli/animazioni/<nome>.py` (mani, piedi, bacino, lama, momento per momento) e `python3 modelli/animazioni/cuoci.py <nome>` le cuoce in `eroi/anim_<nome>-1.bin`
 (se cambiano dopo la pubblicazione va alzato `ANK.ver`, e il numero nel nome del file). `controlla.py` cerca gli scatti, `in_blender.py` porta personaggi e movimenti in Blender.
 Le mosse speciali stanno in `modelli/animazioni/speciali.py` (clip `s_<mossa>`, cotte nel file dell'eroe, che diventa `-2`: elenco `ANK_V2`). Contano solo i movimenti: effetti, tempi e danni restano in `doAbility`. Chi corre o è in aria muove le gambe da sé e fa la mossa col busto (`ankBusto`). `#mosse-prima` le spegne.
+`src/js/80c-morte-nemici.js`: la morte dei nemici normali, una per tipo (`MN_U` corpi umani, `MN_C` creature, `MN_F` Torre di Ferro). Scheletri e automi si smontano davvero: `mnTaglia` divide la pelle osso per osso, una volta per tipo. Colpi critici e ultimo colpo al rallentatore non passano di qui. `#morti-prima` le spegne.
 Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici in `ANK_N`, guardiani in `ANK_G`/`ANK_GN`.
 Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py`, maghi in `maghi.py`, mostri in `nemici.py` (i file `e_<nome>.py` li richiamano). `piedi.py` controlla appoggi, incroci ed equilibrio. `#animazioni-prima` le spegne.
 
