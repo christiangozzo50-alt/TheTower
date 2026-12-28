@@ -17084,13 +17084,13 @@ function ankPiedi(R,M,dt,passi){R.root.updateMatrixWorld(true);apM.copy(R.pelvis
     catena2(l.hip,l.knee,apB,.48,.43,1,1);apQ.copy(R.pelvis.quaternion).multiply(l.hip.quaternion).multiply(l.knee.quaternion).invert();l.foot.quaternion.copy(apQ.multiply(apK[i]));}}
 const ankLibera=M=>{for(const s of M.pi){s.on=0;s.dx=0;s.pa=null;}};
 /* ---------- eroi: quale movimento, e a che punto ---------- */
-const ANK_E={cavaliere:{arma:'spada'}};
+const ANK_E={cavaliere:{arma:'spada'},berserker:{arma:'ascia'},lanciere:{arma:'lancia'},assassino:{arma:'pugnali'},mago:{arma:'bastone'},criomante:{arma:'bastone'},tempesta:{arma:'bastone'},druido:{arma:'bastone'},astromante:{arma:'bastone'},negromante:{arma:'falce'},paladino:{arma:'martello'},arciere:{arma:'arco'},samurai:{arma:'katana'},monaco:{arma:'pugni'}};
 const ankSpeciale=()=>P.dead||P.rebirth||P.spinT>0||P.dragon||P.chargeT>0||P.throwT>0||P.punchT>0||P.bearT>0||P.slowT>0&&!P.atk||P.shieldT>0&&!P.atk&&G.cls.id==='cavaliere'||typeof msInPosa==='function'&&msInPosa();
 function ankFase(C,A){const a=A.wind,b=a+A.act,t=A.t;return t<a?t/a:t<b?1+(t-a)/A.act:2+Math.min(1,(t-b)/Math.max(.001,A.rec));}
 const ankT=ankPosa();
 function ankEroe(dt){const R=hero;if(!R)return;const M=ankStato(R),st=G.state;M.S.length=0;
   const E=ANK.on&&R.vero&&R.legs&&G.cls&&ANK_E[G.cls.id],C=E&&G.weapon&&G.weapon.type===E.arma?ANK.set.get(G.cls.id):null;if(E&&!C&&G.cls)ankCarica(G.cls.id);
-  if(!C||!(st==='play'||st==='cellar'||st==='spec')||ankSpeciale()){if(M.v){   // si torna alle animazioni di prima: anche qui senza salto
+  if(!C||P.punchT>0||!(st==='play'||st==='cellar'||st==='spec')||ankSpeciale()){if(M.v){   // si torna alle animazioni di prima: anche qui senza salto
       ankCattura(R,M.ora);if(M.k!=='prima'||M.t<M.T){ankMostra(R,M,'prima',.12,dt);ankCattura(R,M.ult);}else{M.v=0;}}ankLibera(M);M.coda=null;return;}
   if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}
   const an=anOf(R),A=P.atk,sp=Math.abs(P.vx),terra=P.onGround,o=M.ora;let k='',T=.12,fermi=0;
@@ -17131,38 +17131,63 @@ const _uhAk=updHeroVisual;
 updHeroVisual=function(dt){if(!ANK.on)return _uhAk(dt);ankPrima();{const R=hero,M=R&&R.ank;if(M&&M.v&&P.atk)anOf(R).floorHitAtk=P.atk;}ANK.salta=true;try{_uhAk(dt);}finally{ANK.salta=false;}ankEroe(dt);if(hero&&AV2()&&G.state!=='cine')_rbAk(hero);};
 const _evAk=eroeVivo;eroeVivo=function(dt){if(!ANK.on)return _evAk(dt);ankPrima();_evAk(dt);ankEroe(dt);};
 const _saAk=startAttack;startAttack=function(){const R=hero,M=R&&R.ank;if(!M||!M.S.length)return _saAk.apply(this,arguments);
-  const L=M.S,N=[];for(let i=0;i<L.length;i+=5){const o=L[i],r=o.rotation;N.push([o,r.x,r.y,r.z,r.order]);r.set(L[i+1],L[i+2],L[i+3],L[i+4]);}try{return _saAk.apply(this,arguments);}finally{for(const [o,x,y,z,k] of N)o.rotation.set(x,y,z,k);}};
+  const L=M.S,N=[];for(let i=0;i<L.length;i+=5){const o=L[i],r=o.rotation;N.push([o,r.x,r.y,r.z,r.order]);r.set(L[i+1],L[i+2],L[i+3],L[i+4]);}try{return _saAk.apply(this,arguments);}finally{for(const [o,x,y,z,k] of N)o.rotation.set(x,y,z,k);
+  const A=P.atk;if(A&&M.v&&A.mv==='nl'&&WTYPES[G.weapon.type].anim&&(ANIM[WTYPES[G.weapon.type].anim]||{}).alt==='hand')A.hand=!A.noHit&&(P.combo||0)%3===1?'B':'F';}};   // la scia segue la mano che colpisce davvero
 /* ---------- nemici e guardiani ----------
    Ognuno ha i suoi movimenti; la fase segue gli stessi tempi con cui il gioco decide il colpo (e.state, e.t). */
+// nemici: stato -> [movimento, fase, durata] · poi: come finisce il gesto dopo il lancio
 const ANK_N={
-  guard:{att:{wind:['stoccata',0,.5],strike:['stoccata',1,.28],rest:['stoccata',2,.6]}},
-  skelKing:{att:{swipeWind:['fendente',0,.55,1],swipe:['fendente',1,.30],bonesWind:['ossa',0,.5,1],chargeWind:['caricavvio',0,.7,1],raiseWind:['evoca',0,1]},
-    dopo:{swipe:['fendente',2],bonesWind:['ossa',1],charge:['urto',0],raiseWind:['evoca',1]},ciclo:{charge:'carica'}}};
-{const _bs=bSkel;bSkel=function(e,dt,dir,dist,rage,sp){e.ankV=sp;return _bs.apply(this,arguments);};}
-function ankNemico(e,dt){const p=e.parts,R=p&&p.rig;if(!R||!R.arms||!R.ossa||!R.legs||!R.legs[0].foot)return;const n=e.type==='boss'?e.arch:e.type,E=ANK_N[n];if(!E)return;const C=ANK.set.get(n);if(!C)return void ankCarica(n);
-  const M=ankStato(R);M.S.length=0;if(M.e!==e){M.e=e;M.v=0;M.k='';M.prec=M.st='';ankLibera(M);M.i=Math.random()*3;}
-  if(e.dead||e.spawnT>0||G.bi||e.enW>0||e.vanish||Math.abs(e.x-P.x)>18){M.v=0;return;}
+  guard:{wind:['stoccata',0,.5],strike:['stoccata',1,.28],rest:['stoccata',2,.6]},
+  archer:{wind:['tiro',0,.7],rest:['tiro',1,.6]},
+  mage:{wind:['lancio',0,.65],poi:1},
+  shaman:{wind:e=>e.mode==='summon'?['evoca',0,.8]:['lancio',0,.8],poi:1},
+  knight:{wind:['fendente',0,.6],strike:['fendente',1,.3],rest:['fendente',2,.8]},
+  brute:{wind:['schianto',0,.9],slam:['schianto',1,.9]},
+  shade:{fade:['sparisce',0,.45],wind:['lame',0,.38],strike:['lame',1,.24],rest:['lame',2,.7]},
+  minotaur:{wind:e=>e.mode==='charge'?['caricavvio',0,.85]:['fendente',0,.7],strike:['fendente',1,.3],rest:(e,M)=>M.prec==='charge'?['urto',0,.9]:['fendente',2,.9],charge:'carica'}};
+// guardiani: ogni carica ha il suo gesto; il primo che il guardiano possiede
+const ANK_G={swipeWind:['fendente','schianto'],comboWind:['fendente','schianto'],slamWind:['schianto','fendente'],leapWind:['salto','evoca'],hopWind:['salto','evoca'],dashWind:['puntata','caricavvio','schianto'],chargeWind:['caricavvio','puntata','schianto'],raiseWind:['evoca'],ringWind:['evoca']},ANK_LAN=['lancio','ossa'];
+const ANK_GN=new Set(['skelKing','bknight','shadeLord','ogreKing','minoKing','archmage']);
+for(const f of [()=>{const o=bSkel;bSkel=function(e,dt,dir,d,r,sp){e.ankV=sp;return o.apply(this,arguments);};},()=>{const o=bKnight;bKnight=function(e,dt,dir,d,r,sp){e.ankV=sp;return o.apply(this,arguments);};},()=>{const o=bMage;bMage=function(e,dt,dir,d,r,sp){e.ankV=sp;return o.apply(this,arguments);};}])f();
+const ankTrova=(C,L)=>{for(const n of L)if(C[n])return n;return null;};
+// ritorna [movimento, fase, velocita' della sfumatura] oppure null se in quel momento si sta fermi o si cammina
+function ankGuardiano(e,C,M){const st=M.st,t=M.tt,sp=e.ankV||1,kit=e.def&&BOSS_KITS[e.def.floor];
+  if(/Wind$/.test(st)){const n=M.cl=ankTrova(C,ANK_G[st]||ANK_LAN)||ankTrova(C,ANK_LAN);if(!n)return null;M.uw=e.act&&!(e.warn>0)?Math.min(1,Math.max(.9,M.uw||0)):Math.min(1,(e.warn||0)*(kit?1:sp));return [n,M.uw,.14];}
+  if(st==='swipe'){M.cl='fendente';return C.fendente?['fendente',1+Math.min(1,t/.30),.05]:null;}
+  if(st==='combo'){const alt=(e.n||0)%2===1&&C.rovescio;M.cl=alt?'rovescio':'fendente';return C[M.cl]?[M.cl,(alt?0:1)+Math.min(1,t/(.24/sp)),.06]:null;}
+  if(st==='dash'||st==='charge'){if(C.carica&&(st==='charge'||!C.puntata)){M.cl='urto';return ['carica',t/C.carica.t[0],.10];}M.cl='puntata';return C.puntata?['puntata',1+Math.min(.98,t/.5),.06]:null;}
+  if(/^(leap|hop|slamAir)$/.test(st)&&C.salto){M.cl='salto';const v=e.vy||0;return ['salto',e.onGround&&t>.1?2:1+clamp(.5-v/40,.02,.98),.08];}
+  if((st==='rest'||st==='recover')&&M.cl&&C[M.cl]){const c=C[M.cl],r=Math.max(.35,e.rec||.8),pr=M.prec;let u;
+    if(M.cl==='urto')u=Math.min(1,t/r);else if(M.cl==='rovescio')u=1+Math.min(1,t/r);else if(c.fasi===2)u=1+Math.min(1,t/r);
+    else if(/Wind$/.test(pr))u=t<.3?1+t/.3:2+Math.min(1,(t-.3)/Math.max(.2,r-.3));else u=2+Math.min(1,t/r);return [M.cl,u,.07];}
+  if(st==='move')M.cl=null;return null;}
+function ankNemico(e,dt){const p=e.parts,R=p&&p.rig;if(!R||!R.arms||!R.ossa||!R.legs||!R.legs[0].foot)return;const boss=e.type==='boss',n=boss?e.arch:e.type,E=ANK_N[n];if(!(boss?ANK_GN.has(n):E)||e.pvp!=null||typeof isThief==='function'&&isThief(e))return;const C=ANK.set.get(n);if(!C)return void ankCarica(n);
+  const M=ankStato(R);M.S.length=0;if(M.e!==e){M.e=e;M.v=0;M.k='';M.prec=M.st='';M.cl=null;M.col=null;ankLibera(M);M.i=Math.random()*3;M.tt=0;}
+  if(e.dead||e.spawnT>0||G.bi||e.enW>0||G.state==='cine'||Math.abs(e.x-P.x)>18){M.v=0;return;}
   if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}
-  const o=M.ora,st=e.state||'',sp=Math.abs(e.vx||0),sc=(p.rigScale||1)*(e.sc||1);let k='',T=.12,fermi=1,q;if(st!==M.st){M.prec=M.st;M.st=st;M.ns=(M.ns||0)+1;}
-  const boss=e.type==='boss';
+  const o=M.ora,st=e.state||'',sp=Math.abs(e.vx||0),sc=(p.rigScale||1)*(e.sc||1);let k='',T=.12,fermi=1,q=null;
+  if(st!==M.st){M.prec=M.st;M.st=st;M.tt=0;if(/ind$|^fade$/.test(st))M.kn=(M.kn||0)+1;}else M.tt+=dt;if(e.t!==M.pt&&e.t>=0)M.tt=e.t;M.pt=e.t;      // in co-op il tempo può non arrivare: allora si conta da soli
+  const vola=!!e.fly;
   if(!boss&&e.flash>0&&!(M.fl>0))M.col={t:0,c:e.lastDir===e.face?C.colpitodietro:C.colpito,n:M.nc=(M.nc||0)+1};M.fl=e.flash;
-  if(!boss&&e.onGround===false&&(e.hitstun>0||e.kbT>0||e.vy>1)){M.i+=dt;ankLeggi(C.aria,M.i/C.aria.t[0],o);k='aria';T=.09;fermi=0;M.col=null;}
+  if(boss)q=ankGuardiano(e,C,M);else{let f=E[st];if(typeof f==='function')f=f(e,M);if(typeof f==='string')q=[f,M.tt/C[f].t[0],.10];else if(f){q=[f[0],f[1]+Math.min(1,M.tt/f[2]),f[1]===0?.14:.05];M.cl=f[0];}
+    else if(E.poi&&e.castT>0&&M.cl&&C[M.cl])q=[M.cl,1+(1-e.castT/.3)*.62,.05];}
+  if(!boss&&!vola&&e.onGround===false&&(e.hitstun>0||e.kbT>0||e.vy>1)){M.i+=dt;ankLeggi(C.aria,M.i/C.aria.t[0],o);k='aria';T=.09;fermi=0;M.col=null;}
   else if(e.stunT>0||e.brk>0){M.i+=dt;ankLeggi(C.stordito,M.i/C.stordito.t[0],o);k='st';T=.14;M.col=null;}
-  else if(M.col&&M.col.t<.36&&!E.att[st]){M.col.t+=dt;ankLeggi(M.col.c,M.col.t/.36,o);k='c'+M.col.n;T=.05;}
-  else if(E.att[st]&&(q=E.att[st])){const d=q[2]/(q[3]?e.ankV||1:1);ankLeggi(C[q[0]],q[1]+Math.min(1,e.t/d),o);if(q[1]===0&&st!=='rest'&&M.kn!==M.ns&&/ind$/.test(st)){M.kn=M.ns;}k=q[0]+(M.kn||0);T=q[1]===0?.14:.05;M.col=null;}
-  else if(E.ciclo&&E.ciclo[st]&&sp>1){const c=C[E.ciclo[st]];M.i+=dt;ankLeggi(c,M.i/c.t[0],o);k=st;T=.10;fermi=0;}
-  else if(st==='rest'&&E.dopo&&(q=E.dopo[M.prec])){const c=C[q[0]],d=e.rec||c.t[q[1]]||.6;ankLeggi(c,q[1]+Math.min(1,e.t/d),o);k=q[0]+(q[0]==='urto'?'':M.kn||0);T=.07;}
-  else if(sp>.45&&e.onGround!==false){const g=passoDi(sp/sc);if(!(e.passoT===G.time))e.cyc=((e.cyc||0)+dt*sp/(g.len*sc))%1;ankLeggi(C.passo,e.cyc||0,o);k='passo';T=.16;fermi=0;const m=clamp(sp/sc/.9,0,1);if(m<1){M.i+=dt;const y=ankLeggi(C.guardia,M.i/C.guardia.t[0],ankT);ankMischia(o,y,1-m);}}
+  else if(M.col&&M.col.t<.36&&!q){M.col.t+=dt;ankLeggi(M.col.c,M.col.t/.36,o);k='c'+M.col.n;T=.05;}
+  else if(q){ankLeggi(C[q[0]],q[1],o);k=q[0]+(C[q[0]].ciclo?'':M.kn||0);T=q[2];M.col=null;if(C[q[0]].ciclo||q[0]==='salto'&&!e.onGround||q[0]==='puntata'&&sp>5)fermi=0;}
+  else if(sp>.45&&e.onGround!==false&&!vola){const g=passoDi(sp/sc);if(!(e.passoT===G.time))e.cyc=((e.cyc||0)+dt*sp/(g.len*sc))%1;
+    ankLeggi(C.passo,Math.sign(e.vx)===-e.face?1-(e.cyc||0):e.cyc||0,o);k='passo';T=.16;fermi=0;const m=clamp(sp/sc/.9,0,1);if(m<1){M.i+=dt;ankMischia(o,ankLeggi(C.guardia,M.i/C.guardia.t[0],ankT),1-m);}}      // chi arretra cammina all'indietro
   else{M.i+=dt;ankLeggi(C.guardia,M.i/C.guardia.t[0],o);k='fermo';T=.22;}
   ankMostra(R,M,k,T,dt);
   if(boss&&e.flash>0){akQ.setFromAxisAngle(apC.set(1,0,0),(e.lastDir===e.face?1:-1)*.10);R.chest.quaternion.multiply(akQ);R.head.quaternion.multiply(akQ);}
-  if(fermi)ankPiedi(R,M,dt,k==='fermo');else ankLibera(M);ankCattura(R,M.ult);}
+  if(fermi&&!vola)ankPiedi(R,M,dt,k==='fermo');else ankLibera(M);ankCattura(R,M.ult);}
 // il mantello pende dalle spalle: segue la schiena, poi ricade; in corsa resta indietro ma non si alza mai dritto
 function ankMantello(e,R,dt){const G_=e.parts.segs,cp=e.parts.cape;if(!G_||!cp||!(dt>0))return;const M=R.ank,v=Math.abs(e.vx||0);apQ.copy(R.pelvis.quaternion).multiply(R.torso.quaternion).multiply(R.chest.quaternion);apC.set(0,1,0).applyQuaternion(apQ);const fi=Math.atan2(apC.z,apC.y),w=.10+Math.min(.85,v*.085),t=G.time,a=Math.max(-.02,w-fi),r=clamp(w-fi-a,-1.1,0),D=[a,r*.55,r*.45],c=M.cp||(M.cp=[[.1,0],[0,0],[0,0]]);
   cp.rotation.x=0;for(let i=0;i<3;i++){const g=D[i]+Math.sin(t*(2+Math.min(5,v))-i*.9)*(.03+Math.min(.05,v*.008)),f=[13,11,9][i],o=c[i],h=Math.min(.03,dt);o[1]=(o[1]+(g-o[0])*f*f*h)/(1+1.5*f*h);o[0]+=o[1]*h;G_[i].rotation.x=o[0];}}
 const _seAk=syncEnemy;
 syncEnemy=function(e,dt){if(!ANK.on)return _seAk.apply(this,arguments);const R=e.parts&&e.parts.rig;if(R&&R.ank)ankRimetti(R.ank,R);const r=_seAk.apply(this,arguments);ankNemico(e,dt||0);if(R&&R.ank&&R.ank.v)ankMantello(e,R,dt);return r;};
-if(ANK.on)setTimeout(()=>{for(const k in ANK_E)if(!G.cls||G.cls.id===k)ankCarica(k);},600);
+if(ANK.on){setTimeout(()=>{if(G.cls&&ANK_E[G.cls.id])ankCarica(G.cls.id);for(const k of ['guard','archer','knight','mage'])ankCarica(k);},600);
+  setTimeout(async()=>{for(const k of [...Object.keys(ANK_N),...ANK_GN])await ankCarica(k);for(const k in ANK_E){let ok=true;try{const c=CLASSES.find(c=>c.id===k);ok=c&&isUnlocked(c);}catch(e){}if(ok)await ankCarica(k);}},6000);}   // piccoli (20-60 KB l'uno), con calma
 /* =========================================================
    IL DRAGO VOLA DAVVERO: battiti lenti e potenti
    L'ala ha tre segmenti che si piegano uno dopo l'altro, il corpo sale a ogni colpo d'ala e ricade quando l'ala risale,

@@ -20,8 +20,8 @@ CLIPS.append(colpo('nl1',[
  (.75,dict(px=-.01,py=-.075,pz=-.09,bx=-5,by=-46,bz=3,tx=-6,ty=-16,cx=-7,cy=-12,hx=2,hy=-8,rx=-.20,ry=.20,rz=-.10,wa=228,wb=18,re=30,lx=.0,ly=-.16,lz=.44,ln=22,Rz=-.27,Rp=26,Rt=50,Lz=.24,Lp=-12)),
  (1.0,dict(py=-.085,pz=-.05,by=-42,rx=-.19,ry=.22,rz=-.06,wa=226,Rz=-.20,Ry=.02,Rp=44,Lz=.24,Lp=0)),
  (1.35,dict(py=-.12,pz=.08,bx=6,by=4,bz=-2,tx=8,ty=6,cx=6,cy=6,hx=4,hy=0,rx=-.02,ry=.14,rz=.58,wa=132,wb=6,re=10,lx=.06,ly=-.30,lz=.22,ln=50,Rz=.22,Ry=.07,Rp=10,Rt=20)),
- (1.62,dict(py=-.175,pz=.13,bx=12,by=26,bz=-4,tx=14,ty=14,cx=10,cy=10,hx=4,hy=2,rx=.12,ry=-.20,rz=.58,wa=62,wb=-14,re=6,lx=.14,ly=-.42,lz=.02,ln=80,Rx=-.10,Rz=.40,Ry=0,Rp=0,Rt=10,Lz=.14,Lp=22)),
- (2.0,dict(py=-.205,pz=.14,bx=14,by=34,bz=-5,tx=17,ty=18,cx=12,cy=12,hx=2,hy=4,rx=.22,ry=-.42,rz=.40,wa=18,wb=-26,lx=.20,ly=-.44,lz=-.10,ln=80,Rz=.40,Lx=.10,Lz=.06,Lp=38)),
+ (1.62,dict(py=-.175,pz=.13,bx=12,by=26,bz=-4,tx=14,ty=14,cx=10,cy=10,hx=4,hy=2,rx=.12,ry=-.20,rz=.58,wa=62,wb=-14,re=6,lx=.14,ly=-.42,lz=.02,ln=80,Rx=-.10,Rz=.44,Ry=0,Rp=0,Rt=10,Lz=.02,Lp=30)),
+ (2.0,dict(py=-.205,pz=.14,bx=14,by=34,bz=-5,tx=17,ty=18,cx=12,cy=12,hx=2,hy=4,rx=.22,ry=-.42,rz=.40,wa=18,wb=-26,lx=.20,ly=-.44,lz=-.10,ln=80,Rz=.44,Lx=.10,Lz=-.08,Lp=44)),
  (2.5,dict(py=-.195,pz=.12,by=36,ty=19,cy=13,rx=.24,ry=-.46,rz=.34,wa=8,wb=-30,lz=-.12,Rz=.38,Lz=.06,Lp=36)),
  (3.0,dict(py=-.16,pz=.07,bx=9,by=18,bz=-2,tx=12,ty=8,cx=8,cy=4,hx=3,rx=.10,ry=-.42,rz=.38,wa=52,wb=-12,lx=.10,ly=-.34,lz=.16,ln=50,Rx=-.12,Rz=.24,Ry=0,Rp=0,Rt=16,Lz=.08,Lp=26)),
  (3.45,dict(by=-12,ty=-2,rx=-.06,ry=-.38,rz=.28,wa=108,Rz=-.05,Ry=.06,Rp=18,Lz=.17,Lp=4)),
@@ -119,11 +119,11 @@ CLIPS.append(Clip('aria',[
  (3,dict(bx=2,by=-24,tx=2,cx=-2,hx=12,rx=-.38,ry=.06,rz=-.06,wa=204,wb=26,lx=.24,ly=.08,lz=.32,ln=50,Ry=.12,Rz=-.20,Rp=28,Ly=.16,Lz=.20,Lp=-6)),
  (4,dict(bx=-6,tx=-4,cx=-8,hx=20,rx=-.44,ry=.18,rz=-.16,wa=228,wb=34,lx=.36,ly=.20,lz=.20,ln=50,Ry=.10,Rz=-.26,Rp=40,Ly=.20,Lz=.24,Lp=-4))],[1,1,1,1],33,terra=False))
 CLIPS.append(Clip('balzo',[   # lo stesso, in corsa: falcata aperta
- (0,dict(AR,py=.05,bx=10,by=-16,tx=8,cx=2,hx=-10,rx=-.24,ry=-.42,rz=-.20,wa=-20,wb=20,lx=.04,ly=-.10,lz=.48,ln=22,Ry=.02,Rz=-.44,Rp=74,Ly=.42,Lz=.30,Lp=6)),
- (.8,dict(bx=16,tx=8,Ry=.20,Rz=-.58,Rp=88,Ly=.46,Lz=.42,Lp=-4,ry=-.40,rz=-.26,wa=-34)),
- (2,dict(bx=12,by=-20,tx=6,cx=0,hx=2,rx=-.32,ry=-.28,rz=-.24,wa=-30,wb=28,lx=.12,ly=-.06,lz=.42,ln=22,Ry=.28,Rz=-.50,Rp=82,Ly=.34,Lz=.46,Lp=-10)),
- (3,dict(bx=4,by=-22,tx=3,cx=-2,hx=10,rx=-.38,ry=-.14,rz=-.14,wa=-10,wb=34,lx=.24,ly=.04,lz=.34,ln=22,Ry=.24,Rz=-.40,Rp=66,Ly=.14,Lz=.40,Lp=-14)),
- (4,dict(bx=-4,tx=-4,cx=-8,hx=18,rx=-.44,ry=.10,rz=-.04,wa=20,wb=44,lx=.36,ly=.16,lz=.20,ln=50,Ry=.18,Rz=-.32,Rp=48,Ly=.18,Lz=.32,Lp=-8))],[1,1,1,1],33,terra=False))
+ (0,dict(AR,py=.05,bx=10,by=-16,tx=8,cx=2,hx=-10,rx=-.22,ry=-.34,rz=.12,wa=140,wb=16,lx=.04,ly=-.10,lz=.48,ln=22,Ry=.02,Rz=-.44,Rp=74,Ly=.42,Lz=.30,Lp=6)),
+ (.8,dict(bx=16,tx=8,Ry=.20,Rz=-.58,Rp=88,Ly=.46,Lz=.42,Lp=-4,ry=-.30,rz=.10,wa=148)),
+ (2,dict(bx=12,by=-20,tx=6,cx=0,hx=2,rx=-.32,ry=-.18,rz=.08,wa=160,wb=22,lx=.12,ly=-.06,lz=.42,ln=22,Ry=.28,Rz=-.50,Rp=82,Ly=.34,Lz=.46,Lp=-10)),
+ (3,dict(bx=4,by=-22,tx=3,cx=-2,hx=10,rx=-.38,ry=-.04,rz=.02,wa=178,wb=28,lx=.24,ly=.04,lz=.34,ln=22,Ry=.24,Rz=-.40,Rp=66,Ly=.14,Lz=.40,Lp=-14)),
+ (4,dict(bx=-4,tx=-4,cx=-8,hx=18,rx=-.44,ry=.12,rz=-.08,wa=204,wb=34,lx=.36,ly=.16,lz=.20,ln=50,Ry=.18,Rz=-.32,Rp=48,Ly=.18,Lz=.32,Lp=-8))],[1,1,1,1],33,terra=False))
 CLIPS.append(Clip('capriola',[(0,dict(AR,py=0,bx=24,tx=24,cx=20,hx=40,by=0,ty=0,cy=0,rx=.0,ry=-.34,rz=.26,wa=60,wb=14,lx=-.04,ly=-.26,lz=.34,ln=22,Ry=.58,Rz=.10,Rp=30,Ly=.62,Lz=.14,Lp=30)),(1,dict(Ry=.56))],[.4],3,terra=False))
 # atterraggio pesante: ginocchio quasi a terra, poi si rialza
 CLIPS.append(Clip('atterra',[
@@ -132,13 +132,13 @@ CLIPS.append(Clip('atterra',[
  (.5,dict(py=-.41,bx=20,tx=20,ry=-.42,wa=70)),(1,GU)],[.34],16))
 # ---------------- schivata: spinta dietro lo scudo, spada che resta indietro, poi frena
 CLIPS.append(Clip('scatto',[
- (0,dict(GU,py=-.20,bx=14,by=-30,tx=14,cx=8,wa=80,rz=.0)),
- (.35,dict(py=-.30,pz=.10,bx=34,by=-40,bz=2,tx=20,ty=-10,cx=12,cy=-8,hx=-8,hy=-4,rx=-.24,ry=-.26,rz=-.50,wa=-82,wb=16,re=20,lx=-.10,ly=.02,lz=.54,ln=22,Rz=-.52,Rp=72,Rt=30,Lz=.40,Lp=-6)),
- (1,dict(py=-.31,pz=.12,bx=36,by=-42,tx=20,rz=-.52,ry=-.22,wa=-88,Rz=-.58,Rp=78,Lz=.44,Lp=-10)),
- (1.35,dict(py=-.26,pz=-.04,bx=4,by=-34,tx=6,cx=4,hx=4,rx=-.22,ry=-.42,rz=-.16,wa=-20,wb=20,lx=.0,ly=-.18,lz=.44,ln=22,Rz=-.34,Rp=34,Lz=.44,Lp=-18)),
+ (0,dict(GU,py=-.20,bx=14,by=-30,tx=14,cx=8,wa=112,rz=.08)),
+ (.35,dict(py=-.30,pz=.10,bx=34,by=-40,bz=2,tx=20,ty=-10,cx=12,cy=-8,hx=-8,hy=-4,rx=-.16,ry=-.34,rz=-.14,wa=97,wb=6,re=30,lx=-.10,ly=.02,lz=.54,ln=22,Rz=-.52,Rp=72,Rt=30,Lz=.40,Lp=-6)),
+ (1,dict(py=-.31,pz=.12,bx=36,by=-42,tx=20,rz=-.16,ry=-.33,wa=95,Rz=-.58,Rp=78,Lz=.44,Lp=-10)),
+ (1.35,dict(py=-.26,pz=-.04,bx=4,by=-34,tx=6,cx=4,hx=4,rx=-.16,ry=-.38,rz=.06,wa=116,wb=10,lx=.0,ly=-.18,lz=.44,ln=22,Rz=-.34,Rp=34,Lz=.44,Lp=-18)),
  (2,GU)],[.17,.24],26))
 CLIPS.append(Clip('scattoaria',[
- (0,dict(AR,bx=24,rz=.0,wa=60)),(.4,dict(bx=62,by=-30,bz=0,tx=14,cx=6,hx=-4,rx=-.22,ry=.06,rz=-.56,wa=-100,wb=14,lx=-.10,ly=.10,lz=.54,ln=22,Ry=.38,Rz=-.66,Rp=100,Ly=.56,Lz=-.34,Lp=90)),
+ (0,dict(AR,bx=24,rz=.06,wa=118)),(.4,dict(bx=62,by=-30,bz=0,tx=14,cx=6,hx=-4,rx=-.16,ry=-.38,rz=-.02,wa=92,wb=6,lx=-.10,ly=.10,lz=.54,ln=22,Ry=.38,Rz=-.66,Rp=100,Ly=.56,Lz=-.34,Lp=90)),
  (1,dict(bx=66,Rz=-.70,Ry=.42)),(2,AR)],[.17,.24],20,terra=False))
 # ---------------- colpito, da davanti e da dietro; frenata; dietrofront in corsa
 CLIPS.append(Clip('colpito',[
@@ -148,23 +148,24 @@ CLIPS.append(Clip('colpitodietro',[
  (0,GU),(.22,dict(py=-.16,pz=.14,bx=22,by=0,bz=-4,tx=10,cx=-12,hx=-26,rx=-.34,ry=-.10,rz=-.30,wa=30,wb=40,lx=.34,ly=-.14,lz=-.16,ln=80,Rz=.10,Ry=.06,Rp=10,Lz=.24)),
  (.5,dict(py=-.24,pz=.10,bx=20,tx=16,cx=8,hx=6,rx=-.10,ry=-.40,rz=.24,wa=70,lx=.10,ly=-.34,lz=.24,ln=50,Rz=.30,Ry=0,Rp=0)),(1,GU)],[.34],18))
 CLIPS.append(Clip('frenata',[
- (0,dict(GU,py=-.12,pz=.06,bx=14,tx=12,wa=-40,rz=-.2,ry=-.44,Rz=-.34,Rp=40,Lz=.30)),
- (.35,dict(py=-.24,pz=-.16,bx=-8,by=-38,bz=3,tx=-2,cx=2,hx=8,rx=-.26,ry=-.40,rz=.04,wa=40,wb=24,lx=.02,ly=-.12,lz=.46,ln=22,Rz=-.32,Rp=10,Lz=.36,Lp=-26)),
- (.62,dict(py=-.17,pz=-.05,bx=6,tx=8,cx=7,rx=-.14,ry=-.37,rz=.20,wa=112,Lp=0,Lz=.30)),(1,GU)],[.40],18))
-CLIPS.append(Clip('sbanda',[(0,dict(GU,py=-.27,pz=-.20,bx=-20,by=-44,bz=4,tx=-4,cx=2,hx=10,hy=-20,rx=-.30,ry=-.34,rz=.02,wa=30,wb=30,lx=.10,ly=-.08,lz=.46,ln=22,Rz=-.30,Rp=8,Lz=.42,Lp=-24)),(1,dict(py=-.29))],[.2],3))
+ (0,dict(GU,py=-.12,pz=.06,bx=14,tx=12,wa=148,rz=.16,ry=-.34,Rz=-.34,Rp=40,Lz=.30)),
+ (.35,dict(py=-.24,pz=-.16,bx=-8,by=-38,bz=3,tx=-2,cx=2,hx=8,rx=-.18,ry=-.30,rz=.10,wa=162,wb=16,lx=.02,ly=-.12,lz=.46,ln=22,Rz=-.32,Rp=10,Lz=.36,Lp=-26)),
+ (.62,dict(py=-.17,pz=-.05,bx=6,tx=8,cx=7,rx=-.14,ry=-.37,rz=.20,wa=124,Lp=0,Lz=.30)),(1,GU)],[.40],18))
+CLIPS.append(Clip('sbanda',[(0,dict(GU,py=-.27,pz=-.20,bx=-20,by=-44,bz=4,tx=-4,cx=2,hx=10,hy=-20,rx=-.20,ry=-.30,rz=.08,wa=164,wb=18,lx=.10,ly=-.08,lz=.46,ln=22,Rz=-.30,Rp=8,Lz=.42,Lp=-24)),(1,dict(py=-.29))],[.2],3))
 # ---------------- corsa: 0 = tocca il piede vicino. Il piede a terra scorre indietro alla velocita' vera
 CO=dict(GU,px=0,py=-.085,pz=.02,bx=13,bz=0,tx=9,tz=0,cx=5,cz=0,hx=2,hy=0,hz=0,wb=10,wr=0,re=16,ln=50,le=10,Rx=-.075,Lx=.075,Rt=5,Lt=5,Rk=2,Lk=2)
+# la lama lunga si porta davanti, dritta e vicina al corpo: dietro la schiena sbilancerebbe
 CLIPS.append(ciclo('corsa',CO,[
- (0,dict(py=-.085,by=-15,bz=-3,ty=16,tz=3,cy=13,bx=12,rx=-.20,ry=-.40,rz=.02,wa=-46,lx=.02,ly=-.32,lz=.20,ln=50,hx=1,px=.0)),
- (.12,dict(py=-.135,bx=15,hx=4,px=-.02,bz=3,tz=-4)),
- (.25,dict(py=-.08,by=0,ty=0,cy=0,rx=-.23,ry=-.34,rz=-.12,wa=-58,lx=.02,ly=-.24,lz=.33,ln=50)),
- (.40,dict(py=-.030,hx=-1,px=-.01)),
- (.5,dict(py=-.085,by=15,bz=3,ty=-16,tz=-3,cy=-13,bx=12,rx=-.24,ry=-.30,rz=-.26,wa=-68,lx=-.02,ly=-.18,lz=.42,ln=22,hx=1,px=.0)),
- (.62,dict(py=-.135,bx=15,hx=4,px=.02,bz=-3,tz=4)),
- (.75,dict(py=-.08,by=0,ty=0,cy=0,rx=-.22,ry=-.36,rz=-.10,wa=-56,lx=.0,ly=-.26,lz=.31,ln=50)),
- (.90,dict(py=-.030,hx=-1,px=.01))],.382,.42,-.62,1.0,.324,36))
+ (0,dict(py=-.085,by=-15,bz=-3,ty=16,tz=3,cy=13,bx=12,rx=-.17,ry=-.34,rz=.22,wa=152,wb=12,re=18,lx=.02,ly=-.32,lz=.20,hx=1,px=.0)),
+ (.12,dict(py=-.135,bx=15,hx=4,px=-.02,bz=3,tz=-4,wa=146)),
+ (.25,dict(py=-.08,by=0,ty=0,cy=0,rx=-.18,ry=-.31,rz=.17,wa=153,lx=.02,ly=-.24,lz=.33)),
+ (.40,dict(py=-.030,hx=-1,px=-.01,wa=158)),
+ (.5,dict(py=-.085,by=15,bz=3,ty=-16,tz=-3,cy=-13,bx=12,rx=-.19,ry=-.30,rz=.10,wa=154,lx=-.02,ly=-.18,lz=.42,hx=1,px=.0)),
+ (.62,dict(py=-.135,bx=15,hx=4,px=.02,bz=-3,tz=4,wa=147)),
+ (.75,dict(py=-.08,by=0,ty=0,cy=0,rx=-.18,ry=-.33,rz=.17,wa=152,lx=.0,ly=-.26,lz=.31)),
+ (.90,dict(py=-.030,hx=-1,px=.01,wa=157))],.382,.38,-.66,1.0,.324,36))
 CLIPS.append(ciclo('camminata',dict(CO,bx=4,tx=4,cx=2,hx=1),[
- (0,dict(py=-.055,by=-9,bz=-1,ty=9,tz=1,cy=6,rx=-.17,ry=-.42,rz=.18,wa=84,lx=.03,ly=-.30,lz=.26,ln=50,px=0)),
+ (0,dict(py=-.055,by=-9,bz=-1,ty=9,tz=1,cy=6,rx=-.17,ry=-.42,rz=.20,wa=140,lx=.03,ly=-.30,lz=.26,ln=50,px=0)),
  (.15,dict(py=-.070,bz=3,tz=-3,px=-.02)),(.32,dict(py=-.025)),
- (.5,dict(py=-.055,by=9,bz=1,ty=-9,tz=-1,cy=-6,rx=-.18,ry=-.44,rz=.08,wa=76,lx=.02,ly=-.27,lz=.34,ln=22,px=0)),
+ (.5,dict(py=-.055,by=9,bz=1,ty=-9,tz=-1,cy=-6,rx=-.18,ry=-.44,rz=.13,wa=136,lx=.02,ly=-.27,lz=.34,ln=22,px=0)),
  (.65,dict(py=-.070,bz=-3,tz=3,px=.02)),(.82,dict(py=-.025))],.60,.36,-.36,.42,.72,36,stacco=44,cont=-18))

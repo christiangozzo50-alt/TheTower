@@ -10,12 +10,14 @@ Una posa e' un dizionario di canali; ogni canale ha i suoi momenti chiave e in m
   wa wb wr          arma: angolo di profilo (0 giu', 90 avanti, 180 su, 270 dietro), verso chi guarda, rollio
   re le             gomiti: + = in fuori
   lx ly lz ln       l'altra mano, e dove guarda lo scudo (0 avanti, 90 di lato, via da chi guarda)
+  du dg             seconda mano sull'arma: quanto (0..1) e dove (metri dalla prima, + verso la punta)
+  co                corda dell'arco: 0 mano libera, .01 sulla corda, 1 tesa
   R* L*             piedi: x z posizione, y altezza della caviglia, p tallone su (+) o punta su (-), t punta in fuori; k ginocchio in fuori
 """
 import numpy as np, math
 from math import sin,cos,pi
 D2R=pi/180
-CAN=['px','py','pz','bx','by','bz','tx','ty','tz','cx','cy','cz','hx','hy','hz','rx','ry','rz','wa','wb','wr','re','lx','ly','lz','ln','le',
+CAN=['px','py','pz','bx','by','bz','tx','ty','tz','cx','cy','cz','hx','hy','hz','rx','ry','rz','wa','wb','wr','re','lx','ly','lz','ln','le','du','dg','co',
      'Rx','Ry','Rz','Rp','Rt','Rk','Lx','Ly','Lz','Lp','Lt','Lk']
 IX={c:i for i,c in enumerate(CAN)}
 OSSA=['bacino','busto','petto','testa','spallaA','gomitoA','polsoA','spallaB','gomitoB','polsoB','ancaA','ginocchioA','piedeA','ancaB','ginocchioB','piedeB']
@@ -49,16 +51,32 @@ def pchip(T,V,t,ciclo=None):
             w1=2*h[i]+h[i-1];w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i])
     i=int(np.clip(np.searchsorted(T,t)-1,0,n-2));x=(t-T[i])/h[i];a=x*x*x;b=x*x
     return (2*a-3*b+1)*V[i]+(a-2*b+x)*h[i]*m[i]+(3*b-2*a)*V[i+1]+(a-b)*h[i]*m[i+1]
+FILTRO=[None]      # stile di un personaggio: cambia le pose chiave prima di farne curve
+ZERO=dict(du=0,dg=0,co=0)
 class Clip:
     """chiavi: [(momento, {canali})]; la prima deve dare tutti i canali (o partire da una base). ritardo: canale -> secondi di ritardo (peso)."""
     def __init__(s,nome,chiavi,tempi,n,base=None,ciclo=False,ritardo=None,terra=True,lama=1.5):
         s.terra=terra;s.lama=lama;s.nome=nome;s.n=n;s.ciclo=ciclo;s.tempi=tempi;s.K=chiavi
-        k0=dict(base or {});k0.update(chiavi[0][1]);chiavi=[(chiavi[0][0],k0)]+list(chiavi[1:]);s.ch={}
+        k0=dict(ZERO);k0.update(base or {});k0.update(chiavi[0][1]);chiavi=[(chiavi[0][0],k0)]+[(t,dict(p)) for t,p in chiavi[1:]];s.ch={}
+        if FILTRO[0]:chiavi=[(t,FILTRO[0](nome,dict(p))) for t,p in chiavi]
+        if terra and not ciclo:   # un piede appoggiato resta appoggiato: si alza solo quando la posa lo dice
+            for t,p in chiavi:
+                for f in 'RL':
+                    if f+'z' in p:p.setdefault(f+'y',0)
         for c in CAN:
             T=[];V=[]
             for t,p in chiavi:
                 if c in p:T.append(s.sec(t));V.append(p[c])
             assert T,(nome,c);s.ch[c]=(T,V)
+        if terra and not ciclo:   # e non parte prima del dovuto: il passo dura poco, fino a un attimo prima il piede regge
+            for f in 'RL':
+                T,Y=s.ch[f+'y'];ins=[(T[i],T[i-1]) for i in range(1,len(T)) if Y[i]>0 and Y[i-1]<=.001 and T[i]-T[i-1]>.16]
+                for t1,t0 in ins:
+                    for c in 'xzyp':
+                        T2,V2=s.ch[f+c];h=t1-.10
+                        if any(t0<x<t1 for x in T2):h=max(h,max(x for x in T2 if x<t1)+.02)
+                        k=[x for x in T2 if x<=h];v=V2[len(k)-1] if k else V2[0]
+                        if h<t1-.02:T2.insert(len(k),h);V2.insert(len(k),v)
         s.rit=ritardo or {};s.dur=s.sec(len(tempi) if not ciclo else 1)
         s.u=np.linspace(0,len(tempi),n) if not ciclo else np.arange(n)/n
     def sec(s,u):   # da fase (0 1 2 3 4) a secondi
@@ -140,7 +158,14 @@ def risolvi(p,st,dove=''):
     g=giro(st,'ga',W2,Q@np.array([0,-1.,0]),pi,.016)
     q[4]=a;q[5]=b@Ry(g);q[6]=(W2@Ry(g)).T@Q
     # l'altro braccio
-    S=CH+C@np.array([.2,-.045,-.005]);H=S+np.array([p['lx'],p['ly'],p['lz']]);polo=segue(st,'pb',ruota(C@np.array([.35,-.75,-.55]),N(H-S),p['le']*D2R),.022);a,b,W2,f=arto(C,S,H,.34,.32,polo,-1);n=np.array([sin(p['ln']*D2R),0,cos(p['ln']*D2R)]);g0=giro(st,'gb',W2,-np.cross(n,-W2[:,1]),2*pi,.03)
+    S=CH+C@np.array([.2,-.045,-.005]);H=S+np.array([p['lx'],p['ly'],p['lz']]);HA=(CH+C@np.array([-.2,-.045,-.005]))+np.array([p['rx'],p['ry'],p['rz']]);sA=CH+C@np.array([-.2,-.045,-.005]);lA=np.linalg.norm(HA-sA);HA=sA+(HA-sA)*min(1,.656/max(lA,1e-6));sulla=0
+    if p['du']>.001:
+        # se il braccio non arriva, la mano scorre lungo l'asta verso l'altra (come si fa davvero)
+        ga=np.linspace(1,min(1,.13/max(abs(p['dg']),1e-3)),24);di=[np.linalg.norm(HA+Q@np.array([0,-p['dg']*x,0])-S) for x in ga];k=next((i for i,x in enumerate(di) if x<=.652),int(np.argmin(di)));T2=HA+Q@np.array([0,-p['dg']*ga[k],0]);ol=di[k]-.655;pr=p['du']*min(1,max(0,1-(ol-.03)/.16));H=H+(T2-H)*pr;sulla=pr      # troppo lontana: lascia la presa invece di stirarsi
+    if p['co']>.001:H=H+(HA+Q@np.array([0,0,-.40-.26*p['co']])-H)*min(1,p['co']*8);sulla=1
+    lB=np.linalg.norm(H-S)
+    if sulla>.9 and lB>.72:AVVISI.append((dove,'seconda mano lontana di %.2f'%(lB-.656)))
+    polo=segue(st,'pb',ruota(C@np.array([.35,-.75,-.55]),N(H-S),p['le']*D2R),.022);a,b,W2,f=arto(C,S,H,.34,.32,polo,-1);n=np.array([sin(p['ln']*D2R),0,cos(p['ln']*D2R)]);g0=giro(st,'gb',W2,Q@np.array([0,-1.,0]),pi,.016) if sulla>.5 and p['co']<.001 else giro(st,'gb',W2,-np.cross(n,-W2[:,1]),2*pi,.03)
     q[7]=a;q[8]=b@Ry(g0);q[9]=np.eye(3)
     if f>.03:AVVISI.append((dove,'altro braccio corto di %.2f'%f))
     for i,(s,k) in enumerate(((-1,'R'),(1,'L'))):

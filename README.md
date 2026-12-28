@@ -123,4 +123,5 @@ Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi
 ## Animazioni a pose chiave
 Le pose si scrivono in `modelli/animazioni/<nome>.py` (mani, piedi, bacino, lama, momento per momento) e `python3 modelli/animazioni/cuoci.py <nome>` le cuoce in `eroi/anim_<nome>-1.bin`
 (se cambiano dopo la pubblicazione va alzato `ANK.ver`, e il numero nel nome del file). `controlla.py` cerca gli scatti, `in_blender.py` porta personaggi e movimenti in Blender.
-Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici e guardiani in `ANK_N`. `#animazioni-prima` le spegne.
+Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici in `ANK_N`, guardiani in `ANK_G`/`ANK_GN`.
+Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py`, maghi in `maghi.py`, mostri in `nemici.py` (i file `e_<nome>.py` li richiamano). `piedi.py` controlla appoggi, incroci ed equilibrio. `#animazioni-prima` le spegne.
