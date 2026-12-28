@@ -10,11 +10,13 @@ function optRefs(root,obj){const out=new Set(),seen=new Set();(function w(v,d){i
 function optMoving(root,parts,keep){const ticks=(parts.tick||[]).concat((parts.rig&&parts.rig.tick)||[]);if(!ticks.length)return;const nodes=[],sig=o=>o.position.toArray().concat(o.quaternion.toArray(),o.scale.toArray(),[o.visible?1:0]).join();root.traverse(o=>nodes.push([o,sig(o)]));
   for(let i=0;i<4;i++)for(const f of ticks){try{f(parts.rig&&(parts.rig.tick||[]).includes(f)?parts.rig:parts,1.3+i*0.7,0.1);}catch(e){}}
   for(const [o,a] of nodes)if(sig(o)!==a)keep.add(o);}
-function optBake(list,mat){if(RBL.on)list=list.map(it=>({g:rbLite(it.g),m:it.m}));let v=0,idx=0;for(const it of list){const g=it.g;v+=g.attributes.position.count;idx+=g.index?g.index.count:g.attributes.position.count;}
+// le forme compatte hanno più livelli di dettaglio in fila negli stessi indici: si fonde solo il primo, non tutti insieme
+const optTratto=g=>{const n=g.index?g.index.count:g.attributes.position.count,r=g.drawRange&&g.drawRange.r;return r&&r[0]?[r[0][0],Math.min(n-r[0][0],r[0][1])]:[0,n];};
+function optBake(list,mat){if(RBL.on)list=list.map(it=>({g:rbLite(it.g),m:it.m}));let v=0,idx=0;for(const it of list){const g=it.g;v+=g.attributes.position.count;idx+=optTratto(g)[1];}
   const pos=new Float32Array(v*3),nor=new Float32Array(v*3),ind=v>65535?new Uint32Array(idx):new Uint16Array(idx),V=new THREE.Vector3(),nm=new THREE.Matrix3();let o=0,io=0;
-  for(const it of list){const g=it.g,P_=g.attributes.position,N=g.attributes.normal,flip=it.m.determinant()<0;nm.getNormalMatrix(it.m);const base=o,I=g.index,n=I?I.count:P_.count;
+  for(const it of list){const g=it.g,P_=g.attributes.position,N=g.attributes.normal,flip=it.m.determinant()<0;nm.getNormalMatrix(it.m);const base=o,I=g.index,[q0,n]=optTratto(g);
     for(let i=0;i<P_.count;i++,o++){V.fromBufferAttribute(P_,i).applyMatrix4(it.m);pos[o*3]=V.x;pos[o*3+1]=V.y;pos[o*3+2]=V.z;if(N){V.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[o*3]=V.x;nor[o*3+1]=V.y;nor[o*3+2]=V.z;}}
-    for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;ind[io++]=base+a;ind[io++]=base+(flip?c:b);ind[io++]=base+(flip?b:c);}}
+    for(let i=q0;i<q0+n;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;ind[io++]=base+a;ind[io++]=base+(flip?c:b);ind[io++]=base+(flip?b:c);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setIndex(new THREE.BufferAttribute(ind,1));g.computeBoundingSphere();return g;}
 function optMerge(root,parts){const keep=optRefs(root,parts);optMoving(root,parts,keep);root.updateMatrixWorld(true);
   const isOutline=h=>h.isMesh&&h.material===OUT,all=[];root.traverse(o=>all.push(o));

@@ -193,4 +193,6 @@ const _inCn=ingombri;ingombri=function(){const r=_inCn.apply(this,arguments);ret
 // la porta non si apre mai in una lesena; davanti a un muro crepato o a un avvenimento non resta nessun arredo
 const _plCn=postoLibero;postoLibero=function(lo,hi,hw,v,altri){return _plCn.call(this,lo,hi,hw,v,CNT.on&&G.scene==='tower'?(altri||[]).concat(CNT.LES.map(x=>({a:x-.6,b:x+.6,p:14}))):altri);};
 const _bwCn=buildWallHz;buildWallHz=function(x){if(CNT.on)sgombra(x,1.4);return _bwCn.apply(this,arguments);};
+// il lampadario non pende davanti al numero
+const _bcCn=buildChandHz;buildChandHz=function(x){if(CNT.on&&Math.abs(x-CNT.NX)<3.4)x=CNT.NX+(x<CNT.NX?-4.1:4.1);return _bcCn.call(this,x);};
 const _apCn=avvPosto;avvPosto=function(){const x=_apCn.apply(this,arguments);if(CNT.on)sgombra(x,1.5);return x;};
