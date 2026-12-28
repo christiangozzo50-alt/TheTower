@@ -91,11 +91,11 @@ const evPalG=(r,cls)=>{const gp=GEAR_PAL[cls&&cls.id]||GEAR_PAL[cls&&cls.base]||
 // testa coperta da cappuccio, cappello o elmo? allora si porta il fregio intorno, non l'elmo intero
 function evCoperta(D){if(D.coperta!=null)return D.coperta;let a=0,b=0;const no=new Set([0,1,11,12,13]);for(let i=0;i<D.n;i++)if(D.si[i*4]===3&&D.pos[i*3+1]>1.86){b++;if(!no.has(D.slot[i]))a++;}return D.coperta=a/Math.max(1,b)>.30;}
 // sotto l'elmo i capelli si schiacciano dentro la calotta, sotto la corazza le stoffe rientrano: così niente buca il metallo (m: 1 elmo, 2 corazza)
-function evRasa(R,m){const D=R.evD;if(!R.pelle)return;if(!m){if(R.rasa){R.pelle.geometry=R.rasa.g0;R.pelle.userData.hull.geometry=D.hg;R.rasa=null;}return;}
-  const M=D.rasa||(D.rasa={});if(!M[m]){const p=D.pos.slice(),q=D.hg.attributes.position.array.slice(),C=[0,1.8207,-.0205],r=[.118,.130,.137],v=[p,q];
+function evRasa(R,m){const D=R.evD;if(!R.pelle)return;if(!m){if(R.rasa){R.pelle.geometry=R.rasa.g0;R.pelle.userData.hull.geometry=R.temaHg||D.hg;R.rasa=null;}return;}
+  const M=D.rasa||(D.rasa={}),k0=m;m=k0+(R.temaF?'|'+R.temaF.k:'');if(!M[m]){const F_=R.temaF,p=(F_?F_.p.array:D.pos).slice(),q=(F_?F_.h.array:D.hg.attributes.position.array).slice(),C=[0,1.8207,-.0205],r=[.118,.130,.137],v=[p,q];
     for(let i=0;i<D.n;i++){const s=D.slot[i],o=D.si[i*4];
-      if(o===3&&m&1){if(s!==1&&s!==14&&s!==0)continue;for(const w of v){const x=(w[i*3]-C[0])/r[0],y=(w[i*3+1]-C[1])/r[1],z=(w[i*3+2]-C[2])/r[2],l=Math.hypot(x,y,z),orlo=1.80-.19*Math.max(0,.045-w[i*3+2])*.55;if(l<1)continue;const k=Math.min(1,Math.max(0,(w[i*3+1]-orlo+.02)/.03)),f=1+(1/l-1)*k;w[i*3]=C[0]+x*f*r[0];w[i*3+1]=C[1]+y*f*r[1];w[i*3+2]=C[2]+z*f*r[2];}}
-      else if((o===1||o===2)&&m&2){if(s===14||s===1||s===0)continue;const y=D.pos[i*3+1],x=Math.abs(D.pos[i*3]),k=Math.min(1,Math.max(0,(y-1.10)/.05))*Math.min(1,Math.max(0,(1.54-y)/.04))*(x<.19?1:Math.max(0,1-(x-.19)/.04))*.19;if(k>0)for(const w of v){w[i*3]*=1-k*.8;w[i*3+2]*=1-k;}}}
+      if(o===3&&k0&1){if(s!==1&&s!==14&&s!==0)continue;for(const w of v){const x=(w[i*3]-C[0])/r[0],y=(w[i*3+1]-C[1])/r[1],z=(w[i*3+2]-C[2])/r[2],l=Math.hypot(x,y,z),orlo=1.80-.19*Math.max(0,.045-w[i*3+2])*.55;if(l<1)continue;const k=Math.min(1,Math.max(0,(w[i*3+1]-orlo+.02)/.03)),f=1+(1/l-1)*k;w[i*3]=C[0]+x*f*r[0];w[i*3+1]=C[1]+y*f*r[1];w[i*3+2]=C[2]+z*f*r[2];}}
+      else if((o===1||o===2)&&k0&2){if(s===14||s===1||s===0)continue;const y=D.pos[i*3+1],x=Math.abs(D.pos[i*3]),k=Math.min(1,Math.max(0,(y-1.10)/.05))*Math.min(1,Math.max(0,(1.54-y)/.04))*(x<.19?1:Math.max(0,1-(x-.19)/.04))*.19;if(k>0)for(const w of v){w[i*3]*=1-k*.8;w[i*3+2]*=1-k;}}}
     M[m]={p:new THREE.BufferAttribute(p,3),h:new THREE.BufferAttribute(q,3)};}
   const g0=R.rasa?R.rasa.g0:R.pelle.geometry,cp=(g,a)=>{const n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setAttribute('position',a);n.setIndex(g.index);n.drawRange=g.drawRange;n.boundingSphere=evLim.clone();n.userData.keep=true;return n;};
   R.rasa={g0};R.pelle.geometry=cp(g0,M[m].p);R.pelle.userData.hull.geometry=cp(D.hg,M[m].h);}

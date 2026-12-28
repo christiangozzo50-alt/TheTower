@@ -124,5 +124,5 @@ const _rwOg=renderWardrobe;renderWardrobe=function(){_rwOg.apply(this,arguments)
   else if(f&&o.slot){const s=f.querySelector('span');if(s)s.textContent=s.textContent.replace('oggetti uguali',OGN_[o.slot]+' '+(o.set?'dello stesso set':'di questa rarità'));}};
 {const st=document.createElement('style');st.textContent='.og-ex{color:#ffe7a8;text-shadow:0 0 8px rgba(255,190,80,.7);letter-spacing:.04em}';document.head.appendChild(st);}
 // voci nel pannello delle novità
-{const u=newsBox.querySelector('ul');if(u)u.insertAdjacentHTML('afterbegin','<li><b>84 pezzi di equipaggiamento nuovi</b>: ogni rarità ha 5 elmi, 5 corazze e 5 paia di guanti diversi, dal Brigante al Serafino.</li><li><b>Armi nuove</b>: un quinto modello per ogni tipo, e due esclusive. <b>Zannadrago</b> si trova solo tra le Mitiche, <b>Eclissi</b> solo tra le Divine.</li><li><b>Fusione più facile</b>: bastano 5 elmi, corazze o guanti della stessa rarità, anche se diversi fra loro.</li>');}
+{const u=newsBox.querySelector('ul');if(u)u.insertAdjacentHTML('afterbegin','<li><b>84 pezzi di equipaggiamento nuovi</b>: ogni rarità ha 5 elmi, 5 corazze e 5 paia di guanti diversi, dal Brigante al Serafino.</li><li><b>Armi nuove</b>: un quinto modello per ogni tipo, e due esclusive. <b>Zannadrago</b> si trova solo tra le Mitiche, <b>Eclissi</b> solo tra le Divine.</li>');}
 OPT.tpl.clear();

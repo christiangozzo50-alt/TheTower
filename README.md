@@ -109,3 +109,7 @@ Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli
 ## Account e database
 Per giocare serve un account. Ogni scrittura online è firmata (`src/js/19b-firma.js`): `own/<nome>` dice a quale account appartiene un nome.
 Le regole del database sono in `strumenti/firebase/regole.json` e vanno incollate a mano nella console di Firebase (Realtime Database → Regole). Se si aggiunge un percorso nuovo nel database, va aggiunto anche lì.
+
+## Temi delle skin della bottega
+Ogni colore della bottega è un tema con pezzi propri: `src/js/98l-temi-skin.js` (tavolozze, parti da togliere, particelle; gli eroi che li usano sono in `TEMA_EROI`).
+Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi-4.bin`.
