@@ -9,14 +9,14 @@
 const TEMA_EROI=new Set(['cavaliere']);
 /* corpo: tavolozza del tema · via: parti dell'eroe da togliere (piuma: pennacchio, corna, cresta · mantello) · pol: particelle */
 const TEMI={
-  gelo:{via:['piuma'],pol:'neve',c:{acciaio:0xa9d3e6,acciaio2:0x6d9fbe,oro:0xe4f6ff,stoffa:0x2a6fa8,stoffa2:0x7cc4e4,stoffa3:0x1f5583,cuoio:0x24425c,cuoio2:0x3c6480,bianco:0xf2fbff,gemma:0x8fe6ff,capelli:0x2a6fa8,pelo:0x2a6fa8}},
-  smeraldo:{via:['piuma'],pol:'foglie',c:{acciaio:0x5f7c4e,acciaio2:0x3f5838,oro:0xc79c50,stoffa:0x2c8a45,stoffa2:0x79bd52,stoffa3:0x1d5c34,cuoio:0x5c3d24,cuoio2:0x7a5534,gemma:0x9dff8a,capelli:0x2c8a45,pelo:0x3f5838}},
-  rubino:{via:['piuma'],pol:'pipistrelli',c:{acciaio:0x43303c,acciaio2:0x64414e,oro:0xd8a050,stoffa:0xb01230,stoffa2:0x7a0c22,stoffa3:0x8e1028,cuoio:0x2a1a20,cuoio2:0x4a2a32,scuro:0x1c0f16,osso:0xe8dccb,gemma:0xff2a48,capelli:0xb01230,pelo:0x43303c}},
-  brace:{via:['piuma'],pol:'faville',c:{acciaio:0x51413d,acciaio2:0x33292a,oro:0xffa030,stoffa:0xd0441a,stoffa2:0x8e2a12,stoffa3:0x6e2010,cuoio:0x2c2020,cuoio2:0x5a3020,scuro:0x2b2120,gemma:0xff6a1a,capelli:0xd0441a,pelo:0x51413d}},
-  reale:{via:['piuma'],pol:'stelline',c:{acciaio:0xcfc6e2,acciaio2:0xf0c860,oro:0xf0bc48,stoffa:0x6a32b8,stoffa2:0x4a2088,stoffa3:0xe0405a,cuoio:0x3a2450,cuoio2:0x5c3c74,bianco:0xf6f2ff,scuro:0x221a2c,gemma:0xc77dff,capelli:0x6a32b8,pelo:0x6a32b8}},
-  avorio:{via:['piuma','mantello'],pol:'piume',c:{acciaio:0xefe6d4,acciaio2:0xd2c4a8,oro:0xf0c45a,stoffa:0xf6f1e6,stoffa2:0xe2cfa2,stoffa3:0xd8b866,cuoio:0xb08a4e,cuoio2:0xc9a66a,lana:0xe6dccb,bianco:0xffffff,gemma:0xffe89a,capelli:0xf6f1e6,pelo:0xf6f1e6}},
-  abisso:{via:['piuma','mantello'],pol:'bolle',c:{acciaio:0x2f6270,acciaio2:0x1f4452,oro:0xc8b070,stoffa:0x147480,stoffa2:0x58c8bc,stoffa3:0xff7a68,cuoio:0x173844,cuoio2:0x28505c,osso:0xe6d3bd,gemma:0x6affea,capelli:0x147480,pelo:0x1f4452}},
-  ombra:{via:['piuma'],pol:'fumo',c:{acciaio:0x2f2b3a,acciaio2:0x1e1b28,oro:0xf2bc3e,stoffa:0x221d30,stoffa2:0x3a3350,stoffa3:0xb8862a,cuoio:0x17141e,cuoio2:0x2c2636,scuro:0x121018,osso:0xe8dcc0,gemma:0xffd84a,capelli:0x221d30,pelo:0x2f2b3a}}};
+  gelo:{n:"Re dell'inverno",d:'Corona e spalle di ghiaccio vivo. Dove passa, nevica.',via:['piuma'],pol:'neve',c:{acciaio:0xa9d3e6,acciaio2:0x6d9fbe,oro:0xe4f6ff,stoffa:0x2a6fa8,stoffa2:0x7cc4e4,stoffa3:0x1f5583,cuoio:0x24425c,cuoio2:0x3c6480,bianco:0xf2fbff,gemma:0x8fe6ff,capelli:0x2a6fa8,pelo:0x2a6fa8}},
+  smeraldo:{n:'Signore del bosco',d:'Corna di cervo, foglie e bacche: il bosco lo segue ovunque.',via:['piuma'],pol:'foglie',c:{acciaio:0x5f7c4e,acciaio2:0x3f5838,oro:0xc79c50,stoffa:0x2c8a45,stoffa2:0x79bd52,stoffa3:0x1d5c34,cuoio:0x5c3d24,cuoio2:0x7a5534,gemma:0x9dff8a,capelli:0x2c8a45,pelo:0x3f5838}},
+  rubino:{n:'Conte vermiglio',d:'Ali di pipistrello, colletto alto e un rubino sul cuore.',via:['piuma'],pol:'pipistrelli',c:{acciaio:0x43303c,acciaio2:0x64414e,oro:0xd8a050,stoffa:0xb01230,stoffa2:0x7a0c22,stoffa3:0x8e1028,cuoio:0x2a1a20,cuoio2:0x4a2a32,scuro:0x1c0f16,osso:0xe8dccb,gemma:0xff2a48,capelli:0xb01230,pelo:0x43303c}},
+  brace:{n:'Signore del vulcano',d:'Corna di roccia e cresta di fuoco. Il petto è lava.',via:['piuma'],pol:'faville',c:{acciaio:0x51413d,acciaio2:0x33292a,oro:0xffa030,stoffa:0xd0441a,stoffa2:0x8e2a12,stoffa3:0x6e2010,cuoio:0x2c2020,cuoio2:0x5a3020,scuro:0x2b2120,gemma:0xff6a1a,capelli:0xd0441a,pelo:0x51413d}},
+  reale:{n:'Sovrano',d:"Corona, ermellino e spalline d'oro: qui comanda lui.",via:['piuma'],pol:'stelline',c:{acciaio:0xcfc6e2,acciaio2:0xf0c860,oro:0xf0bc48,stoffa:0x6a32b8,stoffa2:0x4a2088,stoffa3:0xe0405a,cuoio:0x3a2450,cuoio2:0x5c3c74,bianco:0xf6f2ff,scuro:0x221a2c,gemma:0xc77dff,capelli:0x6a32b8,pelo:0x6a32b8}},
+  avorio:{n:"Angelo d'avorio",d:'Grandi ali bianche, aureola a raggiera ed elmo alato.',via:['piuma','mantello'],pol:'piume',c:{acciaio:0xefe6d4,acciaio2:0xd2c4a8,oro:0xf0c45a,stoffa:0xf6f1e6,stoffa2:0xe2cfa2,stoffa3:0xd8b866,cuoio:0xb08a4e,cuoio2:0xc9a66a,lana:0xe6dccb,bianco:0xffffff,gemma:0xffe89a,capelli:0xf6f1e6,pelo:0xf6f1e6}},
+  abisso:{n:'Re degli abissi',d:'Tentacoli sulla schiena, conchiglie e una lanterna da pesce abissale.',via:['piuma','mantello'],pol:'bolle',c:{acciaio:0x2f6270,acciaio2:0x1f4452,oro:0xc8b070,stoffa:0x147480,stoffa2:0x58c8bc,stoffa3:0xff7a68,cuoio:0x173844,cuoio2:0x28505c,osso:0xe6d3bd,gemma:0x6affea,capelli:0x147480,pelo:0x1f4452}},
+  ombra:{n:'Re delle ombre',d:"Corona di spine d'oro, teschi cornuti e cinque spade sospese.",via:['piuma'],pol:'fumo',c:{acciaio:0x2f2b3a,acciaio2:0x1e1b28,oro:0xf2bc3e,stoffa:0x221d30,stoffa2:0x3a3350,stoffa3:0xb8862a,cuoio:0x17141e,cuoio2:0x2c2636,scuro:0x121018,osso:0xe8dcc0,gemma:0xffd84a,capelli:0x221d30,pelo:0x2f2b3a}}};
 const temaDi=(cls,v)=>EV.on&&cls&&TEMA_EROI.has(cls.id)&&TEMI[v]||null;
 if(store.get('mpname','')&&CLASSES.some(c=>temaDi(c,varOf(c.id))))cvCarica('temi');
 
@@ -64,3 +64,8 @@ const _rcTema=recolor;recolor=function(root,v){const r=_rcTema(root,v),R=root&&r
 // la corazza trovata in scalata prende il posto del pezzo sul petto. Con l'elmo resta il pezzo del tema: il fregio non ci starebbe insieme, un elmo intero invece lo sostituisce
 const _gbTema=gearBuild;gearBuild=function(R,cls,gear){const r=_gbTema.apply(this,arguments);if(!R||!R.temaP)return r;const cop=evCoperta(R.evD),el=!!(gear&&gear.elmo);
   for(const g of R.temaP.t||[])g.visible=cop||!el;for(const g of R.temaP.c||[])g.visible=!(gear&&gear.corazza);if(cop&&el)for(const o of R.gearObjs||[])if(o.parent===R.head)o.visible=false;return r;};
+// ogni tema ha il suo nome, in bottega e nei regali; se il modello non è quello di partenza lo si scrive accanto
+const temaK=k=>{const o=sParse(k);return TEMA_EROI.has(o.cid)&&TEMI[o.v]||null;};
+const temaNome=k=>{const o=sParse(k);return temaK(k).n+(o.sk?` (${SKINS[o.cid][o.sk].name})`:'');};
+const _snTema=skinName;skinName=function(k){return temaK(k)?temaNome(k):_snTema(k);};
+const _btTema=boTutto;boTutto=function(){const L=_btTema.apply(this,arguments);if(shTab==='skin'&&Array.isArray(L))for(const o of L){const k=typeof o.id==='string'&&o.id.startsWith('s:')&&o.id.slice(2),T=k&&temaK(k);if(!T)continue;const q=sParse(k),d=SKINS[q.cid][q.sk];o.n=temaNome(k);o.d=T.d+(o.d||'').replace(d.desc,'');}return L;};
