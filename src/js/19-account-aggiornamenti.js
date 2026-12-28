@@ -12,12 +12,12 @@ const emailOf=u=>Array.from(nameKey(u)).map(c=>/[a-z0-9_-]/.test(c)?c:'x'+c.char
 const AUTH_ERR={EMAIL_EXISTS:'Esiste già un account con questo nome.',EMAIL_NOT_FOUND:'Nessun account con questo nome.',INVALID_PASSWORD:'Password sbagliata.',INVALID_LOGIN_CREDENTIALS:'Nome o password sbagliati.',
   WEAK_PASSWORD:'La password deve avere almeno 6 caratteri.',TOO_MANY_ATTEMPTS_TRY_LATER:'Troppi tentativi: riprova tra qualche minuto.',USER_DISABLED:'Account disattivato.',
   CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Per sicurezza esci e rientra, poi cambia la password.',TOKEN_EXPIRED:'Sessione scaduta: esci e rientra.',INVALID_ID_TOKEN:'Sessione scaduta: esci e rientra.'};
-async function authCall(ep,body){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function authCall(ep,body){let r;try{r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('Serve la connessione: controlla la rete e riprova.');}
   const d=await r.json();if(!r.ok){const c=((d.error&&d.error.message)||'ERRORE').split(' ')[0].split(':')[0];throw new Error(AUTH_ERR[c]||('Errore: '+c));}return d;}
 function setAuth(d,user){Object.assign(AUTH,{uid:d.localId||d.user_id||AUTH.uid,idToken:d.idToken||d.id_token,refreshToken:d.refreshToken||d.refresh_token,exp:Date.now()+(+(d.expiresIn||d.expires_in)||3600)*1000,user:user||AUTH.user});store.set('auth',AUTH);}
 async function token(){if(!logged())return null;if(AUTH.idToken&&Date.now()<AUTH.exp-60000)return AUTH.idToken;
   const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refreshToken)});
-  const d=await r.json();if(!r.ok)throw new Error('sessione scaduta');setAuth(d);return AUTH.idToken;}
+  const d=await r.json();if(!r.ok){if(/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test((d.error&&d.error.message)||''))authPersa();throw new Error('sessione scaduta');}setAuth(d);return AUTH.idToken;}
 // ---------- SINCRONIZZAZIONE TRA DISPOSITIVI ----------
 // Prima i progressi venivano solo CARICATI nel cloud e scaricati una volta sola all'accesso: il telefono non vedeva mai
 // quello che facevi sul PC (e poteva anche sovrascriverlo). Ora ogni dispositivo controlla il cloud all'avvio, quando torni
@@ -110,7 +110,7 @@ async function acLogin(){const u=$('acUser').value.trim(),p=$('acPass').value,ms
       toast('Accesso fatto','Non riesco a leggere i progressi online: per ora resti con quelli di questo dispositivo');return;}
     if(sv&&sv.d){const hasLocal=(STATS.runs||0)>0&&store.get('mpname','')!==u;
       if(hasLocal){$('acMsg').textContent='';$('acChoice').hidden=false;$('acForm').hidden=true;
-        $('acUseCloud').onclick=()=>applySave(sv);$('acUseLocal').onclick=async()=>{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');$('acChoice').hidden=true;renderAccount();toast('Fatto','I progressi di questo dispositivo sono nel tuo account');};return;}
+        $('acUseCloud').onclick=()=>applySave(sv);$('acUseLocal').onclick=async()=>{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');$('acChoice').hidden=true;$('nameGate').hidden=true;renderAccount();toast('Fatto','I progressi di questo dispositivo sono nel tuo account');};return;}
       msg.textContent='Carico i tuoi progressi…';applySave(sv);}
     else{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');msg.textContent='';$('nameGate').hidden=true;renderAccount();mpUi();toast('Accesso fatto','Bentornato, '+u);}}
   catch(e){msg.textContent=e.message;}}
@@ -125,7 +125,7 @@ async function acChangePass(){const np=$('acNewPass').value,msg=$('acMsg');
 $('acChg').onclick=acChangePass;
 $('acNewPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();acChangePass();}});
 $('acReg').onclick=acRegister;$('acLog').onclick=acLogin;
-$('acOut').onclick=()=>{cloudSave(true).finally(()=>{for(const k in AUTH)delete AUTH[k];store.set('auth',{});SY.t=0;SY.h='';SY.lt=0;syncPersist();renderAccount();toast('Sei uscito','I progressi restano anche su questo dispositivo');});};
+$('acOut').onclick=()=>{cloudSave(true).finally(()=>{for(const k in AUTH)delete AUTH[k];store.set('auth',{});SY.t=0;SY.h='';SY.lt=0;syncPersist();closeAccount();accountServe();toast('Sei uscito','I progressi restano anche su questo dispositivo');});};
 $('acClose').onclick=closeAccount;
 $('acUser').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('acPass').focus();}});
 $('acPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('acPass').blur();}});
@@ -250,9 +250,9 @@ setInterval(wakeSync,2500);document.addEventListener('visibilitychange',wakeSync
    'change' / 'name' = come prima (cambio nome, oppure account non attivi) */
 const NG={mode:'name'},NG_LEAD=document.querySelector('#nameGate .ig-lead').innerHTML;
 function ngModeUi(){const pw=NG.mode==='first'||NG.mode==='account';$('ngPass').hidden=!pw;$('ngPass').value='';$('ngIn').readOnly=NG.mode==='account';
-  $('ngOk').textContent=pw?'Crea account':'Conferma';$('ngCancel').textContent=NG.mode==='account'?'Più tardi':'Annulla';
-  document.querySelector('#nameGate .ig-lead').innerHTML=NG.mode==='first'?'Scegli nome e password: crei subito il tuo account e ritrovi i progressi su tutti i tuoi dispositivi. Ogni giocatore ha un nome diverso.'
-    :NG.mode==='account'?'Non hai ancora un account: scegli una password per salvare i tuoi progressi e ritrovarli su tutti i tuoi dispositivi. Ci vuole un attimo.':NG_LEAD;}
+  $('ngOk').textContent=pw?'Crea account':'Conferma';$('ngCancel').textContent='Annulla';$('ngCancel').hidden=NG.mode!=='change';
+  document.querySelector('#nameGate .ig-lead').innerHTML=NG.mode==='first'?'Scegli nome e password: ritrovi i progressi su tutti i tuoi dispositivi.'
+    :NG.mode==='account'?'Per giocare serve un account. Scegli una password: i tuoi progressi restano e li ritrovi su tutti i tuoi dispositivi.':NG_LEAD;}
 const _openNG=openNameGate;
 openNameGate=function(change){_openNG(change);NG.mode=change?'change':(authOn()&&!logged()&&fbOn()?'first':'name');ngModeUi();};
 function openAccountAsk(){const g=$('nameGate');g.hidden=false;NG.mode='account';$('ngIn').value=MP.name();$('ngMsg').textContent='';$('ngSug').hidden=true;
@@ -264,16 +264,14 @@ confirmName=async function(n){if(NG.mode!=='first'&&NG.mode!=='account')return _
   if(!/^[A-Za-z0-9À-ÿ _-]+$/.test(n)){msg.textContent='Usa solo lettere, numeri, spazi, - e _.';return;}
   if(p.length<6){msg.textContent='La password deve avere almeno 6 caratteri.';$('ngPass').focus();return;}
   ok.disabled=true;msg.textContent='Creo l\'account…';$('ngSug').hidden=true;
-  try{if(!(await nameFree(n))){msg.textContent=`«${n}» è già usato da un altro giocatore.`;const s=NG.mode==='first'?await suggestName(n):null;
+  try{if(!(await nameFree(n))){msg.textContent=`«${n}» è già usato da un altro giocatore.`;$('ngIn').readOnly=false;const s=await suggestName(n);
       if(s){$('ngSug').hidden=false;$('ngSug').textContent=`Usa «${s}»`;$('ngSug').onclick=()=>{$('ngIn').value=s;confirmName(s);};}return;}
     const d=await authCall('signUp',{email:emailOf(n),password:p,returnSecureToken:true});setAuth(d,n);
     await fbPut('names/'+encodeURIComponent(nameKey(n)),PID);store.set('mpname',n);store.set('nameok',true);
     await cloudSave('overwrite');$('ngPass').value='';msg.textContent='';$('nameGate').hidden=true;NG.mode='name';renderAccount();mpUi();heartbeat();
     toast(`Benvenuto, ${n}`,'Account creato: accedi con questo nome e password sugli altri dispositivi');}
-  catch(e){msg.textContent=/Esiste già/.test(e.message)?'Esiste già un account con questo nome: se è tuo tocca «Accedi» qui sotto.':e.message;}
+  catch(e){const c=/Esiste già/.test(e.message);if(c)$('ngIn').readOnly=false;msg.textContent=c?'Esiste già un account con questo nome: se è tuo tocca «Accedi», altrimenti scrivi un altro nome.':/fetch|network|load/i.test(e.message)?'Serve la connessione: controlla la rete e riprova.':e.message;}
   finally{ok.disabled=false;}};
 $('ngPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();confirmName($('ngIn').value);}});
 $('ngIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(NG.mode==='first')&&!$('ngPass').value){e.preventDefault();e.stopImmediatePropagation();$('ngPass').focus();}},true);
-$('ngCancel').addEventListener('click',()=>{if(NG.mode==='account')toast('Va bene','Puoi crearlo quando vuoi dal menu Account');NG.mode='name';});
-// chi ha già un nome ma non l'account: glielo chiede ogni volta che apre il gioco
-setTimeout(()=>{if(authOn()&&!logged()&&fbOn()&&store.get('mpname','')&&store.get('nameok',false)&&$('nameGate').hidden)openAccountAsk();},3000);
+$('ngCancel').addEventListener('click',()=>{NG.mode='name';});

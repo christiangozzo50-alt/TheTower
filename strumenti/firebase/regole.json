@@ -1,0 +1,112 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "own": {
+      "$k": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.exists() && newData.child('u').val() === auth.uid && (data.exists() ? data.child('u').val() === auth.uid : (!root.child('names/' + $k).exists() || auth.token.email === $k + '@thetower-player.app' || (now < 1801440000000 && root.child('names/' + $k).val() === newData.child('p').val())))",
+        ".validate": "newData.hasChildren(['u','p'])",
+        "u": {
+          ".validate": "newData.isString()"
+        },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "names": {
+      ".read": false,
+      "$k": {
+        ".read": true,
+        ".write": "newData.exists() && (auth != null && root.child('own/' + $k + '/u').val() === auth.uid)",
+        ".validate": "newData.isString() && newData.val().length <= 40"
+      }
+    },
+    "players": {
+      ".read": true,
+      "$k": {
+        ".write": "(auth != null && root.child('own/' + $k + '/u').val() === auth.uid)",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length <= 14 && newData.val().toLowerCase().replace(' ', '_') === $k"
+        },
+        "sq": {
+          "$chi": {
+            ".write": "(auth != null && root.child('own/' + $chi + '/u').val() === auth.uid)"
+          }
+        }
+      }
+    },
+    "invites": {
+      "$a": {
+        ".read": "(auth != null && root.child('own/' + $a + '/u').val() === auth.uid)",
+        ".write": "(auth != null && root.child('own/' + $a + '/u').val() === auth.uid)",
+        "$id": {
+          ".write": "newData.exists() ? ((auth != null && root.child('own/' + newData.child('s').val() + '/u').val() === auth.uid) && ($id === newData.child('s').val() || $id === newData.child('s').val() + '__f' || $id === newData.child('s').val() + '__a' || $id.endsWith('__r')) && (!data.child('s').exists() || data.child('s').val() === newData.child('s').val())) : (data.child('s').isString() && (auth != null && root.child('own/' + data.child('s').val() + '/u').val() === auth.uid))",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 14 && newData.val().toLowerCase().replace(' ', '_') === newData.parent().child('s').val()"
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "r": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000"
+          }
+        }
+      }
+    },
+    "scores": {
+      "$modo": {
+        ".read": true,
+        ".indexOn": [
+          "f"
+        ],
+        "$k": {
+          ".write": "newData.exists() && (auth != null && root.child('own/' + $k + '/u').val() === auth.uid) && (!data.exists() || newData.child('f').val() >= data.child('f').val())",
+          ".validate": "($modo === 'solo' || $modo === 'coop' || $modo === 'orda') && newData.hasChildren(['n','c','f','t'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 14 && newData.val().toLowerCase().replace(' ', '_') === $k"
+          },
+          "f": {
+            ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 200"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "pvp": {
+      "$stagione": {
+        ".read": true,
+        ".indexOn": [
+          "r"
+        ],
+        "$k": {
+          ".write": "newData.exists() && (auth != null && root.child('own/' + $k + '/u').val() === auth.uid)",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 14 && newData.val().toLowerCase().replace(' ', '_') === $k"
+          },
+          "r": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+          }
+        }
+      }
+    },
+    "saves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}

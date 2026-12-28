@@ -256,12 +256,13 @@ gameOver=function(){_goH();hordePrizeUi();if(G.horde){$('overSub').textContent=`
 /* ---------- classifica online (Firebase) ---------- */
 const PID=store.get('pid',null)||(()=>{const v=Math.random().toString(36).slice(2,12);store.set('pid',v);return v;})();
 const fbOn=()=>!!FB_URL;
-async function fbGet(path,q){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json${q?'?'+q:''}`);if(!r.ok)throw new Error(r.status);return r.json();}
-async function fbPost(path,body,method){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json`,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbGet(path,q){const r=await fbReq(path,'GET',undefined,q);if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbPost(path,body,method){const r=await fbReq(path,method||'POST',body);   // chi scrive si firma: file 19b
+  if(!r.ok)throw new Error(r.status);return r.json();}
 function submitRun(){if(!fbOn()||G.tutorial||G.pvp)return;const mode=G.horde?'orda':(MP.live()||G.runCoop)?'coop':'solo',   // una scalata nata in co-op resta co-op anche se i compagni escono
   f=G.horde?G.wave-1:G.floor;if(f<2)return;
   const path='scores/'+mode,k=encodeURIComponent(nameKey(MP.name())),row={n:MP.name(),c:G.cls.name,f,t:Date.now()};
-  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>fbPost(path,row).catch(()=>{}));}
+  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>{});}
 function lbBest(list,val){const m=new Map();for(const x of list){if(!x||x.n==null)continue;const k=nameKey(x.n),b=m.get(k);if(!b||val(x)>val(b)||(val(x)===val(b)&&(x.t||0)<(b.t||0)))m.set(k,x);}return [...m.values()].sort((a,b)=>val(b)-val(a)||(a.t||0)-(b.t||0)).slice(0,25);}
 async function loadBoard(mode){const box=$('lbList');if(!fbOn()){box.innerHTML='<p class="note">La classifica online non è ancora collegata.</p>';return;}
   box.innerHTML='<p class="note">Carico…</p>';
@@ -280,7 +281,7 @@ const _pvpEndF=pvpEnd;
 pvpEnd=function(win){const was=PV.on;_pvpEndF(win);if(!was)return;const won=win===pvpTeamOf(MP.myPid),old=RATING.r;RATING.r=Math.max(0,RATING.r+(won?25:-20));store.set('pvprating',RATING);
   if(won){TRO.pvpWins++;saveTro();troCheck();}
   setTimeout(()=>{const el=$('pvpList');if(el)el.insertAdjacentHTML('afterend',`<p class="pvp-rank">Rango: <b>${tierOf(RATING.r)}</b> · ${RATING.r} punti (${won?'+25':'-20'})${tierOf(old)!==tierOf(RATING.r)?' · <b>nuovo rango!</b>':''}</p>`);},950);
-  if(fbOn())fbPost(`pvp/${season()}/${PID}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
+  if(fbOn())fbPost(`pvp/${season()}/${encodeURIComponent(nameKey(MP.name()))}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
 const _onUiF=onUi;
 onUi=function(){_onUiF();const el=$('onRank');if(el)el.textContent=`Il tuo rango PvP: ${tierOf(RATING.r)} · ${RATING.r} punti · stagione ${season()}`;};
 

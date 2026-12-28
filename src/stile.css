@@ -699,6 +699,21 @@ html,body{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #nameGate .ig-box{width:min(420px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #nameGate .ig-ico{width:72px;height:72px;image-rendering:pixelated;border-radius:18px;box-shadow:0 0 0 3px #000}
 #nameGate .ig-lead{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
+.ng-campi{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#nameGate:not([hidden])~#account{background:#07060d}
+#nameGate .note:empty,#account .note:empty{display:none}
+/* telefono in orizzontale: campi affiancati, tutti i pulsanti sempre in vista senza scorrere */
+@media (max-height:520px) and (orientation:landscape){
+  #nameGate,#account{padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #nameGate .ig-ico{width:44px;height:44px;border-radius:11px}
+  #nameGate .ig-box,#account .ig-box{width:min(640px,100%);gap:9px}
+  #nameGate h2,#account h2{font-size:26px;margin:0}
+  .ng-campi{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .ng-campi input{width:min(270px,42vw)}
+  #account #acForm{flex-flow:row wrap;justify-content:center}
+  #account #acForm input{width:min(270px,42vw)}
+  #acForm .row{flex-basis:100%;justify-content:center}
+}
 #ngIn,#ngPass,#frQ{font:inherit;font-size:18px;padding:12px 14px;background:var(--panel-2);border:2px solid var(--edge);color:var(--ink);width:min(280px,80vw);text-align:center;-webkit-user-select:text;user-select:text}
 #ngIn:focus,#ngPass:focus,#frQ:focus{border-color:var(--ember);outline:none}
 .fr-search{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#frQ{text-align:left;font-size:16px}

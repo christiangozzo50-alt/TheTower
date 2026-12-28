@@ -319,12 +319,11 @@
     <img class="ig-ico" src="icon-192.png" alt="">
     <h2 id="ngTitle">Come ti chiami?</h2>
     <p class="ig-lead">Il tuo nome compare in classifica, agli amici e nelle partite online. Ogni giocatore ha un nome diverso.</p>
-    <input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
-    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden>
+    <div class="ng-campi"><input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
+    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden></div>
     <p class="note" id="ngMsg" aria-live="polite"></p>
     <button class="ghost" id="ngSug" hidden></button>
-    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button></div>
-    <button class="mini" id="ngLogin">Hai già un account? Accedi</button>
+    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button><button class="ghost" id="ngLogin">Ho già un account</button></div>
   </div>
 </div>
 <div id="inviteBox" hidden><b id="invText"></b><div class="row"><button class="big" id="invYes">Entra</button><button class="ghost" id="invNo">No, grazie</button></div></div>

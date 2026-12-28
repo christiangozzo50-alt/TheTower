@@ -707,6 +707,21 @@ html,body{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #nameGate .ig-box{width:min(420px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #nameGate .ig-ico{width:72px;height:72px;image-rendering:pixelated;border-radius:18px;box-shadow:0 0 0 3px #000}
 #nameGate .ig-lead{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
+.ng-campi{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#nameGate:not([hidden])~#account{background:#07060d}
+#nameGate .note:empty,#account .note:empty{display:none}
+/* telefono in orizzontale: campi affiancati, tutti i pulsanti sempre in vista senza scorrere */
+@media (max-height:520px) and (orientation:landscape){
+  #nameGate,#account{padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #nameGate .ig-ico{width:44px;height:44px;border-radius:11px}
+  #nameGate .ig-box,#account .ig-box{width:min(640px,100%);gap:9px}
+  #nameGate h2,#account h2{font-size:26px;margin:0}
+  .ng-campi{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .ng-campi input{width:min(270px,42vw)}
+  #account #acForm{flex-flow:row wrap;justify-content:center}
+  #account #acForm input{width:min(270px,42vw)}
+  #acForm .row{flex-basis:100%;justify-content:center}
+}
 #ngIn,#ngPass,#frQ{font:inherit;font-size:18px;padding:12px 14px;background:var(--panel-2);border:2px solid var(--edge);color:var(--ink);width:min(280px,80vw);text-align:center;-webkit-user-select:text;user-select:text}
 #ngIn:focus,#ngPass:focus,#frQ:focus{border-color:var(--ember);outline:none}
 .fr-search{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#frQ{text-align:left;font-size:16px}
@@ -1673,12 +1688,11 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
     <img class="ig-ico" src="icon-192.png" alt="">
     <h2 id="ngTitle">Come ti chiami?</h2>
     <p class="ig-lead">Il tuo nome compare in classifica, agli amici e nelle partite online. Ogni giocatore ha un nome diverso.</p>
-    <input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
-    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden>
+    <div class="ng-campi"><input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
+    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden></div>
     <p class="note" id="ngMsg" aria-live="polite"></p>
     <button class="ghost" id="ngSug" hidden></button>
-    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button></div>
-    <button class="mini" id="ngLogin">Hai già un account? Accedi</button>
+    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button><button class="ghost" id="ngLogin">Ho già un account</button></div>
   </div>
 </div>
 <div id="inviteBox" hidden><b id="invText"></b><div class="row"><button class="big" id="invYes">Entra</button><button class="ghost" id="invNo">No, grazie</button></div></div>
@@ -2050,7 +2064,7 @@ const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
 // punti: 1 per livello fino al 40, 2 dal 41 in su (119 in tutto al livello 80); in ogni statistica se ne mettono al massimo 20
 const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
-const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
+const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD*(lv>=70?2/3:1));   // ogni livello costa sempre di più; gli ultimi dieci un terzo in meno
 const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
 // i punti dei livelli si spendono su queste statistiche
@@ -2527,7 +2541,7 @@ const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 const maxRarity=f=>f<3?0:f<11?1:f<25?2:f<61?3:f<86?4:f<100?5:6;
 const RARITY_FROM=[1,3,11,25,61,86,100];
 // bende: un po' meno nei primi piani, un po' di più dal 20 e ancora un po' di più dal 60 (vale per barili, nemici, piani e guardiani)
-const bendeMul=f=>{const d=PD(f);return d<20?0.75:d<60?1.25:1.5;};
+const bendeMul=f=>{const d=PD(f);return d>=5&&d<13?1.25:d<20?0.75:d<60?1.25:1.5;};
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
 const TIER_R=[0,2,3,4];   // Comune, Rara, Epica, Leggendaria
@@ -9606,12 +9620,13 @@ gameOver=function(){_goH();hordePrizeUi();if(G.horde){$('overSub').textContent=`
 /* ---------- classifica online (Firebase) ---------- */
 const PID=store.get('pid',null)||(()=>{const v=Math.random().toString(36).slice(2,12);store.set('pid',v);return v;})();
 const fbOn=()=>!!FB_URL;
-async function fbGet(path,q){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json${q?'?'+q:''}`);if(!r.ok)throw new Error(r.status);return r.json();}
-async function fbPost(path,body,method){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json`,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbGet(path,q){const r=await fbReq(path,'GET',undefined,q);if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbPost(path,body,method){const r=await fbReq(path,method||'POST',body);   // chi scrive si firma: file 19b
+  if(!r.ok)throw new Error(r.status);return r.json();}
 function submitRun(){if(!fbOn()||G.tutorial||G.pvp)return;const mode=G.horde?'orda':(MP.live()||G.runCoop)?'coop':'solo',   // una scalata nata in co-op resta co-op anche se i compagni escono
   f=G.horde?G.wave-1:G.floor;if(f<2)return;
   const path='scores/'+mode,k=encodeURIComponent(nameKey(MP.name())),row={n:MP.name(),c:G.cls.name,f,t:Date.now()};
-  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>fbPost(path,row).catch(()=>{}));}
+  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>{});}
 function lbBest(list,val){const m=new Map();for(const x of list){if(!x||x.n==null)continue;const k=nameKey(x.n),b=m.get(k);if(!b||val(x)>val(b)||(val(x)===val(b)&&(x.t||0)<(b.t||0)))m.set(k,x);}return [...m.values()].sort((a,b)=>val(b)-val(a)||(a.t||0)-(b.t||0)).slice(0,25);}
 async function loadBoard(mode){const box=$('lbList');if(!fbOn()){box.innerHTML='<p class="note">La classifica online non è ancora collegata.</p>';return;}
   box.innerHTML='<p class="note">Carico…</p>';
@@ -9630,7 +9645,7 @@ const _pvpEndF=pvpEnd;
 pvpEnd=function(win){const was=PV.on;_pvpEndF(win);if(!was)return;const won=win===pvpTeamOf(MP.myPid),old=RATING.r;RATING.r=Math.max(0,RATING.r+(won?25:-20));store.set('pvprating',RATING);
   if(won){TRO.pvpWins++;saveTro();troCheck();}
   setTimeout(()=>{const el=$('pvpList');if(el)el.insertAdjacentHTML('afterend',`<p class="pvp-rank">Rango: <b>${tierOf(RATING.r)}</b> · ${RATING.r} punti (${won?'+25':'-20'})${tierOf(old)!==tierOf(RATING.r)?' · <b>nuovo rango!</b>':''}</p>`);},950);
-  if(fbOn())fbPost(`pvp/${season()}/${PID}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
+  if(fbOn())fbPost(`pvp/${season()}/${encodeURIComponent(nameKey(MP.name()))}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
 const _onUiF=onUi;
 onUi=function(){_onUiF();const el=$('onRank');if(el)el.textContent=`Il tuo rango PvP: ${tierOf(RATING.r)} · ${RATING.r} punti · stagione ${season()}`;};
 
@@ -9876,7 +9891,7 @@ const nameKey=n=>String(n).toLowerCase().trim().replace(/[.#$\[\]\/]/g,'').repla
 MP.name=()=>(store.get('mpname','')||'Giocatore').slice(0,14);
 async function fbPut(path,v){return fbPost(path,v,'PUT');}
 async function fbPatch(path,v){return fbPost(path,v,'PATCH');}
-async function fbDel(path){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json`,{method:'DELETE'});return r.ok;}
+async function fbDel(path){const r=await fbReq(path,'DELETE');return r.ok;}
 async function nameFree(n){const v=await fbGet('names/'+encodeURIComponent(nameKey(n)));return v==null||v===PID;}
 async function suggestName(n){const base=n.replace(/\d+$/,'').slice(0,11);
   for(let i=0;i<8;i++){const c=base+(i<4?Math.floor(Math.random()*90+10):Math.floor(Math.random()*900+100));if(await nameFree(c))return c;}return null;}
@@ -10061,7 +10076,7 @@ function coinHud(){for(const el of document.querySelectorAll('.coin-chip b'))el.
    Se in quel momento non c'è connessione, i rubini restano in attesa su questo dispositivo e partono appena si può.
    Il gioco di zero, ogni 15 secondi, apre le buste, le cancella e solo dopo aggiunge i rubini (così non li conta due volte). */
 const TRIB_TO='zero';
-const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false);
+const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false)&&logged();
 // l'account di zero compra e regala senza spendere rubini
 function rubGratis(){try{return isTribTo();}catch(e){return false;}}
 function rubDisp(){return rubGratis()?Infinity:COINS.n;}
@@ -11016,12 +11031,12 @@ const emailOf=u=>Array.from(nameKey(u)).map(c=>/[a-z0-9_-]/.test(c)?c:'x'+c.char
 const AUTH_ERR={EMAIL_EXISTS:'Esiste già un account con questo nome.',EMAIL_NOT_FOUND:'Nessun account con questo nome.',INVALID_PASSWORD:'Password sbagliata.',INVALID_LOGIN_CREDENTIALS:'Nome o password sbagliati.',
   WEAK_PASSWORD:'La password deve avere almeno 6 caratteri.',TOO_MANY_ATTEMPTS_TRY_LATER:'Troppi tentativi: riprova tra qualche minuto.',USER_DISABLED:'Account disattivato.',
   CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Per sicurezza esci e rientra, poi cambia la password.',TOKEN_EXPIRED:'Sessione scaduta: esci e rientra.',INVALID_ID_TOKEN:'Sessione scaduta: esci e rientra.'};
-async function authCall(ep,body){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function authCall(ep,body){let r;try{r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('Serve la connessione: controlla la rete e riprova.');}
   const d=await r.json();if(!r.ok){const c=((d.error&&d.error.message)||'ERRORE').split(' ')[0].split(':')[0];throw new Error(AUTH_ERR[c]||('Errore: '+c));}return d;}
 function setAuth(d,user){Object.assign(AUTH,{uid:d.localId||d.user_id||AUTH.uid,idToken:d.idToken||d.id_token,refreshToken:d.refreshToken||d.refresh_token,exp:Date.now()+(+(d.expiresIn||d.expires_in)||3600)*1000,user:user||AUTH.user});store.set('auth',AUTH);}
 async function token(){if(!logged())return null;if(AUTH.idToken&&Date.now()<AUTH.exp-60000)return AUTH.idToken;
   const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB_KEY}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refreshToken)});
-  const d=await r.json();if(!r.ok)throw new Error('sessione scaduta');setAuth(d);return AUTH.idToken;}
+  const d=await r.json();if(!r.ok){if(/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test((d.error&&d.error.message)||''))authPersa();throw new Error('sessione scaduta');}setAuth(d);return AUTH.idToken;}
 // ---------- SINCRONIZZAZIONE TRA DISPOSITIVI ----------
 // Prima i progressi venivano solo CARICATI nel cloud e scaricati una volta sola all'accesso: il telefono non vedeva mai
 // quello che facevi sul PC (e poteva anche sovrascriverlo). Ora ogni dispositivo controlla il cloud all'avvio, quando torni
@@ -11114,7 +11129,7 @@ async function acLogin(){const u=$('acUser').value.trim(),p=$('acPass').value,ms
       toast('Accesso fatto','Non riesco a leggere i progressi online: per ora resti con quelli di questo dispositivo');return;}
     if(sv&&sv.d){const hasLocal=(STATS.runs||0)>0&&store.get('mpname','')!==u;
       if(hasLocal){$('acMsg').textContent='';$('acChoice').hidden=false;$('acForm').hidden=true;
-        $('acUseCloud').onclick=()=>applySave(sv);$('acUseLocal').onclick=async()=>{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');$('acChoice').hidden=true;renderAccount();toast('Fatto','I progressi di questo dispositivo sono nel tuo account');};return;}
+        $('acUseCloud').onclick=()=>applySave(sv);$('acUseLocal').onclick=async()=>{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');$('acChoice').hidden=true;$('nameGate').hidden=true;renderAccount();toast('Fatto','I progressi di questo dispositivo sono nel tuo account');};return;}
       msg.textContent='Carico i tuoi progressi…';applySave(sv);}
     else{store.set('mpname',u);store.set('nameok',true);await cloudSave('overwrite');msg.textContent='';$('nameGate').hidden=true;renderAccount();mpUi();toast('Accesso fatto','Bentornato, '+u);}}
   catch(e){msg.textContent=e.message;}}
@@ -11129,7 +11144,7 @@ async function acChangePass(){const np=$('acNewPass').value,msg=$('acMsg');
 $('acChg').onclick=acChangePass;
 $('acNewPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();acChangePass();}});
 $('acReg').onclick=acRegister;$('acLog').onclick=acLogin;
-$('acOut').onclick=()=>{cloudSave(true).finally(()=>{for(const k in AUTH)delete AUTH[k];store.set('auth',{});SY.t=0;SY.h='';SY.lt=0;syncPersist();renderAccount();toast('Sei uscito','I progressi restano anche su questo dispositivo');});};
+$('acOut').onclick=()=>{cloudSave(true).finally(()=>{for(const k in AUTH)delete AUTH[k];store.set('auth',{});SY.t=0;SY.h='';SY.lt=0;syncPersist();closeAccount();accountServe();toast('Sei uscito','I progressi restano anche su questo dispositivo');});};
 $('acClose').onclick=closeAccount;
 $('acUser').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('acPass').focus();}});
 $('acPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('acPass').blur();}});
@@ -11254,9 +11269,9 @@ setInterval(wakeSync,2500);document.addEventListener('visibilitychange',wakeSync
    'change' / 'name' = come prima (cambio nome, oppure account non attivi) */
 const NG={mode:'name'},NG_LEAD=document.querySelector('#nameGate .ig-lead').innerHTML;
 function ngModeUi(){const pw=NG.mode==='first'||NG.mode==='account';$('ngPass').hidden=!pw;$('ngPass').value='';$('ngIn').readOnly=NG.mode==='account';
-  $('ngOk').textContent=pw?'Crea account':'Conferma';$('ngCancel').textContent=NG.mode==='account'?'Più tardi':'Annulla';
-  document.querySelector('#nameGate .ig-lead').innerHTML=NG.mode==='first'?'Scegli nome e password: crei subito il tuo account e ritrovi i progressi su tutti i tuoi dispositivi. Ogni giocatore ha un nome diverso.'
-    :NG.mode==='account'?'Non hai ancora un account: scegli una password per salvare i tuoi progressi e ritrovarli su tutti i tuoi dispositivi. Ci vuole un attimo.':NG_LEAD;}
+  $('ngOk').textContent=pw?'Crea account':'Conferma';$('ngCancel').textContent='Annulla';$('ngCancel').hidden=NG.mode!=='change';
+  document.querySelector('#nameGate .ig-lead').innerHTML=NG.mode==='first'?'Scegli nome e password: ritrovi i progressi su tutti i tuoi dispositivi.'
+    :NG.mode==='account'?'Per giocare serve un account. Scegli una password: i tuoi progressi restano e li ritrovi su tutti i tuoi dispositivi.':NG_LEAD;}
 const _openNG=openNameGate;
 openNameGate=function(change){_openNG(change);NG.mode=change?'change':(authOn()&&!logged()&&fbOn()?'first':'name');ngModeUi();};
 function openAccountAsk(){const g=$('nameGate');g.hidden=false;NG.mode='account';$('ngIn').value=MP.name();$('ngMsg').textContent='';$('ngSug').hidden=true;
@@ -11268,19 +11283,52 @@ confirmName=async function(n){if(NG.mode!=='first'&&NG.mode!=='account')return _
   if(!/^[A-Za-z0-9À-ÿ _-]+$/.test(n)){msg.textContent='Usa solo lettere, numeri, spazi, - e _.';return;}
   if(p.length<6){msg.textContent='La password deve avere almeno 6 caratteri.';$('ngPass').focus();return;}
   ok.disabled=true;msg.textContent='Creo l\'account…';$('ngSug').hidden=true;
-  try{if(!(await nameFree(n))){msg.textContent=`«${n}» è già usato da un altro giocatore.`;const s=NG.mode==='first'?await suggestName(n):null;
+  try{if(!(await nameFree(n))){msg.textContent=`«${n}» è già usato da un altro giocatore.`;$('ngIn').readOnly=false;const s=await suggestName(n);
       if(s){$('ngSug').hidden=false;$('ngSug').textContent=`Usa «${s}»`;$('ngSug').onclick=()=>{$('ngIn').value=s;confirmName(s);};}return;}
     const d=await authCall('signUp',{email:emailOf(n),password:p,returnSecureToken:true});setAuth(d,n);
     await fbPut('names/'+encodeURIComponent(nameKey(n)),PID);store.set('mpname',n);store.set('nameok',true);
     await cloudSave('overwrite');$('ngPass').value='';msg.textContent='';$('nameGate').hidden=true;NG.mode='name';renderAccount();mpUi();heartbeat();
     toast(`Benvenuto, ${n}`,'Account creato: accedi con questo nome e password sugli altri dispositivi');}
-  catch(e){msg.textContent=/Esiste già/.test(e.message)?'Esiste già un account con questo nome: se è tuo tocca «Accedi» qui sotto.':e.message;}
+  catch(e){const c=/Esiste già/.test(e.message);if(c)$('ngIn').readOnly=false;msg.textContent=c?'Esiste già un account con questo nome: se è tuo tocca «Accedi», altrimenti scrivi un altro nome.':/fetch|network|load/i.test(e.message)?'Serve la connessione: controlla la rete e riprova.':e.message;}
   finally{ok.disabled=false;}};
 $('ngPass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();confirmName($('ngIn').value);}});
 $('ngIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(NG.mode==='first')&&!$('ngPass').value){e.preventDefault();e.stopImmediatePropagation();$('ngPass').focus();}},true);
-$('ngCancel').addEventListener('click',()=>{if(NG.mode==='account')toast('Va bene','Puoi crearlo quando vuoi dal menu Account');NG.mode='name';});
-// chi ha già un nome ma non l'account: glielo chiede ogni volta che apre il gioco
-setTimeout(()=>{if(authOn()&&!logged()&&fbOn()&&store.get('mpname','')&&store.get('nameok',false)&&$('nameGate').hidden)openAccountAsk();},3000);
+$('ngCancel').addEventListener('click',()=>{NG.mode='name';});
+/* =========================================================
+   FIRMA DELLE SCRITTURE ONLINE
+   Tutto quello che si scrive nel database porta la firma dell'account (il token di Firebase).
+   own/<nome> dice di chi è un nome: {u: account, p: vecchio codice del giocatore}. Le regole del database
+   (strumenti/firebase/regole.json) lasciano scrivere punteggi, statistiche, regali e inviti solo al padrone del nome.
+   ========================================================= */
+const FIRMA={k:'',ok:false,busy:null,riprova:0};
+// chi legge la propria casella o chi scrive si deve firmare; classifica e profili si leggono liberamente
+const fbServeFirma=(path,method)=>method!=='GET'||/^(invites|own)\//.test(path);
+const fbNome=path=>{const m=/^names\/([^/]+)/.exec(path);return m?decodeURIComponent(m[1]):nameKey(MP.name());};
+async function fbReq(path,method,body,q){const L=q?[q]:[],firma=fbServeFirma(path,method);
+  if(firma){const tk=await token();if(!tk)throw new Error('serve l\'account');if(method!=='GET'&&!/^own\//.test(path))await nomeMio(fbNome(path));L.push('auth='+encodeURIComponent(tk));}
+  // chi manda qualcosa a un altro giocatore dice di chi è il nome con cui si presenta
+  if(body&&/^invites\//.test(path)&&body.n)body=Object.assign({},body,{s:nameKey(body.n)});
+  const o={method};if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body);}
+  return fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json${L.length?'?'+L.join('&'):''}`,o);}
+/* Il nome diventa di questo account. Torna true se è suo, false se è di un altro, null se non si può sapere (rete assente). */
+async function nomeMio(k){while(FIRMA.busy)await FIRMA.busy;if(FIRMA.k===k&&(FIRMA.ok||Date.now()<FIRMA.riprova))return FIRMA.ok||null;
+  const lavoro=(async()=>{FIRMA.k=k;FIRMA.ok=false;FIRMA.riprova=Date.now()+60000;const p='own/'+encodeURIComponent(k);
+    let r=await fbReq(p,'GET');if(!r.ok)return null;let v=await r.json();
+    if(!v){r=await fbReq(p,'PUT',{u:AUTH.uid,p:PID});if(r.ok)v={u:AUTH.uid};else if(r.status===401||r.status===403)v={u:''};else return null;}
+    if(v.u===AUTH.uid){FIRMA.ok=true;return true;}
+    if(k===nameKey(MP.name())&&store.get('nameok',false))FIRMA.altri=k;   // il nome è di un altro account: se ne sceglie uno nuovo
+    return false;})();
+  FIRMA.busy=lavoro.catch(()=>null);const x=await FIRMA.busy;FIRMA.busy=null;return x;}
+/* ---------- account obbligatorio ---------- */
+function authPersa(){for(const k in AUTH)delete AUTH[k];store.set('auth',{});}
+function accountServe(){if(!authOn()||logged()||!$('nameGate').hidden||!$('account').hidden)return;
+  if(store.get('mpname','')&&store.get('nameok',false))openAccountAsk();else openNameGate(false);}
+setTimeout(accountServe,700);
+// se si esce dall'account o la sessione scade a metà scalata, lo si chiede appena si torna in cantina
+setInterval(()=>{if(G.state!=='cellar'||document.hidden)return;accountServe();
+  if(FIRMA.altri&&logged()&&$('nameGate').hidden){const n=MP.name();FIRMA.altri='';store.set('nameok',false);openNameGate(false);NG.mode='name';ngModeUi();$('ngIn').value=n;$('ngMsg').textContent=`«${n}» è già di un altro giocatore: scegline uno nuovo.`;}},1500);
+// finché l'account manca, i tasti non arrivano al gioco che sta sotto
+addEventListener('keydown',e=>{if(logged()||!authOn()||$('nameGate').hidden||e.target.closest&&e.target.closest('#nameGate,#account'))return;e.stopImmediatePropagation();if(e.key!=='Tab')e.preventDefault();},true);
 /* =========================================================
    PRESTAZIONI
    Nemici: un modello per tipo con meno poligoni e pezzi fusi; ogni nemico lo riusa invece di ricostruirlo
@@ -11933,8 +11981,11 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-22d';
+const NEWS_V='2026-12-28a';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Primi piani più morbidi</b>: dal piano 3 al 12 i nemici fanno meno male e trovi più bende.</li>
+<li><b>Ultimi livelli più rapidi</b>: dal 70 all'80 serve un terzo di esperienza in meno.</li>
+<li><b>Account per tutti</b>: ora serve per giocare. Il tuo nome, i punteggi e i regali sono solo tuoi e nessuno può usarli al posto tuo.</li>
 <li><b>Partenze a sorpresa</b>: ogni scalata comincia in un modo diverso. Cannone, palloncini, portale, buca… sono 14, ognuna col suo arrivo al primo piano.</li>
 <li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
 <li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
@@ -13403,7 +13454,7 @@ function specConnect(){if(!SPEC.on||SPEC.mode==='p2p')return;const n=++SPEC.try;
 function specP2pStop(){clearTimeout(SPEC.tm);const oc=SPEC.conn,op=SPEC.peer;SPEC.conn=null;SPEC.peer=null;try{oc&&oc.close();}catch(e){}try{op&&op.destroy();}catch(e){}}
 // ponte via Firebase, lato di chi guarda: chiede la partita (players/<amico>/sq/<io>) e la riceve in diretta
 function specRelayStart(){if(!SPEC.on||SPEC.es||!fbOn())return;const k=encodeURIComponent(SPEC.key),me=encodeURIComponent(nameKey(MP.name()));
-  const ping=()=>fetch(`${fbBase()}/players/${k}/sq/${me}.json?print=silent`,{method:'PUT',body:JSON.stringify({t:Date.now(),n:MP.name()})}).catch(()=>{});
+  const ping=()=>fbReq(`players/${k}/sq/${me}`,'PUT',{t:Date.now(),n:MP.name()},'print=silent').catch(()=>{});
   ping();SPEC.rlPing=setInterval(ping,5000);SPEC.rlLast=Date.now();SPEC.rlQ=0;
   let es;try{es=new EventSource(`${fbBase()}/players/${k}/sr.json`);}catch(e){return;}SPEC.es=es;
   es.addEventListener('put',ev=>{if(SPEC.es!==es)return;let m,b;try{m=JSON.parse(ev.data);}catch(e){return;}
@@ -13412,7 +13463,7 @@ function specRelayStart(){if(!SPEC.on||SPEC.es||!fbOn())return;const k=encodeURI
   es.onerror=()=>{};   // si ricollega da solo
   clearInterval(SPEC.rlWd);SPEC.rlWd=setInterval(()=>{if(SPEC.on&&SPEC.mode==='relay'&&Date.now()-SPEC.rlLast>12000)specExit(`${SPEC.name} non è più raggiungibile`,'');},2000);}
 function specRelayStop(){clearInterval(SPEC.rlPing);clearInterval(SPEC.rlWd);const es=SPEC.es;SPEC.es=null;try{es&&es.close();}catch(e){}
-  if(SPEC.key&&fbOn())fetch(`${fbBase()}/players/${encodeURIComponent(SPEC.key)}/sq/${encodeURIComponent(nameKey(MP.name()))}.json`,{method:'DELETE'}).catch(()=>{});}
+  if(SPEC.key&&fbOn())fbDel(`players/${encodeURIComponent(SPEC.key)}/sq/${encodeURIComponent(nameKey(MP.name()))}`).catch(()=>{});}
 function specRelayMsg(b){if(!SPEC.on||SPEC.mode==='p2p'||!b)return;
   if(!SPEC.mode)SPEC.mode='relay';   // il collegamento diretto intanto continua a provare: appena si apre si passa a quello
   SPEC.rlLast=Date.now();if(b.q&&b.q===SPEC.rlQ)return;SPEC.rlQ=b.q;
@@ -13547,9 +13598,9 @@ const _padBackSp=padBack;padBack=function(){if(SPEC.on){specExit();return true;}
 
 /* ---------- ponte via Firebase, lato di chi scala ----------
    ogni 3 s guarda se qualcuno ha chiesto di guardarlo (players/<io>/sq); se sì, 4 volte al secondo scrive la partita in players/<io>/sr */
-const relayUrl=()=>`${fbBase()}/players/${encodeURIComponent(nameKey(MP.name()))}/sr.json`;
-function relayPut(b){RL.busy=true;return fetch(relayUrl()+'?print=silent',{method:'PUT',body:JSON.stringify({ts:Date.now(),d:JSON.stringify(b)})}).catch(()=>{}).finally(()=>{RL.busy=false;});}
-function relayEnd(){relayPut({q:++RL.q,si:specInfo()});RL.who.clear();RL.n=0;setTimeout(()=>{if(!RL.on)fetch(relayUrl(),{method:'DELETE'}).catch(()=>{});},8000);}
+const relayPath=()=>`players/${encodeURIComponent(nameKey(MP.name()))}/sr`;
+function relayPut(b){RL.busy=true;return fbReq(relayPath(),'PUT',{ts:Date.now(),d:JSON.stringify(b)},'print=silent').catch(()=>{}).finally(()=>{RL.busy=false;});}
+function relayEnd(){relayPut({q:++RL.q,si:specInfo()});RL.who.clear();RL.n=0;setTimeout(()=>{if(!RL.on)fbDel(relayPath()).catch(()=>{});},8000);}
 setInterval(async()=>{if(!fbOn()||!store.get('nameok',false))return;const run=specInRun();if(!run&&!RL.on)return;
   let sq=null;try{sq=await fbGet('players/'+encodeURIComponent(nameKey(MP.name()))+'/sq');}catch(e){return;}
   const now=Date.now(),act=Object.entries(sq||{}).filter(([k,v])=>v&&Math.abs(now-(v.t||0))<30000);
@@ -19970,8 +20021,12 @@ if(scTutti())try{if(G.scene==='cellar')applyLoadout();}catch(e){}
    Con le Epiche più rare, chi è bravo deve arrivare circa al piano 50 anche tutto in Raro. I nemici perdono fino al 20% di vita e al 10% di danno:
    si parte dal 20, pieno tra il 30 e il 50, poi cala fino a un quarto al 75 e resta così. I guardiani hanno la metà dello sconto. Orda e PvP non cambiano. */
 const SCONTO=f=>{const p=PD(f);return p<=20?0:p<30?(p-20)/10:p<=50?1:p<75?1-.75*(p-50)/25:.25;};
+/* ---------- primi piani più morbidi ----------
+   Chi comincia moriva quasi sempre tra il 5 e il 10, consumato poco a poco: dal 3 al 10 i nemici fanno meno male e reggono un po' meno, poi lo sconto sfuma e dal 13 in su non c'è più.
+   Anche le bende sono di più (bendeMul in 03-dati-gioco.js). Vale solo per la prima torre e per l'inizio della seconda. */
+const INIZIO=f=>{const p=PD(f);return p<3?0:p<=10?1:p===11?.66:p===12?.33:0;},INI_V=.15,INI_D=.25;
 const _seSconto=spawnEnemy;spawnEnemy=function(){const e=_seSconto.apply(this,arguments);if(!e||e.scn||G.scene!=='tower'||G.horde||G.pvp||G.tutorial||MP.live()&&!MP.host)return e;
-  e.scn=1;const k=SCONTO(G.floor)*(e.type==='boss'?.5:1);if(k>0){const v=1-.20*k;e.hp*=v;e.maxHp*=v;e.dmg*=1-.10*k;}return e;};
+  e.scn=1;const k=SCONTO(G.floor)*(e.type==='boss'?.5:1),i=INIZIO(G.floor);if(k>0||i>0){const v=(1-.20*k)*(1-INI_V*i);e.hp*=v;e.maxHp*=v;e.dmg*=(1-.10*k)*(1-INI_D*i);}return e;};
 if(/debug/.test(location.search+location.hash))window.__SC={scConverti,scTutti,rarProb,rollRarity,rarPiu,crateOdds,CRATES,priceOf,fuseN,fuseOk,fuseItems,upgradeItem,upMetti,makeGear:(...a)=>makeGear(...a),makeWeapon:(...a)=>makeWeapon(...a),INV,RARITY,UNL,STATS,openForge:()=>openForge(),openShop:()=>openShop(),S,applyLoadout,G,hordePrize,SCONTO,spawnEnemy:(...a)=>spawnEnemy(...a),weaponDamage};
 /* =========================================================
    PARTENZE E ARRIVI

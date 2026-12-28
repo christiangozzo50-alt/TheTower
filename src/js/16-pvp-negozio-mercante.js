@@ -42,7 +42,7 @@ const nameKey=n=>String(n).toLowerCase().trim().replace(/[.#$\[\]\/]/g,'').repla
 MP.name=()=>(store.get('mpname','')||'Giocatore').slice(0,14);
 async function fbPut(path,v){return fbPost(path,v,'PUT');}
 async function fbPatch(path,v){return fbPost(path,v,'PATCH');}
-async function fbDel(path){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json`,{method:'DELETE'});return r.ok;}
+async function fbDel(path){const r=await fbReq(path,'DELETE');return r.ok;}
 async function nameFree(n){const v=await fbGet('names/'+encodeURIComponent(nameKey(n)));return v==null||v===PID;}
 async function suggestName(n){const base=n.replace(/\d+$/,'').slice(0,11);
   for(let i=0;i<8;i++){const c=base+(i<4?Math.floor(Math.random()*90+10):Math.floor(Math.random()*900+100));if(await nameFree(c))return c;}return null;}
@@ -227,7 +227,7 @@ function coinHud(){for(const el of document.querySelectorAll('.coin-chip b'))el.
    Se in quel momento non c'è connessione, i rubini restano in attesa su questo dispositivo e partono appena si può.
    Il gioco di zero, ogni 15 secondi, apre le buste, le cancella e solo dopo aggiunge i rubini (così non li conta due volte). */
 const TRIB_TO='zero';
-const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false);
+const isTribTo=()=>nameKey(MP.name())===TRIB_TO&&store.get('nameok',false)&&logged();
 // l'account di zero compra e regala senza spendere rubini
 function rubGratis(){try{return isTribTo();}catch(e){return false;}}
 function rubDisp(){return rubGratis()?Infinity:COINS.n;}
