@@ -7,7 +7,7 @@ const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensa
 const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
-const FERRO_OK=/torre-ferro/.test(location.hash)||window.TORRE_FERRO===true;   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
+const FERRO_OK=window.TORRE_FERRO===true||/torre-ferro/.test(location.hash)&&!/github\.io$/.test(location.hostname);   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
 let TORRE=1,FERRO=false;
 // come si scrive un piano mentre si gioca: 5-1 è il quinto della Torre dei Re, 5-2 il quinto della Torre di Ferro (nei conti resta 105). Record e classifica usano il numero semplice
 const PN=f=>!FERRO_OK?String(f):f>100?(f-100)+'-2':f+'-1',PNh=f=>PN(f).replace(/-\d$/,'<small>$&</small>');const FK=()=>TORRE===2?10:1;   // FK: le piccole quantità fisse (vita rubata e simili) vanno in proporzione ai numeri della seconda torre
