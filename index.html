@@ -17184,7 +17184,7 @@ syncEnemy=function(e,dt){const R=e.parts&&e.parts.rig,M0=R&&R.sc;if(M0)scRimetti
    ========================================================= */
 const ANK={on:SCI.on&&!/animazioni-prima/.test(location.hash),ver:1,set:new Map(),corso:new Map(),salta:false,mosse:!/mosse-prima/.test(location.hash)};
 // file rifatti dopo la pubblicazione (il nome cambia perché il telefono tiene in memoria quello vecchio)
-const ANK_V2=new Set(['cavaliere','mago']);
+const ANK_V2=new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco','filatrice','fuochista']);
 const ANK_NB=16,ANK_W=ANK_NB*4+3;
 function ankCarica(n){if(!ANK.on||ANK.set.has(n))return Promise.resolve(ANK.set.get(n));let p=ANK.corso.get(n);if(p)return p;
   p=fetch('eroi/anim_'+n+'-'+(ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
@@ -17230,16 +17230,22 @@ const ankMosseVive=C=>!!(ANK.mosse&&C&&G.cls.ability&&C['s_'+G.cls.ability.id]);
 const ankSpeciale=C=>P.dead||P.rebirth||P.bearT>0||P.slowT>0&&!P.atk||!ankMosseVive(C)&&(P.spinT>0||P.dragon||P.chargeT>0||P.throwT>0||P.punchT>0||P.shieldT>0&&!P.atk&&G.cls.id==='cavaliere'||typeof msInPosa==='function'&&msInPosa());
 /* Mosse speciali: il tempo è quello del gioco, quindi il gesto cade dove cade l'effetto (che non cambia).
    Chi corre o è in aria muove le gambe per conto suo e fa la mossa col busto; chi corre dopo il colpo non resta impalato: la coda va più svelta. */
-const ANK_INTERE=new Set(['carica','fenice']);   // il corpo intero anche in aria, finché dura lo scatto
+const ANK_INTERE=new Set(['carica','fenice','iaido','turbine','tempestalame','drago','ascesa']),ankPreso=()=>P.chargeT>0||P.spinT>0||!!P.dragon;   // il corpo intero anche in aria, finché dura lo scatto, il giro o il balzo
+const ANK_SUOI=new Set(['raffica','centopugni','mille']);   // fanno partire colpi loro: il gesto è uno solo, della mossa
+const ANK_SCUDO=new Set(['scudo','scudodivino']);
 function ankMossa(C,M,dt){if(!ankMosseVive(C)){M.mos=null;return null;}
-  if(P.msS!=null&&M.m0!==P.msS){const da=G.time-P.msS;M.m0=P.msS;const c=C['s_'+P.msN];if(c&&da>=0&&da<.6){M.mos={c,id:P.msN,t:Math.max(0,da-dt),A:P.atk,n:(M.nm=(M.nm||0)+1)};M.coda=M.das=M.col=M.att=M.fr=null;}}
+  if(P.msS!=null&&M.m0!==P.msS){const da=G.time-P.msS;M.m0=P.msS;const c=C['s_'+P.msN];if(c&&da>=0&&da<.6){M.mos={c,id:P.msN,h:P.hurtT||0,d:0,t:Math.max(0,da-dt),A:P.atk,n:(M.nm=(M.nm||0)+1)};M.coda=M.das=M.col=M.att=M.fr=null;}}
   let X=M.mos;const tiene=C.s_tiene&&P.shieldT>0;
-  if(X){if(P.dashT>0||P.hurtT>0&&!(P.chargeT>0)&&!tiene||P.atk&&P.atk!==X.A)X=M.mos=null;else{const t=X.c.t,h=t[0]+(t.length>2?t[1]:0);X.t+=dt*(X.t>h&&P.onGround&&Math.abs(P.vx)>2.5&&!(P.chargeT>0)?2.2:1);}}
+  if(X){const t=X.c.t,h=t[0]+(t.length>2?t[1]:0),colpito=(P.hurtT||0)>X.h+.01;X.h=P.hurtT||0;
+    if(P.dashT>0||colpito&&!ankPreso()&&!tiene||P.atk&&P.atk!==X.A&&!(ANK_SUOI.has(X.id)&&X.t<h))X=M.mos=null;
+    else if(X.id==='drago'||X.id==='ascesa'){   // qui comanda il volo: sale, si rovescia, piomba; all'atterraggio riparte il tempo
+      if(P.dragon==='up'){X.t=t[0]*clamp((21-P.vy)/19,0,.999);}else if(P.dragon){X.d+=dt;X.t=t[0]+t[1]*Math.min(.999,X.d/t[1]);}else if(!X.d)X=M.mos=null;else X.t=Math.max(X.t,t[0]+t[1])+dt;}
+    else X.t+=dt*(X.t>h&&P.onGround&&Math.abs(P.vx)>2.5&&Math.abs(P.vx)>=(M.vs||0)-.05&&!ankPreso()?2.2:1);}
   if(X){let u=0,q=X.t;const t=X.c.t;while(u<t.length&&q>=t[u])q-=t[u++];X.u=u>=t.length?t.length:u+q/t[u];
-    if(X.id==='scudo'&&tiene&&X.u>=2)X=M.mos=null;else if(u>=t.length)X=M.mos=null;}
+    if(ANK_SCUDO.has(X.id)&&tiene&&X.u>=2)X=M.mos=null;else if(u>=t.length)X=M.mos=null;}
   if(X){M.ti=0;return X;}
   if(tiene&&!P.atk&&!(P.dashT>0)){M.ti=(M.ti||0)+dt;return {c:C.s_tiene,id:'tiene',u:M.ti/C.s_tiene.t[0]};}
-  if(M.ti>0&&!tiene&&!P.atk&&!(P.dashT>0)&&C.s_scudo){M.ti=0;return M.mos={c:C.s_scudo,id:'scudo',t:C.s_scudo.t[0]+C.s_scudo.t[1],u:2,n:(M.nm=(M.nm||0)+1)};}
+  const sc=C.s_scudo||C.s_scudodivino;if(M.ti>0&&!tiene&&!P.atk&&!(P.dashT>0)&&sc){M.ti=0;return M.mos={c:sc,id:'posa',h:P.hurtT||0,d:0,t:sc.t[0]+sc.t[1],u:2,n:(M.nm=(M.nm||0)+1)};}
   M.ti=0;return null;}
 const akS=scQ0(),akU=scQ0();
 // o = gambe e bacino (corsa, aria); m = mossa intera. k: quanto le gambe vanno per conto loro
@@ -17254,17 +17260,17 @@ function ankFase(C,A){const a=A.wind,b=a+A.act,t=A.t;return t<a?t/a:t<b?1+(t-a)/
 const ankT=ankPosa();
 function ankEroe(dt){const R=hero;if(!R)return;const M=ankStato(R),st=G.state;M.S.length=0;
   const E=ANK.on&&R.vero&&R.legs&&G.cls&&ANK_E[G.cls.id],C=E&&G.weapon&&G.weapon.type===E.arma?ANK.set.get(G.cls.id):null;if(E&&!C&&G.cls)ankCarica(G.cls.id);
-  if(!C||P.punchT>0||!(st==='play'||st==='cellar'||st==='spec')||ankSpeciale(C)){M.mos=null;if(M.v){   // si torna alle animazioni di prima: anche qui senza salto
+  if(!C||P.punchT>0&&!ankMosseVive(C)||!(st==='play'||st==='cellar'||st==='spec')||ankSpeciale(C)){M.mos=null;if(M.v){   // si torna alle animazioni di prima: anche qui senza salto
       ankCattura(R,M.ora);if(M.k!=='prima'||M.t<M.T){ankMostra(R,M,'prima',.12,dt);ankCattura(R,M.ult);}else{M.v=0;}}ankLibera(M);M.coda=null;return;}
   if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}
   const an=anOf(R),A=P.atk,sp=Math.abs(P.vx),terra=P.onGround,o=M.ora;let k='',T=.12,fermi=0;
-  const X=ankMossa(C,M,dt),AX=A&&X&&X.A===A;   // la mossa vince sul colpo che c'era già
+  const X=ankMossa(C,M,dt),AX=A&&X&&(X.A===A||ANK_SUOI.has(X.id));   // la mossa vince sul colpo che c'era già
   if(M.g!==terra){if(terra&&!P.dead&&(M.vy||0)<-9)M.att={t:0,K:clamp((-M.vy-7)/13,.25,1)};M.g=terra;}M.vy=P.vy;if(!terra)M.att=null;
   if(P.hurtT>0&&!(M.hp>0))M.col={t:0,c:P.hitBack?C.colpitodietro:C.colpito};M.hp=P.hurtT;
   if(P.dashT>0){if(!M.das||!M.das.v)M.das={v:1,t:0,c:terra?C.scatto:C.scattoaria,id:(M.nd=(M.nd||0)+1)};}else if(M.das&&M.das.v){M.das.v=0;M.das.t=0;}
   {const v=M.vs||0;if(terra&&!A&&!(P.dashT>0)&&v>3.5&&sp<v-.3&&M.dv>.3&&!M.fr)M.fr={t:0};else if(M.fr&&sp>v+.05)M.fr=null;M.dv=v-sp;M.vs=sp;}
   if(A&&!AX){const nl=A.mv==='nl',c=C[nl?'nl'+((A.noHit?0:P.combo||0)%3+1):A.mv]||C.nl1;if(M.A!==A){M.A=A;M.na=(M.na||0)+1;}ankLeggi(c,ankFase(c,A),o);k='a'+M.na;T=Math.max(.05,A.wind*1.05);M.coda={c,t:0,aria:!terra};M.das=M.fr=M.col=M.att=null;fermi=terra&&A.mv!=='na'?1:0;}
-  else if(X&&(P.chargeT>0&&ANK_INTERE.has(X.id)||terra&&sp<=.6||!terra&&ANK_INTERE.has(X.id))){ankLeggi(X.c,X.u,o);k=X.n?'m'+X.n:'tiene';T=X.n?Math.max(.05,X.c.t[0]*.8):.16;fermi=terra&&!(P.chargeT>0)?1:0;}
+  else if(X&&(ankPreso()&&ANK_INTERE.has(X.id)||terra&&M.dv>.05&&ANK_INTERE.has(X.id)||terra&&sp<=.6||!terra&&ANK_INTERE.has(X.id))){ankLeggi(X.c,X.u,o);k=X.n?'m'+X.n:'tiene';T=X.n?clamp(X.c.t[0]*.8,.05,.10):.16;fermi=terra&&!ankPreso()?1:0;}
   else if(P.dashT>0&&M.das){ankLeggi(M.das.c,clamp(1-P.dashT/DASH_T,0,1),o);k='d'+M.das.id;T=.045;M.coda=M.col=M.att=M.fr=null;}
   else if(M.col&&M.col.t<M.col.c.t[0]&&!(terra&&sp>5&&M.col.t>.18)){M.col.t+=dt;ankLeggi(M.col.c,M.col.t/M.col.c.t[0],o);k='c';T=.04;M.coda=M.das=null;fermi=terra?1:0;}
   else if(P.flipT>0){ankLeggi(C.capriola,0,o);k='flip';T=.09;M.coda=M.das=null;}
@@ -17284,8 +17290,9 @@ function ankEroe(dt){const R=hero;if(!R)return;const M=ankStato(R),st=G.state;M.
     else if(M.das&&M.das.t<M.das.c.t[1]){M.das.t+=dt;ankLeggi(M.das.c,1+M.das.t/M.das.c.t[1],o);k='d'+M.das.id;}
     else if(M.fr&&M.fr.t<.40){M.fr.t+=dt;ankLeggi(C.frenata,M.fr.t/.40,o);k='fr';T=.08;}
     else M.coda=M.das=M.att=M.fr=null;}
+  if(X)M.att=null;
   // in corsa o in aria: gambe loro, busto della mossa. Il passaggio fra corpo intero e solo busto è graduale
-  if(X){const via=k[0]!=='m'&&k!=='tiene';if(via){ankLeggi(X.c,X.u,ankM);const q=terra?clamp((sp-.6)/2.4,0,1):1;ankBusto(o,ankM,q);k=(X.n?'m'+X.n:'tiene')+(terra?'c':'v');T=Math.max(.07,X.n?X.c.t[0]*.8:.16);}}
+  if(X){const via=k[0]!=='m'&&k!=='tiene';if(via){ankLeggi(X.c,X.u,ankM);const q=terra?clamp((sp-.6)/2.4,0,1):1;ankBusto(o,ankM,q);k=(X.n?'m'+X.n:'tiene')+(terra?'c':'v');T=X.n?clamp(X.c.t[0]*.8,.07,.10):.16;}}
   M.wp=R.wpnF?R.wpnF.position.y:null;ankMostra(R,M,k,T,dt);if(R.wpnF)R.wpnF.position.y=0;if(A)R.root.position.x=P.x;
   // la testa cerca il nemico più vicino
   {const e=st==='play'?vvNear(P.x,P.y,9):null;let hp=0;if(e&&(e.x-P.x)*P.face>-1)hp=clamp(Math.atan2(P.y+1.5-(e.y+e.h*.75),Math.max(1.2,Math.abs(e.x-P.x))),-.5,.35)*.7;M.hx=(M.hx||0)+(hp-(M.hx||0))*Math.min(1,dt*7);akQ.setFromAxisAngle(apC.set(1,0,0),M.hx);R.head.quaternion.multiply(akQ);}
