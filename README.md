@@ -82,3 +82,40 @@ Forma: `modelli/eroi/falena.py` → `eroi/assassino3-4.bin`. I punti aura sono s
 - `src/js/98-percorso-eroe.js`: premi per livello di ogni eroe (`PRC`) e le quattro skin che non si vendono.
 - Punti: `PT_MAX`, `ptLiv` e `XP2_LV` in `01-base-salvataggi.js`. Dal piano 40 di ogni torre si ferma tutto ciò che passa da `PF` (`03-dati-gioco.js`).
 - Prove: `strumenti/bot.mjs` gioca da solo, `strumenti/avviso.mjs` misura l'anticipo dell'avviso per ogni nemico, `strumenti/coop2.mjs` controlla i dati scambiati in co-op.
+## Skin esclusiva: Diva della brace
+Skin del Lanciere riservata ai nomi in `DIV.chi`, in cima a `src/js/90b-diva.js` (frasi, pose da ferma, ingresso, bacio ai guardiani, balletto, fiamme e cuori sono lì).
+Forma: `modelli/eroi/diva.py` → `eroi/lanciere3-4.bin`. Per costruirla dal vivo nella finestra di Blender: `modelli/eroi/diva_dal_vivo.py`. Ha già le proporzioni finali, quindi `53b-anatomia.js` la salta.
+
+## Consigli prima di salire
+Alla prima scalata dopo un aggiornamento il gioco si ferma e mostra le schede di `src/js/98c-consigli.js` (3 secondi minimi l'una, ognuna una volta sola). Per spiegare una novità aggiungi una scheda in `CN_S` con un id mai usato. Le altre spiegazioni (`ntip`) escono solo a piano pulito.
+
+## Mosse speciali
+
+Gli effetti delle mosse speciali e delle carte sono forme modellate in Blender (`modelli/mosse/`: `fuoco.py` per il Mago e le meteore,
+`eroi.py` per tutti gli altri, attrezzi in `fx_lib.py`). `python3 modelli/mosse/cuoci.py fuoco eroi/fx_fuoco-1.bin` (e lo stesso con `eroi`)
+le scrive nei file che usa il gioco; se si cambiano, alzare il numero nel nome del file e `MS.ver` in `src/js/92-mosse-nuove.js`.
+Il codice che le colora e le anima, una tavolozza e un sigillo per classe, è in `src/js/92-mosse-nuove.js`.
+
+I suoni delle mosse sono in `audio/mosse-1.mp3`, costruiti da `modelli/suoni/mosse_suoni.py` (registrazioni CC0 di OpenGameArt e Kenney più strati sintetizzati).
+Pose, suoni e aspetto nuovo degli attacchi di nemici e guardiani: `src/js/93-mosse-vive.js`. Niente ricompilazioni a metà combattimento: `src/js/94-senza-scatti.js`.
+
+## Regali tra giocatori
+Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del giocatore, pacco da scartare nel seminterrato. Limite al giorno: `REG_MAX`.
+Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.
+Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli si regalano doppioni; un doppione che arriva lo stesso diventa rubini.
+
+## Sigillo del Santuario e porte
+- `src/js/98e-sigillo.js`: il sigillo che cade dal guardiano (probabilità `WARP_DROP`, file 20), la scheda, e il mercante del piano 13 (`SGM_GEM` rubini o `SGM_HP` della vita massima).
+- `src/js/98f-porte.js`: `postoLibero` sceglie dove aprire la porta d'ingresso, `sgombra` toglie gli arredi rimasti davanti, `postoMercante` tiene il mercante lontano dal cancello.
+- Colpo in basso (file 08): `QPL` è la quota della piattaforma su cui atterri; `inQuota` esclude chi sta sotto.
+- `src/js/98g-cancello.js`: il muro con la finestrella davanti alla scala d'uscita.
+- `src/js/98h-rarita-skin.js`: la rarità delle skin e l'ordine nell'armadio e nella bottega. L'account «zero» compra e regala senza spendere rubini (`rubDisp`/`rubSpesa`, file 16).
+- `src/js/98i-vetrina-skin.js`: 5 skin al giorno in bottega, miniature in piedi e anteprima con le mosse della selezione della classe.
+
+## Account e database
+Per giocare serve un account. Ogni scrittura online è firmata (`src/js/19b-firma.js`): `own/<nome>` dice a quale account appartiene un nome.
+Le regole del database sono in `strumenti/firebase/regole.json` e vanno incollate a mano nella console di Firebase (Realtime Database → Regole). Se si aggiunge un percorso nuovo nel database, va aggiunto anche lì.
+
+## Temi delle skin della bottega
+Ogni colore della bottega è un tema con pezzi propri: `src/js/98l-temi-skin.js` (tavolozze, parti da togliere, particelle; gli eroi e la loro serie di pezzi sono in `TEMA_SERIE`).
+Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi2-4.bin`. I telefoni tengono questi file per sempre: se le forme cambiano va cambiato il nome (temi2 → temi3), qui e nel codice.

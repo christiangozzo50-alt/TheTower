@@ -54,7 +54,7 @@ function eroeVivo(dt){if(hero&&hero.sc)scRimetti(hero.sc.S);_updHeroVisual(dt);i
 function sciolto(dt){const R=hero;if(!SCI.on||!R||!R.vero||!R.legs||!AV2())return;
   const M=scStato(R),S=M.S,N=M.N,st=G.state,A=P.atk,an=anOf(R),sp=Math.abs(P.vx),vivo=dt>0,mostra=st==='select'||st==='wardrobe'||st==='cine'||st==='shop',fer=P.dead||P.rebirth;
   if(mostra||fer){M.h.v=M.q.v=0;M.j.clear();M.rw=0;return;}
-  const [a,b]=R.arms,ty=G.weapon.type,D=PORTA[ty],extra=P.spinT>0||P.dragon||P.chargeT>0||P.throwT>0||P.shieldT>0&&G.cls.id==='cavaliere',corre=P.onGround&&sp>.9&&!(P.skidT>0)&&(st==='play'||st==='cellar'),scatto=P.dashT>0;
+  const [a,b]=R.arms,ty=G.weapon.type,D=PORTA[ty],extra=P.spinT>0||P.dragon||P.chargeT>0||P.throwT>0||P.shieldT>0&&G.cls.id==='cavaliere'||typeof msInPosa==='function'&&msInPosa(),corre=P.onGround&&sp>.9&&!(P.skidT>0)&&(st==='play'||st==='cellar'),scatto=P.dashT>0;
   for(const o of [R.torso,R.chest,R.head,a.sh,a.el,a.wr,b.sh,b.el,b.wr])scSalva(S,o);
   // la posa dei file precedenti: mano e arma come le vorrebbe lei
   scCatena(R,R.chest,scQc,scPc);scQr.copy(scQc).multiply(a.sh.quaternion).multiply(a.el.quaternion);scHr.set(0,-.34,0).applyQuaternion(scQ1.copy(scQc).multiply(a.sh.quaternion)).add(scT1.set(0,-.32,0).applyQuaternion(scQr));scQr.multiply(a.wr.quaternion);

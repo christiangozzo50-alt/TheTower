@@ -302,12 +302,12 @@ const PERKS={
 };
 const RARITY=[
   {name:'Comune',     css:'#b4ab9b',glow:'rgba(180,171,155,.22)',hex:0xb4ab9b,mul:1},
-  {name:'Non comune', css:'#7fe08a',glow:'rgba(127,224,138,.22)',hex:0x7fe08a,mul:1.25},
-  {name:'Rara',       css:'#5aa9ff',glow:'rgba(90,169,255,.25)', hex:0x5aa9ff,mul:1.55},
-  {name:'Epica',      css:'#c27bff',glow:'rgba(194,123,255,.25)',hex:0xc27bff,mul:1.9},
-  {name:'Leggendaria',css:'#ffb347',glow:'rgba(255,179,71,.3)',  hex:0xffb347,mul:2.35},
-  {name:'Mitica',     css:'#ff5470',glow:'rgba(255,84,112,.34)', hex:0xff5470,mul:3.1},
-  {name:'Divina',     css:'#7ef9ff',glow:'rgba(126,249,255,.38)',hex:0x7ef9ff,mul:4},
+  {name:'Non comune', css:'#7fe08a',glow:'rgba(127,224,138,.22)',hex:0x7fe08a,mul:1.35},
+  {name:'Rara',       css:'#5aa9ff',glow:'rgba(90,169,255,.25)', hex:0x5aa9ff,mul:1.85},
+  {name:'Epica',      css:'#c27bff',glow:'rgba(194,123,255,.25)',hex:0xc27bff,mul:2.6},
+  {name:'Leggendaria',css:'#ffb347',glow:'rgba(255,179,71,.3)',  hex:0xffb347,mul:3.7},
+  {name:'Mitica',     css:'#ff5470',glow:'rgba(255,84,112,.34)', hex:0xff5470,mul:5.2},
+  {name:'Divina',     css:'#7ef9ff',glow:'rgba(126,249,255,.38)',hex:0x7ef9ff,mul:7},
 ];
 const MAX_R=RARITY.length-1;
 const EFFECTS={
@@ -329,8 +329,10 @@ const statPt=v=>Math.round((v||0)*1000);
 const gearDesc=g=>[g.hp?`+${g.hp} Vita`:'',g.armor?`+${statPt(g.armor)} Armatura`:'',g.atkSpd?`+${statPt(g.atkSpd)} Velocità d'attacco`:'',g.crit?`+${statPt(g.crit)} Critico`:''].filter(Boolean).join(' · ');
 const pct1=v=>String(+(v*100).toFixed(1)).replace('.',',')+'%';
 // Le armi più rare compaiono solo ai piani alti
-const maxRarity=f=>TORRE===2&&f>100?maxRarity(f-100):f<3?0:f<11?1:f<31?2:f<61?3:f<86?4:f<100?5:6;
-const RARITY_FROM=[1,3,11,31,61,86,100];
+const maxRarity=f=>TORRE===2&&f>100?maxRarity(f-100):f<3?0:f<11?1:f<25?2:f<61?3:f<86?4:f<100?5:6;
+const RARITY_FROM=[1,3,11,25,61,86,100];
+// bende: un po' meno nei primi piani, un po' di più dal 20 e ancora un po' di più dal 60 (vale per barili, nemici, piani e guardiani)
+const bendeMul=f=>{const d=PD(f);return d>=5&&d<13?1.25:d<20?0.75:d<60?1.25:1.5;};
 
 const CLASS_TIER={cavaliere:0,berserker:0,lanciere:0,arciere:0,assassino:1,monaco:1,druido:1,criomante:1,mago:2,tempesta:2,negromante:2,samurai:2,paladino:3,astromante:3};
 const TIER_R=[0,2,3,4];   // Comune, Rara, Epica, Leggendaria

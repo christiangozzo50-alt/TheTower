@@ -57,7 +57,7 @@ const hexCss=h=>typeof h==='string'?h:'#'+(h||0).toString(16).padStart(6,'0');
 /* ---------- oggetti per una scalata ---------- */
 const RUN_ITEMS=[
   {id:'amu',n:'Amuleto del mercante',d:'+50% rubini raccolti per tutta la scalata',p:220,col:'#ff4d6a'},
-  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Epico',p:650,col:'#ffd27a'},
+  {id:'key',n:'Chiave d\'oro',d:'Il primo forziere che apri dà sempre un oggetto almeno Raro',p:450,col:'#ffd27a'},
   {id:'scr',n:'Pergamena del sapere',d:'Appena entri nella torre scegli un potenziamento su tre',p:450,col:'#c7a8ff'},
   {id:'ton',n:'Tonico del viandante',d:'+25% vita massima finché non batti il primo guardiano',p:180,col:'#7fe08a'}];
 const RI_MAX=5;
@@ -67,11 +67,11 @@ const RUN_PACK_P=Math.round(RUN_ITEMS.reduce((s,o)=>s+o.p,0)*0.75);
 
 /* ---------- garanzia sulle casse leggendarie e rinnovo delle skin ---------- */
 const PITY_N=10;let PITY=store.get('crpity',0);
-const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0;
+const SKRR_P=150,SKRR_MAX=3;let SKRR=store.get('skrr',{d:0,n:0});const skrrN=()=>SKRR.d===dayNo()?SKRR.n:0,skrrMax=()=>rubGratis()?Infinity:SKRR_MAX;   // zero rinnova quanto vuole
 // stesse skin per tutti finché non le rinnovi tu
 dailySkins=function(){let s=((dayNo()*2654435761)+skrrN()*0x9E3779B1)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const cls=CLASSES.filter(c=>SKINS[c.id]&&SKINS[c.id].length).map(c=>c.id),vs=Object.keys(VARS).filter(v=>v!=='venom'&&!VARS[v].premio),out=[];
-  while(out.length<3&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
+  while(out.length<5&&cls.length){const cid=cls.splice(Math.floor(rnd()*cls.length),1)[0];const v=vs.splice(Math.floor(rnd()*vs.length),1)[0];
     out.push(sKey(cid,Math.floor(rnd()*Math.min(3,SKINS[cid].length)),v));}
   return out;};
 // le casse: la leggendaria è sicura dopo 9 senza
@@ -96,7 +96,7 @@ function cosPic(c){const col=hexCss(c.col||'#ffd27a');
   if(c.cat==='pet'){const im=petThumb(c.id);return im?`<img class="cos-petimg" src="${im}" alt="">`:`<span class="cos-aura" style="--ac:${col}"><b></b></span>`;}
   return '';}
 const COS_CAT1={trail:'Scia dell\'arma',kill:'Effetto uccisione',aura:'Aura',pet:'Compagno',title:'Titolo',frame:'Cornice'};
-function shPay(p){if(COINS.n<p)return false;COINS.n-=p;saveCoins();coinHud();sfx('pick');tributo(p);return true;}
+function shPay(p){if(rubDisp()<p)return false;COINS.n-=rubSpesa(p);saveCoins();coinHud();sfx('pick');tributo(p);return true;}
 $('shop').addEventListener('click',e=>{
   const cb=e.target.closest('[data-cbuy]');if(cb&&!cb.disabled){const c=COS_BY[cb.dataset.cbuy];if(!c||cosOwn(c.id)||!cosToday().includes(c))return;if(!shPay(c.p))return;
     COS.own.push(c.id);COS.sel[c.cat]=c.id;saveCos();cosApply();toast('Nuovo cosmetico!',c.n+' · già in uso');renderShop();return;}
@@ -107,7 +107,7 @@ $('shop').addEventListener('click',e=>{
   const bd=e.target.closest('[data-bundle]');if(bd&&!bd.disabled){const k=bd.dataset.bundle;
     if(k==='run'){if(!RUN_ITEMS.every(o=>riN(o.id)<RI_MAX)||!shPay(RUN_PACK_P))return;for(const o of RUN_ITEMS){RI.n[o.id]=riN(o.id)+1;RI.prep[o.id]=true;}saveRI();toast('Pacchetto della scalata','4 oggetti pronti per la prossima scalata');renderShop();return;}
 }
-  const rr=e.target.closest('[data-rr]');if(rr&&!rr.disabled){if(skrrN()>=SKRR_MAX||!shPay(SKRR_P))return;SKRR={d:dayNo(),n:skrrN()+1};store.set('skrr',SKRR);toast('Skin rinnovate','Il mercante tira fuori altre 3 skin');renderShop();return;}
+  const rr=e.target.closest('[data-rr]');if(rr&&!rr.disabled){if(skrrN()>=skrrMax()||!shPay(SKRR_P))return;SKRR={d:dayNo(),n:skrrN()+1};store.set('skrr',SKRR);toast('Skin rinnovate','Il mercante tira fuori altre 5 skin');renderShop();return;}
 });
 
 /* ---------- oggetti per la scalata: si consumano quando entri nella torre ---------- */
@@ -124,10 +124,10 @@ startRun=function(){const was=G.scene;G.rb=null;const r=_srRI.apply(this,argumen
 const _ecRI=enterCellar;enterCellar=function(){G.rb=null;G.rbScroll=0;return _ecRI.apply(this,arguments);};
 // Amuleto: +50% rubini raccolti nella torre
 const _acRI=addCoins;addCoins=function(n,x,y){if(G.rb&&G.rb.amu&&G.scene==='tower'&&x!=null&&n>0)n=Math.round(n*1.5);return _acRI(n,x,y);};
-// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Epico
+// Chiave d'oro: il primo forziere che apri dà un oggetto almeno Raro
 // (il forziere prima fa la sua animazione: il bottino si decide in chestBurst, lì si alza la rarità)
 let KEYC=false;
-const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(3,r):r;};
+const _rrRI=rollRarity;rollRarity=function(f,m){const r=_rrRI.apply(this,arguments);return KEYC?Math.max(2,r):r;};
 const _ocRI=openChest;openChest=function(c){if(c&&!c.open&&!c.fx&&G.rb&&G.rb.key){G.rb.key=false;c.gkey=true;}return _ocRI.apply(this,arguments);};
 const _cbRI=chestBurst;chestBurst=function(c){if(!c||!c.gkey)return _cbRI.apply(this,arguments);c.gkey=false;c.bonus=true;KEYC=true;
   try{return _cbRI.apply(this,arguments);}finally{KEYC=false;popNum(c.x,c.y+2.4,'Chiave d\'oro!','crit');sfx('legend');}};
@@ -166,7 +166,7 @@ function killFx(c,x,y,big){const k=big?1.8:1;
 
 /* ---------- aure ---------- */
 let auraT=0;
-function auraTick(dt){const c=cosOf('aura');if(!c||!hero||!hero.root.visible||SPEC.on)return;const st=G.state;if(st!=='play'&&st!=='cellar'&&st!=='climb'&&st!=='enter'&&!(st==='shop'&&CV.on))return;
+function auraTick(dt){const c=cosOf('aura');if(!c||!hero||!hero.root.visible||(SPEC.on&&!G.specCos))return;const st=G.state;if(st!=='play'&&st!=='cellar'&&st!=='climb'&&st!=='enter'&&!(st==='shop'&&CV.on))return;
   auraT-=dt;if(auraT>0)return;auraT=0.075;const x=P.x,y=P.y,z=P.z||0;
   switch(c.id){
   case 'au_brace':burst(x+rand(-0.45,0.45),y+rand(0.05,0.8),Math.random()<0.7?0xff7a2e:0xffd27a,1,0.6,2.2,-0.25,z+rand(-0.3,0.3));break;
@@ -210,7 +210,7 @@ const CPET={id:null,g:null,x:0,y:0,t:0};
 function petSet(id){if(CPET.id===id)return;if(CPET.g){scene.remove(CPET.g);disposeObj(CPET.g);CPET.g=null;}CPET.id=id;if(!id)return;
   try{CPET.g=petModel(id);scene.add(CPET.g);CPET.x=P.x;CPET.y=P.y+1.8;CPET.g.position.set(CPET.x,CPET.y,0.4);}catch(e){CPET.g=null;}}
 function petTick(dt){const c=cosOf('pet');petSet(c?c.id:null);const g=CPET.g;if(!g)return;
-  const show=!!hero&&hero.root.visible&&!SPEC.on&&!['cine','intro','waking','select','wardrobe','menu'].includes(G.state)&&(G.scene==='tower'||G.scene==='cellar');g.visible=show;if(!show)return;
+  const show=!!hero&&hero.root.visible&&(!SPEC.on||!!G.specCos)&&!['cine','intro','waking','select','wardrobe','menu'].includes(G.state)&&(G.scene==='tower'||G.scene==='cellar');g.visible=show;if(!show)return;
   CPET.t+=dt;const t=CPET.t,f=P.face||1,slime=CPET.id==='pet_slime';
   const tx=P.x-f*(slime?1.0:0.85),ty=slime?P.y:P.y+1.9+Math.sin(t*2.4)*0.12;
   CPET.x+=(tx-CPET.x)*damp(dt,slime?7:4.5);CPET.y+=(ty-CPET.y)*damp(dt,slime?10:4);

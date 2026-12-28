@@ -25,7 +25,8 @@
   <div class="hud-left">
     <div class="bar hp"><i class="lag" id="hpLag"></i><i class="fill" id="hpFill"></i><span id="hpText">100 / 100</span></div>
     <div class="bar stam" id="stamBar"><i class="fill" id="stamFill"></i></div>
-    <div class="bar upb" title="Prossimo potenziamento"><i class="fill" id="upFill"></i></div>
+    <div class="hud-r" id="xpRow" title="Livello dell'eroe"><b id="xpLv"><small>LIV</small><span id="xpN">1</span></b><div class="bar xpb"><i class="fill" id="xpFill"></i><span id="xpMax" hidden>MAX</span></div></div>
+    <div class="hud-r upr" id="upRow" title="Prossimo potenziamento"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1h10v14H3z"/><path fill="#17101f" d="M8 4l3.5 4H9.3v4H6.7V8H4.5z"/></svg><div class="bar upb"><i class="fill" id="upFill"></i></div></div>
     <div id="mpMate" hidden></div>
   </div>
   <div class="hud-center">
@@ -318,12 +319,11 @@
     <img class="ig-ico" src="icon-192.png" alt="">
     <h2 id="ngTitle">Come ti chiami?</h2>
     <p class="ig-lead">Il tuo nome compare in classifica, agli amici e nelle partite online. Ogni giocatore ha un nome diverso.</p>
-    <input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
-    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden>
+    <div class="ng-campi"><input id="ngIn" maxlength="14" placeholder="Il tuo nome" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done">
+    <input id="ngPass" type="password" maxlength="64" placeholder="Password (almeno 6 caratteri)" autocomplete="new-password" enterkeyhint="done" hidden></div>
     <p class="note" id="ngMsg" aria-live="polite"></p>
     <button class="ghost" id="ngSug" hidden></button>
-    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button></div>
-    <button class="mini" id="ngLogin">Hai già un account? Accedi</button>
+    <div class="row"><button class="big" id="ngOk">Conferma</button><button class="ghost" id="ngCancel" hidden>Annulla</button><button class="ghost" id="ngLogin">Ho già un account</button></div>
   </div>
 </div>
 <div id="inviteBox" hidden><b id="invText"></b><div class="row"><button class="big" id="invYes">Entra</button><button class="ghost" id="invNo">No, grazie</button></div></div>

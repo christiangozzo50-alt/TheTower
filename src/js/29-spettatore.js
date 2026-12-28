@@ -137,7 +137,7 @@ function specProjMsg(){const l=[];for(const p of G.projs){if(p.dead||p.sid==null
 /* ---------- chi guarda: rifà effetti e proiettili ---------- */
 const SPX={pj:new Map(),zones:[]};
 function specFxPlay(m){if(!SPEC.built||G.state!=='spec'||m.f!==G.floor)return;const R=SPEC.R;let k=0;
-  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali sempre)
+  for(const e of m.l){const c=e[0];if(++k>90&&c!=='A'&&c!=='S'&&c!=='H')continue;const a=e.slice(1);   // con tanti nemici: al massimo 90 effetti per pacchetto (le mosse speciali, il loro suono e il lampo rosso sempre)
     try{switch(c){
       case 'A':specAbil(R,a[0],a[1],a[2],a[3],a[4]);break;
       case 'z':{const mm=new THREE.Mesh(bloodGeo,new THREE.MeshBasicMaterial({color:a[2],transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -225,7 +225,7 @@ function specConnect(){if(!SPEC.on||SPEC.mode==='p2p')return;const n=++SPEC.try;
 function specP2pStop(){clearTimeout(SPEC.tm);const oc=SPEC.conn,op=SPEC.peer;SPEC.conn=null;SPEC.peer=null;try{oc&&oc.close();}catch(e){}try{op&&op.destroy();}catch(e){}}
 // ponte via Firebase, lato di chi guarda: chiede la partita (players/<amico>/sq/<io>) e la riceve in diretta
 function specRelayStart(){if(!SPEC.on||SPEC.es||!fbOn())return;const k=encodeURIComponent(SPEC.key),me=encodeURIComponent(nameKey(MP.name()));
-  const ping=()=>fetch(`${fbBase()}/players/${k}/sq/${me}.json?print=silent`,{method:'PUT',body:JSON.stringify({t:Date.now(),n:MP.name()})}).catch(()=>{});
+  const ping=()=>fbReq(`players/${k}/sq/${me}`,'PUT',{t:Date.now(),n:MP.name()},'print=silent').catch(()=>{});
   ping();SPEC.rlPing=setInterval(ping,5000);SPEC.rlLast=Date.now();SPEC.rlQ=0;
   let es;try{es=new EventSource(`${fbBase()}/players/${k}/sr.json`);}catch(e){return;}SPEC.es=es;
   es.addEventListener('put',ev=>{if(SPEC.es!==es)return;let m,b;try{m=JSON.parse(ev.data);}catch(e){return;}
@@ -234,7 +234,7 @@ function specRelayStart(){if(!SPEC.on||SPEC.es||!fbOn())return;const k=encodeURI
   es.onerror=()=>{};   // si ricollega da solo
   clearInterval(SPEC.rlWd);SPEC.rlWd=setInterval(()=>{if(SPEC.on&&SPEC.mode==='relay'&&Date.now()-SPEC.rlLast>12000)specExit(`${SPEC.name} non è più raggiungibile`,'');},2000);}
 function specRelayStop(){clearInterval(SPEC.rlPing);clearInterval(SPEC.rlWd);const es=SPEC.es;SPEC.es=null;try{es&&es.close();}catch(e){}
-  if(SPEC.key&&fbOn())fetch(`${fbBase()}/players/${encodeURIComponent(SPEC.key)}/sq/${encodeURIComponent(nameKey(MP.name()))}.json`,{method:'DELETE'}).catch(()=>{});}
+  if(SPEC.key&&fbOn())fbDel(`players/${encodeURIComponent(SPEC.key)}/sq/${encodeURIComponent(nameKey(MP.name()))}`).catch(()=>{});}
 function specRelayMsg(b){if(!SPEC.on||SPEC.mode==='p2p'||!b)return;
   if(!SPEC.mode)SPEC.mode='relay';   // il collegamento diretto intanto continua a provare: appena si apre si passa a quello
   SPEC.rlLast=Date.now();if(b.q&&b.q===SPEC.rlQ)return;SPEC.rlQ=b.q;
@@ -369,9 +369,9 @@ const _padBackSp=padBack;padBack=function(){if(SPEC.on){specExit();return true;}
 
 /* ---------- ponte via Firebase, lato di chi scala ----------
    ogni 3 s guarda se qualcuno ha chiesto di guardarlo (players/<io>/sq); se sì, 4 volte al secondo scrive la partita in players/<io>/sr */
-const relayUrl=()=>`${fbBase()}/players/${encodeURIComponent(nameKey(MP.name()))}/sr.json`;
-function relayPut(b){RL.busy=true;return fetch(relayUrl()+'?print=silent',{method:'PUT',body:JSON.stringify({ts:Date.now(),d:JSON.stringify(b)})}).catch(()=>{}).finally(()=>{RL.busy=false;});}
-function relayEnd(){relayPut({q:++RL.q,si:specInfo()});RL.who.clear();RL.n=0;setTimeout(()=>{if(!RL.on)fetch(relayUrl(),{method:'DELETE'}).catch(()=>{});},8000);}
+const relayPath=()=>`players/${encodeURIComponent(nameKey(MP.name()))}/sr`;
+function relayPut(b){RL.busy=true;return fbReq(relayPath(),'PUT',{ts:Date.now(),d:JSON.stringify(b)},'print=silent').catch(()=>{}).finally(()=>{RL.busy=false;});}
+function relayEnd(){relayPut({q:++RL.q,si:specInfo()});RL.who.clear();RL.n=0;setTimeout(()=>{if(!RL.on)fbDel(relayPath()).catch(()=>{});},8000);}
 setInterval(async()=>{if(!fbOn()||!store.get('nameok',false))return;const run=specInRun();if(!run&&!RL.on)return;
   let sq=null;try{sq=await fbGet('players/'+encodeURIComponent(nameKey(MP.name()))+'/sq');}catch(e){return;}
   const now=Date.now(),act=Object.entries(sq||{}).filter(([k,v])=>v&&Math.abs(now-(v.t||0))<30000);

@@ -97,7 +97,7 @@ updHeroVisual=function(dt){const R0=hero,M0=R0&&R0.mv;if(M0){if(M0.giu){R0.pelvi
   else if(st==='climb'&&P.dead!==true){const v=Math.max(.8,Math.hypot(P.vx,0)),g=passoDi(v);M.cs=((M.cs||0)+dt*v/g.len)%1;M.sa=Math.min(1,(M.sa||0)+dt/.12);const piano=P.climbTurn>.02,f=P.face;
     passi(R,M,M.sa,M.cs,g,piano?null:z=>clamp(Math.floor((P.x+f*z-STAIR_X0)/STAIR_W)+1,0,STAIR_N)*STAIR_RISE-P.y);if(piano)M.sa=Math.max(.6,M.sa);}
   else{M.sa=0;M.w=fermo?Math.min(1,M.w+dt/(A||M.ul&&G.time-M.ut<.12?.03:.08)):0;if(!fermo&&M.pi)M.pi=null;piedi(R,M,dt,M.w*M.w*(3-2*M.w),!!A);}
-  const ty=G.weapon.type,due=TWO_H[ty]&&!R.shield&&!P.dead&&!P.dragon&&!(P.throwT>0)&&st!=='select',want=due&&((A&&A.hand!=='B')||P.onGround&&!(P.dashT>0)&&(an.calm||0)<.5||!P.onGround)?1:0;M.h+=(want-M.h)*Math.min(1,dt*(want?18:9));
+  const ty=G.weapon.type,due=TWO_H[ty]&&!R.shield&&!P.dead&&!P.dragon&&!(P.throwT>0)&&!(typeof msInPosa==='function'&&msInPosa())&&st!=='select',want=due&&((A&&A.hand!=='B')||P.onGround&&!(P.dashT>0)&&(an.calm||0)<.5||!P.onGround)?1:0;M.h+=(want-M.h)*Math.min(1,dt*(want?18:9));
   M.ord=R.arms[1].sh.rotation.order;if(due)mano(R,M,M.h,dt);else M.ord=null;
   // tendere l'arco: la mano va alla corda e torna indietro
   if(ty==='arco'&&A&&R.wpnF){const k=A.t<A.wind?clamp(A.t/A.wind,0,1):Math.max(0,1-(A.t-A.wind)/.07),b=R.arms[1];if(k>0){R.chest.updateMatrixWorld(true);mnI.copy(R.chest.matrixWorld).invert();mnP.set(0,0,-.40-.26*easeOutCubic(k));R.wpnF.localToWorld(mnP).applyMatrix4(mnI).sub(b.sh.position);mvSalva(M.S,b.sh);mvSalva(M.S,b.el);catena2(b.sh,b.el,mnP,.34,.335,-1,Math.min(1,k*2.2));}}

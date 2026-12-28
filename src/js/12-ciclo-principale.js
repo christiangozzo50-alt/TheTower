@@ -23,7 +23,7 @@ function pixResize(w,h){try{if(PIX.rt){PIX.rt.depthTexture&&PIX.rt.depthTexture.
 function pixRender(){if(!PIX.ok||!PIX.rt){renderer.render(scene,camera);return;}
   try{renderer.setRenderTarget(PIX.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);PIX.mat.uniforms.cn.value=camera.near;PIX.mat.uniforms.cf.value=camera.far;renderer.render(PIX.scene,PIX.cam);}
   catch(e){PIX.ok=false;renderer.setRenderTarget(null);renderer.render(scene,camera);}}
-function resize(){const w=innerWidth,h=innerHeight,k=clamp(h/300,1.5,4)*(window.__qRes||1),lw=Math.round(w/k),lh=Math.round(h/k);
+function resize(){const w=innerWidth,h=schermoH(),k=clamp(h/300,1.5,4)*(window.__qRes||1),lw=Math.round(w/k),lh=Math.round(h/k);
   renderer.setPixelRatio(1);renderer.setSize(lw,lh,false);canvas.classList.add('pix');pixResize(lw,lh);
   camera.aspect=w/h;camera.updateProjectionMatrix();checkRotate();}
 addEventListener('resize',resize);resize();
@@ -57,6 +57,8 @@ function updHud(){updAbilBar();
   const k=Math.max(0,P.hp/S.maxHp);
   $('hpFill').style.transform=`scaleX(${k})`;$('hpLag').style.transform=`scaleX(${k})`;$('hpText').textContent=`${Math.ceil(P.hp)} / ${Math.round(S.maxHp)}`;
   $('stamFill').style.transform=`scaleX(${Math.max(0,P.stam/S.stamMax)})`;
+  {const pr=prog(G.cls.id),mx=pr.lv>=MAX_LV,row=$('xpRow'),k2=G.cls.id+pr.lv;$('xpFill').style.transform=`scaleX(${mx?1:clamp(pr.xp/xpNeed(pr.lv),0,1)})`;
+   if(row._k!==k2){const su=row._c===G.cls.id&&pr.lv>row._l;row._k=k2;row._c=G.cls.id;row._l=pr.lv;$('xpN').textContent=pr.lv;$('xpMax').hidden=!mx;row.classList.remove('su');if(su){void row.offsetWidth;row.classList.add('su');}}}
   $('upFill').style.transform=`scaleX(${Math.min(1,G.upKills/G.upNeed)})`;
   const cOn=G.cmb>=2&&G.time-G.cmbT<1.6;$('combo').classList.toggle('show',cOn);if(cOn)$('comboN').textContent=G.cmb;
   const n=aliveCount()+G.queue.length;
@@ -179,7 +181,7 @@ function frame(now){
   let rdt=Math.min(0.033,(now-last)/1000);last=now;{const L_=window.__LAB;if(L_&&L_.on){rdt=L_.step?1/60:L_.pause?0:rdt*L_.ts;L_.step=false;}}PAD.rep-=rdt;try{pollPad();}catch(e){}PAD.latch={};xrayTick(rdt);if(G.deathSlow>0)G.deathSlow-=rdt;
   G.killcamCd=(G.killcamCd||0)-rdt;if(G.killcam){G.killcam.t-=rdt;if(G.killcam.t<=0||G.state!=='play')finishKillcam();}
   if(G.abilSlow>0)G.abilSlow-=rdt;if(G.finT>0){G.finT-=rdt;if(G.state!=='play')G.finT=0;}
-  const dt=G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
+  const dt=(SPEC.on&&G.specTs!=null)?rdt*G.specTs:G.killcam?rdt*0.18:G.finT>0?rdt*0.22:G.deathSlow>0?rdt*0.3:G.abilSlow>0?rdt*0.35:rdt;G.time+=dt;
   if(G.state==='play'||G.state==='cellar'){if(G.hitstop>0)G.hitstop-=dt;else update(dt);}
   else if(G.state==='climb'){updClimb(dt);updOrbs(dt);}
   else if(G.state==='enter')updEnter(dt);

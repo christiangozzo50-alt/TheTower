@@ -107,7 +107,7 @@ function crateShow(cr,o){cfClose(true);const R=RARITY[o.rarity],m=crateModel(cr.
   const inner=mesh(new THREE.PlaneGeometry(1.18,0.74),new THREE.MeshBasicMaterial({color:R.hex}),0,0.725,0,m,true);inner.rotation.x=-Math.PI/2;inner.visible=false;
   const st={t:0,rat:0,burst:false,ang:0,vel:0,show:false,bt:0,ch:0,conf:0};CF.st=st;CF.W=W;let last=performance.now(),land=false;
   const spark=(n,sp)=>{const w=fx.width/2,h=fx.height*0.56;for(let i=0;i<n;i++){const a=Math.random()*TAU,s=(0.3+Math.random())*sp;CF.sparks.push({x:w,y:h,vx:Math.cos(a)*s,vy:Math.sin(a)*s-sp*0.55,l:0.5+Math.random()*0.8,c:Math.random()<0.6?R.css:'#ffd27a',z:2+Math.random()*3});}};
-  fx.width=Math.ceil(innerWidth/2);fx.height=Math.ceil(innerHeight/2);
+  fx.width=Math.ceil(innerWidth/2);fx.height=Math.ceil(schermoH()/2);
   const boom=()=>{st.burst=true;st.bt=0;st.ang=-0.15;st.vel=-24;P_.lock.forEach(x=>x.visible=false);inner.visible=true;box.classList.add('open');const f=$('cfFlash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
     spark(70+o.rarity*40,fx.height*(0.9+o.rarity*0.12));sfx('chestBurst');sfx('chest');if(o.rarity>=3)sfx('chestEpic');padRumble(0.5+o.rarity*0.12);$('cfSkip').hidden=true;
     box.classList.remove('charge');if(tier>=1){box.classList.add('shake');CF.rings.push({t:0,d:0.8});}
@@ -258,17 +258,17 @@ function askRevive(die){P.hp=0;P.atk=null;P.vx=0;G.state='ask';showMeds(false);
   const back=()=>{G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();canvas.focus();};
   askOpen({icon:'sh-stone',ey:'Pietra della rinascita',t:'Stai per cadere',d:`Vuoi usare una pietra e rinascere sul posto con metà vita? Ne hai ${STONES.n}.`,yes:'Rinasci',no:'Lascia perdere',time:MP.live()?8:0,
     onYes(){back();STONES.n--;saveStones();G.runRevived=true;startRebirth();},onNo(){back();die();}});}
-/* ---------- sigillo del santuario: raro dai guardiani, fa partire dal primo santuario ---------- */
-var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.03,saveWarp=()=>store.set('warp',WARP);
+/* ---------- sigillo del santuario: ogni tanto dai guardiani, fa partire dal primo santuario ---------- */
+var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.06,saveWarp=()=>store.set('warp',WARP);
 G.warpTo=0;G.warpOk=false;
 const _srW=startRun;startRun=function(){
   if(WARP.n>0&&!(TORRE===2&&T2.piani<WARP_F+100)&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
-    const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';fadeThen(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${PN(WARP_F+(TORRE===2?100:0))}?`,d:`Il sigillo ti porta subito al primo santuario, dove scegli un potenziamento su tre. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${PN(WARP_F+(TORRE===2?100:0))}`,no:`Parti dal piano ${PN(TORRE===2?101:1)}`,onYes(){go(true);},onNo(){go(false);}});return;}
+    const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';partiDa(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
+    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${PN(WARP_F+(TORRE===2?100:0))}?`,d:`Il sigillo ti porta subito al primo santuario: scegli 3 potenziamenti, e un mercante te ne vende altri 3. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${PN(WARP_F+(TORRE===2?100:0))}`,no:`Parti dal piano ${PN(TORRE===2?101:1)}`,onYes(){go(true);},onNo(){go(false);}});return;}
   return _srW.apply(this,arguments);};
-const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){G.warpPick=0;openUpgrade();$('upEyebrow').textContent='Sigillo del Santuario';$('upNext').textContent='Scegli un potenziamento: vale fino alla fine della scalata.';}}};
+const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){const k=4-G.warpN;G.warpN--;G.warpPick=G.warpN>0?0.45:0;openUpgrade();for(const o of offered)G.sigVisti.add(o.id);$('upEyebrow').textContent=`Sigillo del Santuario · scelta ${k} di 3`;$('upNext').textContent='I potenziamenti valgono fino alla fine della scalata.';if(!G.warpN)G.sigDetto=true;}}};
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
-  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();popNum(e.x,e.y+e.h+1.6,'Sigillo del Santuario!','crit');sfx('lvl');setTimeout(()=>toast('Sigillo del Santuario','A inizio scalata puoi partire dal piano '+PN(WARP_F+(TORRE===2?100:0))),1400);}
+  if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();sigCade(e);}      // è già tuo: cade a terra per farsi vedere (file 98e)
   return r;};
 /* ---------- negozio: un frammento alla volta, a caro prezzo ---------- */
 function heroThumb(c){const key='h.'+c.id;if(THUMB[key]!=null)return THUMB[key];try{const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);R.root.rotation.y=R.root.userData.ry||0.5;const fr=psFrame(R.root,1.12,0.75);fr.cy-=0.06;const u=psURL(psShot(R.root,72,96,fr,true));disposeObj(R.root);return THUMB[key]=u;}catch(e){return THUMB[key]='';}}
@@ -314,4 +314,5 @@ if(STATS.best)$('opRecord').textContent='Record: piano '+STATS.best;
 if(document.fonts&&document.fonts.load)document.fonts.load('170px Bungee').then(()=>{drawFloorNumber(G.floor);ctrLast=null;}).catch(()=>{});
 G.fade=1;G.fadeTarget=0;
 if(/debug/.test(location.search+location.hash))window.__T={startBossIntro,finishBossIntro,showTip,gameOver,collectAllItems,dropItem,towerMood,MUS,INV,openWardrobe,applyLoadout,input,MOVES,scene,wallMat,G,P,S,spawnEnemy,startFloor,openChest,prog,useAbility2,spendPoint,STATS,closeLoot,startRun,killEnemy,placeChest,setClass,hitEnemy,pause,resume,CLASSES,cineChoose,ctut:()=>G.ctut&&G.ctut.step,tut:()=>G.tut&&G.tut.step,openWardrobe2:()=>openWardrobe(),useSlot,startAttack,LV_ABIL3,FXL,closeWardrobe,hurtPlayer,UNL,openSelect,renderSelect,addFragment,cage:()=>G.cage&&[G.cage.hits,G.cage.broken,G.cage.c.id],openSafePed,closeSafePed,isSafeFloor,xrayStart,XR,hero,bedInfo:()=>[!!bedWpn,bedWpn&&bedWpn.visible,bedPicked,hero.wpnF&&hero.wpnF.visible]};
+if(window.__T)Object.assign(window.__T,{rarPiu,bendeMul,fuseOk,fuseN,maxRarity,rollRarity});
 

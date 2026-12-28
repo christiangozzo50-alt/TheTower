@@ -77,7 +77,7 @@ killEnemy=function(e){const was=e.dead;const r=_keF(e);if(was||e.pvp!=null)retur
   const k=bestKeyOf(e),b=BEST[k]||(BEST[k]={s:1,k:0});b.k++;bestDirty=true;
   if(e.elite&&!e.summon&&G.scene==='tower'){TRO.elites++;
     // bottino raro: non lo lasciano tutti
-    if(Math.random()<0.2){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,Math.min(4,rollRarity(f,0)+1),f):makeGear(pick(Object.keys(GEAR)),Math.min(4,rollRarity(f,0)+1),f);
+    if(Math.random()<0.05){const f=G.floor,o=Math.random()<0.5?makeWeapon(G.cls.weapon,rarPiu(f),f):makeGear(pick(Object.keys(GEAR)),rarPiu(f),f);
     try{dropItem(o,e.x,e.y+1,0,1);}catch(err){invAdd(o);showPick(o);}}
     if(e.emod==='esplosivo'){burst(e.x,e.y+1,0xff7a2e,40,9,4,0.3);sfx('boom');shake(0.4);
       if(MP.host||!MP.live()){if(!P.dead&&Math.abs(P.x-e.x)<2.4&&P.y<3)hurtPlayer(e.dmg*1.2,e.x,null);
@@ -142,12 +142,12 @@ function travelMerchantModel(){const g=new THREE.Group(),B=c=>new THREE.MeshBasi
   for(const s of [-1,1]){mesh(sph(0.13,10,8),dark,s*0.5,0.86,-0.46,g);mesh(new THREE.CylinderGeometry(0.06,0.07,0.08,10),gold,s*0.5,1.0,-0.46,g,true);}
   g.userData.parts={lamp,gem};return g;}
 function travelPortrait(){if(travelPortrait.v!=null)return travelPortrait.v;try{const m=travelMerchantModel();m.rotation.y=0.3;const u=psURL(psShot(m,48,48,{cx:0.02,cy:1.9,h:1.4,dist:9,oy:0.1},false));disposeObj(m);return travelPortrait.v=u;}catch(e){return travelPortrait.v='';}}
-function buildMerchant(){const x=GATE_X-1.6,g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
+function buildMerchant(){const x=postoMercante(),g=travelMerchantModel();g.position.set(x,0,-1.55);g.rotation.y=-0.3;g.visible=false;levelGroup.add(g);
   const P_=g.userData.parts;G.props.push({o:P_.lamp,flick:1},{o:P_.gem,spin:1.6});
   const l=new THREE.PointLight(0xffc56b,1.1,6,2);l.position.set(1.04,2.1,0.5);g.add(l);
   merchant={g,x,used:false,shown:false};}
 function merchantTrade(){if(!merchant||merchant.used||P.dead)return;const cost=Math.max(1,Math.round(P.hp*0.3));if(P.hp-cost<1)return;
-  P.hp-=cost;merchant.used=true;popNum(P.x,P.y+2.2,'-'+cost,'hurt');const f=G.floor,r=Math.min(4,rollRarity(f,0)+1);
+  P.hp-=cost;merchant.used=true;popNum(P.x,P.y+2.2,'-'+cost,'hurt');const f=G.floor,r=rarPiu(f);
   const o=Math.random()<0.5?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f);invAdd(o);showPick(o);sfx('pick');burst(merchant.x,1.2,0xc7a8ff,30,5,3);
   toast('Affare fatto','Il mercante sparisce nell\'ombra');levelGroup.remove(merchant.g);merchant=null;}
 
@@ -225,7 +225,7 @@ function hordeBossSep(dt){if(!G.horde||(MP.live()&&!MP.host))return;const b=G.en
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const A=b[i],C=b[j],need=(A.w+C.w)/2+2,d=C.x-A.x,ad=Math.abs(d);if(ad>=need||Math.abs(A.y-C.y)>5)continue;
     const s=d>=0?1:-1,p=Math.min(need-ad,16*dt)/2;A.x=clamp(A.x-s*p,-HALF+1.5,GATE_X-1.5);C.x=clamp(C.x+s*p,-HALF+1.5,GATE_X-1.5);}}
 /* premio di fine Orda in base all'ondata raggiunta: rubini sempre, oggetti a soglie (rarità in ordine di estrazione) */
-const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[2]],[15,[2,2]],[20,[3,2]],[30,[3,3]],[40,[4,3]],[50,[4,4]],[65,[5,4]],[80,[5,5]],[100,[6,5]]];
+const HORDE_PRIZES=[[3,[0]],[5,[1]],[10,[1,1]],[15,[2]],[20,[2,1]],[30,[2,2]],[40,[3,2]],[50,[3,3]],[65,[4,3]],[80,[4,4]],[100,[5,4]]];
 function hordePrize(){if(!G.horde||G.hordePaid)return G.hordeResult||null;G.hordePaid=true;
   const W=Math.max(1,G.wave||1),f=Math.min(100,W*2),rub=W*8+Math.floor(W/5)*30;let tier=null,next=null;for(const t of HORDE_PRIZES){if(W>=t[0])tier=t;else if(!next)next=t;}
   const items=(tier?tier[1]:[]).map((r,i)=>i===0?makeWeapon(G.cls.weapon,r,f):makeGear(pick(Object.keys(GEAR)),r,f));
@@ -256,12 +256,13 @@ gameOver=function(){_goH();hordePrizeUi();if(G.horde){$('overSub').textContent=`
 /* ---------- classifica online (Firebase) ---------- */
 const PID=store.get('pid',null)||(()=>{const v=Math.random().toString(36).slice(2,12);store.set('pid',v);return v;})();
 const fbOn=()=>!!FB_URL;
-async function fbGet(path,q){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json${q?'?'+q:''}`);if(!r.ok)throw new Error(r.status);return r.json();}
-async function fbPost(path,body,method){const r=await fetch(`${FB_URL.replace(/\/$/,'')}/${path}.json`,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbGet(path,q){const r=await fbReq(path,'GET',undefined,q);if(!r.ok)throw new Error(r.status);return r.json();}
+async function fbPost(path,body,method){const r=await fbReq(path,method||'POST',body);   // chi scrive si firma: file 19b
+  if(!r.ok)throw new Error(r.status);return r.json();}
 function submitRun(){if(!fbOn()||G.tutorial||G.pvp)return;const mode=G.horde?'orda':(MP.live()||G.runCoop)?'coop':'solo',   // una scalata nata in co-op resta co-op anche se i compagni escono
   f=G.horde?G.wave-1:G.floor;if(f<2)return;
   const path='scores/'+mode,k=encodeURIComponent(nameKey(MP.name())),row={n:MP.name(),c:G.cls.name,f,t:Date.now()};
-  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>fbPost(path,row).catch(()=>{}));}
+  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>{});}
 function lbBest(list,val){const m=new Map();for(const x of list){if(!x||x.n==null)continue;const k=nameKey(x.n),b=m.get(k);if(!b||val(x)>val(b)||(val(x)===val(b)&&(x.t||0)<(b.t||0)))m.set(k,x);}return [...m.values()].sort((a,b)=>val(b)-val(a)||(a.t||0)-(b.t||0)).slice(0,25);}
 async function loadBoard(mode){const box=$('lbList');if(!fbOn()){box.innerHTML='<p class="note">La classifica online non è ancora collegata.</p>';return;}
   box.innerHTML='<p class="note">Carico…</p>';
@@ -280,7 +281,7 @@ const _pvpEndF=pvpEnd;
 pvpEnd=function(win){const was=PV.on;_pvpEndF(win);if(!was)return;const won=win===pvpTeamOf(MP.myPid),old=RATING.r;RATING.r=Math.max(0,RATING.r+(won?25:-20));store.set('pvprating',RATING);
   if(won){TRO.pvpWins++;saveTro();troCheck();}
   setTimeout(()=>{const el=$('pvpList');if(el)el.insertAdjacentHTML('afterend',`<p class="pvp-rank">Rango: <b>${tierOf(RATING.r)}</b> · ${RATING.r} punti (${won?'+25':'-20'})${tierOf(old)!==tierOf(RATING.r)?' · <b>nuovo rango!</b>':''}</p>`);},950);
-  if(fbOn())fbPost(`pvp/${season()}/${PID}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
+  if(fbOn())fbPost(`pvp/${season()}/${encodeURIComponent(nameKey(MP.name()))}`,{n:MP.name(),r:RATING.r,t:Date.now()},'PUT').catch(()=>{});};
 const _onUiF=onUi;
 onUi=function(){_onUiF();const el=$('onRank');if(el)el.textContent=`Il tuo rango PvP: ${tierOf(RATING.r)} · ${RATING.r} punti · stagione ${season()}`;};
 
@@ -398,7 +399,7 @@ const FORGE_X=-11.2,BOARD_X=-1.9;
 /* ---------- fabbro ---------- */
 const FRAG=Object.assign({n:0},store.get('frags',{}));const saveFrag=()=>store.set('frags',FRAG);
 // smontare rende poco e salire costa sempre di più: il fabbro non può creare rarità che la torre non ti ha ancora dato
-const DISM=[1,2,5,12,30,80,200],UPC=[8,25,80,300,1200,4000];
+const DISM=[1,2,5,12,30,80,200],UPC=[8,30,200,1200,4500,15000];   // frammenti per salire di rarità: da Epica in su è una strada lunga
 const forgeBest=()=>Math.max(UNL.best||0,STATS.best||0);
 let fgSel=null;
 function openForge(){if(G.state!=='cellar')return;G.state='forge';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);fgSel=null;renderForge();$('forge').hidden=false;}

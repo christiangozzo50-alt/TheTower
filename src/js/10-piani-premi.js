@@ -44,7 +44,7 @@ function placeChest(boss){
   let x,y=0;
   if(boss)x=-HALF+1.4;
   else if(G.solids.length&&Math.random()<0.5){const s=pick(G.solids);x=rand(s.x1+0.8,s.x2-0.8);y=s.y2;}
-  else x=rand(-HALF+5,GATE_X-3);
+  else for(let k=0;k<20;k++){x=rand(-HALF+5,GATE_X-4);if(!G.entry||Math.abs(x-G.entry.x)>2.6)break;}      // mai davanti a una porta
   spawnChest(x,y,boss);
 }
 let nearChest=null;
@@ -52,7 +52,7 @@ let nearChest=null;
 function chestArrowTick(){const el=$('chestArrow');if(!el)return;let c=null,bd=1e9;
   if(G.state==='play'&&G.scene==='tower'&&G.cleared&&!P.dead)for(const k of G.chests){if(k.open||k.fx||k.dy>0||k.dvy)continue;const d=Math.abs(k.x-P.x);if(d<bd){bd=d;c=k;}}
   if(!c||c===nearChest){if(!el.hidden)el.hidden=true;return;}
-  const [sx,sy]=toScreen(c.x,c.y+(c.boss?2.5:2),-0.5),m=46,W=innerWidth,H=innerHeight,off=sx<m||sx>W-m,cls=off?(sx<m?'l':'r'):'';
+  const [sx,sy]=toScreen(c.x,c.y+(c.boss?2.5:2),-0.5),m=46,W=innerWidth,H=schermoH(),off=sx<m||sx>W-m,cls=off?(sx<m?'l':'r'):'';
   if(el.hidden)el.hidden=false;if(el.className!==cls)el.className=cls;
   el.style.transform=`translate(${clamp(sx,m,W-m)}px,${off?clamp(sy,H*0.25,H*0.72):clamp(sy,70,H-30)}px) translate(-50%,-100%)`;}
 function updChests(dt){
@@ -81,12 +81,12 @@ function updChests(dt){
 const GEAR_RARO=0.7;
 function openChest(c){
   if(c.open)return;c.open=true;STATS.chests++;sfx('chest');burst(c.x,c.y+0.8,0xffd27a,24,5,4,0.4);$('prompt').hidden=true;$('bUse').hidden=true;
-  const f=G.floor,r=c.bonus?rand(0.56,1):Math.random(),minR=c.boss?2:c.bonus?1:0,loot=[];if(Math.random()<(c.boss?0.3:0.06))addFragment(f);
-  if(c.boss){if(G.cage&&!G.cage.broken)G.camFocusPending=true;const nv=novice(),n=1+Math.floor(f/50)+(nv?1:0),mR=Math.min(lootMaxR(f),1+Math.floor(f/30));
+  const f=G.floor,r=c.bonus?rand(0.71,1):Math.random(),minR=c.boss?2:c.bonus?1:0,loot=[];if(Math.random()<(c.boss?0.3:0.06))addFragment(f);
+  if(c.boss){if(G.cage&&!G.cage.broken)G.camFocusPending=true;const nv=novice(),n=1+Math.floor(f/50)+(nv?1:0),mR=1+Math.floor(f/40);
     dropXP(c.x,c.y+1.2,40+f*6);
-    for(let i=0;i<n;i++){const rr=rollRarity(f,mR+(i===0?1:0)),wp=nv&&n>1?i===0:Math.random()<1-0.5*GEAR_RARO;loot.push(wp?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f));}
+    for(let i=0;i<n;i++){const rr=rollRarity(f,mR+(i===0&&f>=15?1:0)),wp=nv&&n>1?i===0:Math.random()<1-0.5*GEAR_RARO;loot.push(wp?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f));}
     burst(c.x,c.y+1,0xffd27a,40,8,6,0.4);shake(0.3);if(f>=TOP_FLOOR)winGame();}
-  else if(r<(novice()?0.25:0.55)){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
+  else if(r<(novice()?0.45:0.70)){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
   else if(r<0.75&&Math.random()>=GEAR_RARO){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
   else if(r<0.75)loot.push(makeGear(pick(Object.keys(GEAR)),rollRarity(f,novice()?1:minR),f));
   else loot.push(makeWeapon(G.cls.weapon,rollRarity(f,novice()?1:minR),f));
@@ -216,8 +216,11 @@ function wrTogli(){if(!wrTry)return;const sk=typeof wrTry==='object';wrTry=null;
 function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k==='weapon'?loadoutWeapon(G.cls):null),R=o?RARITY[o.rarity]:null;
   return `<button class="wslot" data-slot="${k}" aria-pressed="${k===wrSlot}" style="${R?`--rc:${R.css};--rcg:${R.glow}`:''}"><span class="thumb">${o?itemPic(o,SLOT_ICON(k)):svg(SLOT_ICON(k))}</span><span><small>${l}</small><b>${o?o.name:'Vuoto'}${o&&o.up?` <i class="up">+${o.up}</i>`:''}</b></span></button>`;}
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
-function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(o.rarity>=MAX_R)return;const grp=fuseGroup(sel);if(grp.length<5)return;
-  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,5);
+// fusione: 5 uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
+const fuseN=r=>[5,6,8,12,15,15][r]||15;
+const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
+function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
+  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
   INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
@@ -242,7 +245,7 @@ function renderWardrobe(){
     $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
       <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
       ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
-      ${(()=>{const same=fuseGroup(sel);return o.rarity<MAX_R?`<div class="fuse"><span>Fusione: ${Math.min(5,same.length)}/5 oggetti uguali</span>${same.length>=5?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi 5 → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi ${N} → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
     $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
   else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
@@ -298,10 +301,10 @@ function updBarrels(){const A=P.atk;if(!A||A.noHit||!G.barrels||!G.barrels.lengt
     for(let i=0;i<7;i++){const m=new THREE.Mesh(chunkGeo,chunkMat(i%3?0x7a5a3a:0x55443a));m.scale.set(0.5,rand(0.6,1.3),0.25);m.position.set(bx+rand(-.3,.3),0.6,b.g.position.z);scene.add(m);
       G.chunks.push({m,vx:rand(-5,5)+P.face*3,vy:rand(4,9),vz:rand(-1.5,2),rx:rand(-10,10),rz:rand(-10,10),t:0});}
     barrelLoot(bx);}}
-// cosa c'è dentro un barile: 1,5% oggetto, 20% benda, 60,5% esperienza, 18% niente
-function barrelLoot(bx){const r=Math.random(),f=G.floor;
+// cosa c'è dentro un barile: 1,5% oggetto, benda 20% × bendeMul (15% fino al piano 19, 25% dal 20, 30% dal 60), poi esperienza fino all'82%, il resto niente
+function barrelLoot(bx){const r=Math.random(),f=G.floor,rb=0.015+0.2*bendeMul(f);
   if(r<0.015){popNum(bx,2.2,'Oggetto!','xp');openLoot(Math.random()<0.5?{weapon:makeWeapon(G.cls.weapon,rollRarity(f,0),f)}:{gear:makeGear(pick(Object.keys(GEAR)),rollRarity(f,0),f)});}
-  else if(r<0.215){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
+  else if(r<rb){spawnBandage(bx,0);popNum(bx,1.8,'Una benda!','info');}
   else if(r<0.82)dropXP(bx,1,3+Math.round(f*1.1));else popNum(bx,1.8,'Vuoto','info');}
 function updSafe(){nearSafe=null;if(!G.safe||G.state!=='play')return;for(const it of G.safeInter)if(Math.abs(P.x-it.x)<1.8&&P.y<1.6){nearSafe=it;break;}
   const pr=$('prompt');if(nearSafe){pr.hidden=false;$('promptName').textContent=nearSafe.name;$('promptSub').textContent=nearSafe.sub();$('promptKey').textContent=inputLabel('use');$('promptKey').hidden=touchUI();
@@ -317,7 +320,8 @@ function bossLocked(){if(!isBossFloor(G.floor)||G.tutorial)return false;const c=
 function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   G.floor=f;clearActors();buildLevel(f);towerMood(f);
   // entri da una porta nel muro di fondo, in un punto diverso a ogni piano (lontano dal guardiano)
-  const ex=isSafeFloor(f)?-17:isBossFloor(f)?rand(-HALF+3,-HALF+11):rand(-HALF+3,GATE_X-9);   // nei santuari mai dietro piedistallo, letto o armadio
+  const px=()=>isSafeFloor(f)?-17:isBossFloor(f)?postoLibero(-HALF+3,-HALF+11,1.95):postoLibero(-HALF+3,GATE_X-9,1.95);   // dove il muro è libero (file 98f); nei santuari mai dietro piedistallo, letto o armadio
+  const ex=MP.live()&&!G.tutorial?withSeed(MP.seed*977+f*31,px):px();
   buildEntryDoor(ex);keepDoorClear();
   Object.assign(P,{x:ex,y:0,z:-3.6,vx:0,vy:0,atk:null,dashT:0,invul:1.6,kbT:0,face:ex<-4?1:(Math.random()<0.5?1:-1),dragon:null,flipT:0,chargeT:0,spinT:0,throwT:0,plunge:false,punchT:0,onGround:true});
   G.gateMsg=false;
@@ -325,7 +329,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   lockM.emissive.setHex(0xff3b1f);lockM.emissiveIntensity=0.7;ctrLast=null;drawCounter(G.queue.length);
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
-  else if(isBossFloor(f)){placeBandage();if(Math.random()<0.7)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204)placeBandage();   // ai piani 3 e 4 una benda c'è sempre
+  else if(isBossFloor(f)){const nb=1.7*bendeMul(f);for(let i=0;i<Math.floor(nb);i++)placeBandage();if(Math.random()<nb%1)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204*bendeMul(f))placeBandage();   // ai piani 3 e 4 una benda c'è sempre
     if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').innerHTML=PNh(f);$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
@@ -338,6 +342,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
 }
 /* ---------- Porta d'ingresso: sei appena salito dalle scale ---------- */
 function buildEntryDoor(x){
+  if(G.scene==='tower'&&!isSafeFloor(G.floor)){sgombra(x,1.75);sgombra(GATE_X-1,1.5);}
   stoneMat.userData.keep=true;
   const g=new THREE.Group();g.position.set(x,0,0);levelGroup.add(g);const Z=-2.98;
   const voidM=new THREE.MeshBasicMaterial({color:0x050308});
@@ -447,7 +452,8 @@ function updClimb(dt){
   if(P.x>DOOR_X-1.1)P.climbTurn=approach(P.climbTurn,1,dt*2.4);
   if(P.climbTurn>0.35){const s=easeInOutCubic(P.climbTurn);P.z-=dt*2.7*s;P.vx=Math.max(P.vx*0.95,2.2*s+0.6);
     if(P.z<-3.25)P.y=STAIR_TOP+(-3.25-P.z)*0.72;}
-  if(P.z<-3.7&&!G.climbFaded){G.climbFaded=true;fadeThen(G.tutorial?endPrisonTutorial:nextFloor);}
+  if(P.z<-0.9&&!G.climbFaded){   // oltre la finestrella non si vede più: si passa subito al piano dopo
+    G.climbFaded=true;fadeThen(G.tutorial?endPrisonTutorial:nextFloor);}
 }
 /* ---------- Vittoria al piano 100 ---------- */
 function winGame(){G.won=true;G.winT=3.2;sfx('win');setTimeout(collectAllItems,2600);}
@@ -465,10 +471,16 @@ $('winCellar').onclick=()=>{sfx('ui');$('win').hidden=true;G.state='menu';fadeTh
 // le rarità alte compaiono solo dai piani indicati da maxRarity
 // aiuto ai nuovi giocatori: sotto il piano 20 (o con la classe sotto il livello 20) i bottini sono più forti e frequenti
 function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&prog(G.cls.id).lv<20));}
-const lootMaxR=f=>novice()&&f<20?Math.max(maxRarity(f),f>=12?3:f>=6?2:1):maxRarity(f);
-function rollRarity(f,minR){const mx=lootMaxR(f),nv=novice();minR=Math.min(minR||0,mx);
-  const w=[nv?30:55,28+f*0.2,(12+f*0.5)*(nv?1.8:1),(4+f*0.35)*(nv?2:1),1+f*0.2,0.7,0.2].map((v,i)=>i<minR||i>mx?0:v);
-  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i;}return mx;}
+const lootMaxR=f=>maxRarity(f);
+/* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
+   le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
+   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 19 (fusione e fabbro compresi). */
+function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
+  const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
+  const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}
+function rollRarity(f,minR){const p=rarProb(f,minR,novice());let r=Math.random();for(let i=6;i>=0;i--){if(p[i]>0&&(r-=p[i])<0)return i;}return Math.min(minR||0,2,maxRarity(f));}
+// un po' meglio del normale (mercante, élite, guardiani furiosi)
+function rarPiu(f,min){return rollRarity(f,(min||0)+1);}
 function rollUpgrades(n){
   const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):1,out=[];   // a vita piena la Pozione non serve: non esce quasi mai
   while(out.length<n&&list.length){let r=Math.random()*list.reduce((s,u)=>s+weight(u),0);for(let i=0;i<list.length;i++){if((r-=weight(list[i]))<0){out.push(list.splice(i,1)[0]);break;}}}

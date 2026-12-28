@@ -28,7 +28,7 @@ hitEnemy=function(e,base,dir,o){o=o||{};
   if(!e||!cardOn()||e.pvp!=null||o.env)return _hitCard(e,base,dir,o);
   const lx=lvC('esecuz');
   if(lx&&!o.card&&base>0&&e.type!=='boss'&&!e.dead&&!(e.spawnT>0)&&e.maxHp>0&&e.hp/e.maxHp<(lx>1?0.25:0.15)){
-    base=Math.max(base,e.hp+10);o=Object.assign({},o,{unblockable:true});popNum(e.x,e.y+e.h+0.7,'Esecuzione!','crit');fxSlash(e.x,e.y+e.h*0.55,0,0xff4d6d,1.3,0,0.6,0.3);}
+    base=Math.max(base,e.hp+10);o=Object.assign({},o,{unblockable:true});popNum(e.x,e.y+e.h+0.7,'Esecuzione!','crit');if(!fxMossa('esecuzione',e.x,e.y+e.h*0.55,0,0,'samurai'))fxSlash(e.x,e.y+e.h*0.55,0,0xff4d6d,1.3,0,0.6,0.3);}
   const r=_hitCard(e,base,dir,o);
   const lc=lvC('catena');
   if(lc&&o.melee&&!o.card){G.chainN=(G.chainN||0)+1;const evT=lvC('evo_tuono');if(G.chainN>=(evT?3:lc>1?4:5)){G.chainN=0;let from=e;const list=foesNear(e.x,e.y+e.h/2,evT?10:8,e).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x)).slice(0,evT?7:lc>1?5:3);
@@ -37,13 +37,13 @@ hitEnemy=function(e,base,dir,o){o=o||{};
 
 /* ---------- Gelo critico: chiamato dai colpi critici ---------- */
 function cardCrit(e,dir){const lg=lvC('gelo');if(!lg||!cardOn()||!e||(G.frostT||0)>G.time)return;G.frostT=G.time+0.35;
-  const r=lg>1?3.6:2.5,x=e.x,y=e.y+e.h/2;fxRing(x,y,0,0x8fdcff,r,0.4,true);burst(x,y,0xbfeaff,16,5,1,0.2);
+  const r=lg>1?3.6:2.5,x=e.x,y=e.y+e.h/2;if(!fxMossa('gelo',x,y,r,0,'criomante'))fxRing(x,y,0,0x8fdcff,r,0.4,true);burst(x,y,0xbfeaff,16,5,1,0.2);
   for(const t of foesNear(x,y,r,null))cardHit(t,0.12,t.x>=x?1:-1,{effect:'gelo',kb:0.5});}
 
 /* ---------- uccisioni tue: cadaveri esplosivi e rubini ---------- */
 function onMyKill(x,y,e){if(!cardOn())return;
   const lk=lvC('cadaveri');if(lk&&!(e&&e.type==='boss')){const r=lk>1?3:2.2,mul=lk>1?0.8:0.5;
-    setTimeout(()=>{if(!cardOn())return;burst(x,y,0xff7a2e,22,7,3,0.3);burst(x,y,0xffd27a,10,5,2,0.2);fxRing(x,y,0,0xff7a2e,r,0.35,true);sfx('boom');shake(0.15);
+    setTimeout(()=>{if(!cardOn())return;burst(x,y,0xff7a2e,22,7,3,0.3);burst(x,y,0xffd27a,10,5,2,0.2);if(!fxMossa('scoppio',x,y,0,r/2.6,'mago'))fxRing(x,y,0,0xff7a2e,r,0.35,true);sfx('boom');shake(0.15);
       for(const t of foesNear(x,y,r,e))cardHit(t,mul,t.x>=x?1:-1,{kb:7,ky:5});},90);}
   const lr=lvC('rubini');if(lr&&Math.random()<(lr>1?0.28:0.15))addCoins((lr>1?2:1)+Math.floor(G.floor/12)+(e&&e.elite?3:0),x,y+1.2);}
 const _keCard=killEnemy;
@@ -59,17 +59,17 @@ const _hpCard=hurtPlayer;
 hurtPlayer=function(d,fx,eff){if(MP.redir>=0||!lvC('spine')||!cardOn()||P.dead)return _hpCard(d,fx,eff);
   const h0=P.hp,r=_hpCard(d,fx,eff);
   if(P.hp<h0&&fx!=null){const near=foes().filter(e=>Math.abs(e.x-fx)<1.2&&Math.abs(e.x-P.x)<3.2).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
-    if(near){cardHit(near,lvC('spine')>1?1.3:0.7,near.x>=P.x?1:-1,{kb:6});fxSpikes(P.x,P.y,0,0xc9e08a,7,1.2,0.9,0.35);}}
+    if(near){cardHit(near,lvC('spine')>1?1.3:0.7,near.x>=P.x?1:-1,{kb:6});if(!fxMossa('spine',P.x,P.y,0,0,'druido'))fxSpikes(P.x,P.y,0,0xc9e08a,7,1.2,0.9,0.35);}}
   return r;};
 
 /* ---------- ogni fotogramma nella torre: scia di fuoco, turbine ---------- */
 function cardTick(dt){if(!cardOn()||G.state!=='play'){return;}
   // scia di fuoco
   const ls=lvC('scia');if(ls&&P.dashT>0&&!P.dead){G.trailD=(G.trailD||0)+Math.abs(P.vx)*dt;if(G.trailD>1.1&&P.y<2.5){G.trailD=0;
-      addZone({x:clamp(P.x,-HALF+1,GATE_X-1),r:0.85,t:ls>1?3.5:2.5,dmg:weaponDamage()*(ls>1?0.28:0.18),col:0xff7a2e,eff:'fuoco',h:2.2});}}else G.trailD=0.6;
+      addZone({x:clamp(P.x,-HALF+1,GATE_X-1),r:0.85,t:ls>1?3.5:2.5,dmg:weaponDamage()*(ls>1?0.28:0.18),col:0xff7a2e,eff:'fuoco',h:2.2});fxMossa('fiamme',clamp(P.x,-HALF+1,GATE_X-1),0.02,ls>1?3.5:2.5,0.75,'mago');}}else G.trailD=0.6;
   // turbine: il salto a mezz'aria
   const lt=lvC('turbine');if(lt&&!P.onGround&&G.prevAJ!=null&&P.airJumps<G.prevAJ&&!P.dead){const r=lt>1?2.9:2.2,x=P.x,y=P.y+1;
-    fxRing(x,y,0,0x7ff0e4,r,0.35,true);fxSlash(x,y,0,0x7ff0e4,r*0.7,0,0,0.25);burst(x,y,0x7ff0e4,16,6,1,0.1);sfx('swing');
+    if(!fxMossa('giravolta',x,y,r,0,'lanciere')){fxRing(x,y,0,0x7ff0e4,r,0.35,true);fxSlash(x,y,0,0x7ff0e4,r*0.7,0,0,0.25);}burst(x,y,0x7ff0e4,16,6,1,0.1);sfx('swing');
     for(const t of foesNear(x,y,r,null))cardHit(t,lt>1?1.0:0.7,t.x>=x?1:-1,{kb:lt>1?11:7,ky:lt>1?9:6});}
   G.prevAJ=P.airJumps;}   // il famiglio è in 84-famiglio.js
 const _ufCard=updFloor;updFloor=function(dt){_ufCard(dt);try{cardTick(dt);}catch(err){console.warn('carte',err);}};

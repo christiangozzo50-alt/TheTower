@@ -10,16 +10,8 @@ const novOn=()=>G.scene==='tower'&&!G.pvp&&!G.tutorial&&!G.horde;
 
 /* ---------- spiegazioni "Novità" (una volta sola ciascuna) ---------- */
 const NT={q:[],cur:null,t:0,gap:0,seen:store.get('nt-seen',{})||{}};
-// le spiegazioni legate a un piano si buttano se nel frattempo sei passato a un altro (riappariranno la prossima volta)
-function ntip(k,title,text){if(NT.seen[k]||(NT.cur&&NT.cur.k===k)||NT.q.some(x=>x.k===k))return;NT.q.push({k,title,text,f:G.scene==='tower'?G.floor:null});}
-setInterval(()=>{const free=!G.tutorial&&!G.ctut&&(G.state==='play'||G.state==='cellar')&&!(G.finT>0);const box=$('tutBox');
-  if(NT.cur){if(!free){if(!box.hidden)box.hidden=true;return;}
-    if(box.hidden){box.hidden=false;}NT.t-=0.25;if(NT.t<=0){box.hidden=true;NT.cur=null;NT.gap=1.2;document.body.classList.remove('ntip-on');}return;}
-  if(NT.gap>0){NT.gap-=0.25;return;}
-  while(NT.q.length&&NT.q[0].f!=null&&(G.scene!=='tower'||NT.q[0].f!==G.floor))NT.q.shift();
-  if(free&&NT.q.length){NT.cur=NT.q.shift();NT.seen[NT.cur.k]=1;store.set('nt-seen',NT.seen);
-    box.hidden=false;box.classList.remove('done');$('tutStep').textContent='Novità';tutIcona('info');$('tutDots').innerHTML='';$('tutTitle').textContent=NT.cur.title;$('tutText').innerHTML=NT.cur.text;
-    box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');document.body.classList.add('ntip-on');NT.t=Math.min(11,4+NT.cur.text.length/22);sfx('ui');}},250);
+// qui si segnala soltanto che una cosa è comparsa: quando e come spiegarla lo decide 98c-consigli.js, una alla volta
+function ntip(k,title,text){if(!NT.seen[k]&&!NT.q.some(x=>x.k===k))NT.q.push({k,title,text});}
 
 /* ---------- stile del voto, del pannello novità e dei suggerimenti ---------- */
 {const st=document.createElement('style');st.textContent=`
@@ -32,7 +24,7 @@ body.ntip-on #evHud{top:calc(104px + env(safe-area-inset-top,0px))}
 @keyframes grIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(2deg)}20%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
 #newsBox{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,5,10,.72);padding:12px}
 #newsBox[hidden]{display:none}
-#newsBox .nb{max-width:520px;width:100%;max-height:calc(100vh - 24px);overflow:auto;background:#14111b;border:1px solid rgba(255,210,122,.7);padding:14px 18px 16px;color:#f3ead7;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#newsBox .nb{max-width:520px;width:100%;max-height:calc(var(--schH,100vh) - 24px);overflow:auto;background:#14111b;border:1px solid rgba(255,210,122,.7);padding:14px 18px 16px;color:#f3ead7;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #newsBox small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-2,#a99)}
 #newsBox h2{margin:2px 0 10px;font-family:var(--f-display,inherit);font-weight:400;font-size:22px;color:#ffd27a}
 #newsBox ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
@@ -100,7 +92,7 @@ function styleGrade(){const t=G.time-(G.stT0||G.time),par=G.boss0?55:10+3.2*Math
 function showGrade(){const g=styleGrade(),f=G.floor,bonus=g==='S'?25+f:g==='A'?12+Math.round(f/2):g==='B'?5:0;
   gradeFx.style.setProperty('--gc',GRADE_COL[g]);gradeFx.querySelector('.g-l').textContent=g;gradeFx.querySelector('.g-b').textContent=bonus?'+'+bonus+' rubini':'';
   gradeFx.classList.remove('on');void gradeFx.offsetWidth;gradeFx.classList.add('on');sfx(g==='S'?'legend':'pick');if(bonus)addCoins(bonus,P.x,P.y+2.4);
-  ntip('voto','Voto di stile','Alla fine di ogni piano ricevi un voto da D a S: conta quanto sei veloce, quanta vita perdi e le combo più lunghe. Con A e S guadagni rubini.');}
+  if(g==='S'||g==='A')ntip('voto','Voto di stile','Alla fine di ogni piano ricevi un voto da D a S: conta quanto sei veloce, quanta vita perdi e le combo più lunghe. Con A e S guadagni rubini.');}
 function gradeTick(){if(!novOn()||G.safe)return;G.stMax=Math.max(G.stMax||0,G.cmb||0);
   if(G.cleared&&!G.stDone&&G.stT0!=null){G.stDone=true;setTimeout(()=>{if(G.scene==='tower')showGrade();},G.finT>0?900:250);}}
 
@@ -153,7 +145,7 @@ function buildWallHz(x,rw){const M=hzMats(),g=new THREE.Group();g.position.set(x
   return {k:'muro',x,g,slab,pcs,hp:3,rw,state:0,luce,al};}
 // scelta degli oggetti del piano: stessa per tutti in co-op
 function planHazards(f){const out=[];if(isBossFloor(f)||isSafeFloor(f)||PD(f)<2||G.horde)return out;
-  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
+  const used=[GATE_X-1,G.entry?G.entry.x:-HALF+3];if(merchant)used.push(merchant.x);const free=()=>{for(let k=0;k<30;k++){const x=rand(-HALF+3,GATE_X-5);if(used.every(u=>Math.abs(u-x)>4.2)){used.push(x);return x;}}return null;};
   const R=Math.random;
   if(R()<0.55){const n=PD(f)>=8&&R()<0.4?2:1;for(let i=0;i<n;i++){const x=free();if(x!=null)out.push(['barile',x]);}}
   if(R()<0.4){const x=free();if(x!=null)out.push(['lampadario',x]);}
@@ -193,12 +185,12 @@ const BAR_R=5;      // raggio dell'esplosione in metri, uguale per nemici e gioc
 function barrelBoom(h){h.state=2;levelGroup.remove(h.g);const x=h.x,y=0.8;scScoppio(h);
   hzDamage(x,y,BAR_R,e=>hzHit(e,e.type==='boss'?weaponDamage()*3:Math.max(weaponDamage()*3,e.maxHp*0.3),e.x>=x?1:-1,{kb:12,ky:10,effect:'fuoco'}),h.by);
   // a te toglie dal 20% della vita al centro al 5% sul bordo, prima dell'armatura
-  const dg=Math.abs(P.x-x);if(!P.dead&&dg<BAR_R&&P.y<3)hurtPlayer(Math.round(S.maxHp*(.20-.15*dg/BAR_R)),x);
+  const dg=Math.abs(P.x-x);if(!P.dead&&dg<BAR_R&&P.y<3){G.hurtDa='barile';hurtPlayer(Math.round(S.maxHp*(.20-.15*dg/BAR_R)),x);G.hurtDa=null;}
   for(const o of G.haz)if(o!==h&&o.k==='barile'&&o.state===0&&Math.abs(o.x-x)<BAR_R+.2)setTimeout(()=>hzTrigger(o,null,h.by,true),180);}   // reazione a catena (ognuno la calcola da sé)
 function chandCrash(h){h.state=2;const x=h.x;shake(0.5);sfx('slam');sfx('boom');burst(x,0.4,0x8a8279,30,9,3,0.5);burst(x,0.6,0xffc35a,14,6,2,0.3);
   h.g.position.y=0.15;h.g.rotation.z=0.12;h.t=4;
   hzDamage(x,0.8,1.9,e=>hzHit(e,e.type==='boss'?weaponDamage()*4:Math.max(weaponDamage()*4,e.maxHp*0.45),e.x>=x?1:-1,{kb:4,ky:3,stun:1.6}),h.by);
-  if(!P.dead&&Math.abs(P.x-x)<1.6&&P.y<2.5)hurtPlayer(Math.round(S.maxHp*0.15),x);}
+  if(!P.dead&&Math.abs(P.x-x)<1.6&&P.y<2.5){G.hurtDa='lampadario';hurtPlayer(Math.round(S.maxHp*0.15),x);G.hurtDa=null;}}
 function wallBreak(h,by){if(h.state)return;h.state=1;const x=h.x;sfx('slam');shake(0.35);burst(x,1.5,0x8a8279,36,8,3,0.6,-2.7);
   for(const p of h.pcs){const w=new THREE.Vector3();p.getWorldPosition(w);h.slab.remove(p);p.position.copy(w);scene.add(p);G.chunks.push({m:p,vx:rand(-4,4),vy:rand(3,8),vz:rand(2,5),rx:rand(-8,8),rz:rand(-8,8),t:0});}
   h.g.remove(h.slab);
@@ -234,7 +226,7 @@ function hzTick(dt){if(!G.haz||!G.haz.length||G.scene!=='tower')return;if(G.stat
       else if(h.state===2&&h.t>0){h.t-=dt;if(h.t<=0)levelGroup.remove(h.g);}}
     else if(h.k==='spuntoni'){const ph=(now+h.x*0.13)%3.2,up=ph>2.5,warn=ph>2.1&&!up;const ty=up?0:warn?-0.36:-0.60,cal=up?1:clamp((ph-1.3)/.8,0,1);if(h.caldo){h.caldo.opacity=.30+.70*cal*(warn?.7+.3*Math.sin(now*34):1);h.al.material.opacity=up?.75:.10+.55*cal;}h.sp.position.y=lerp(h.sp.position.y,ty,Math.min(1,dt*(up?28:8)));
       if(warn&&Math.random()<0.3)burst(h.x+rand(-1.2,1.2),0.15,0x9aa0aa,1,1.5,1,0);
-      if(up){if(!P.dead&&Math.abs(P.x-h.x)<1.35+P.w/2&&P.y<0.5&&!(P.invul>0))hurtPlayer(Math.round(S.maxHp*0.08),h.x);
+      if(up){if(!P.dead&&Math.abs(P.x-h.x)<1.35+P.w/2&&P.y<0.5&&!(P.invul>0)){G.hurtDa='spuntoni';hurtPlayer(Math.round(S.maxHp*0.08),h.x);G.hurtDa=null;}
         if(!MP.live()||MP.host)for(const e of foes()){if(e.fly)continue;if(Math.abs(e.x-h.x)<1.35+e.w/2&&e.y<0.6&&(h.hit.get(e)||0)<now){h.hit.set(e,now+1);
             const hf=MP.hitFrom;if(MP.live())MP.hitFrom=-1;try{hzHit(e,e.type==='boss'?weaponDamage()*2:Math.max(weaponDamage()*1.5,e.maxHp*0.22),e.x>=h.x?1:-1,{kb:3,ky:9,stun:0.5});}finally{MP.hitFrom=hf;}}}}}
     else if(h.k==='muro'&&h.state===0){const q=.5+.5*Math.sin(now*2.6),v=clamp(1-(Math.abs(P.x-h.x)-3)/9,0,1);if(h.luce){h.luce.opacity=.62+.38*q;h.al.material.opacity=.16+.16*q+.16*v;}if(Math.random()<dt*2.2)burst(h.x+rand(-0.9,0.9),rand(0.6,2.8),Math.random()<.4?0xffd27a:0xb8ac98,2,1.2,1,0.5,-2.6);}   // polvere che cade dalle crepe: un indizio
@@ -247,8 +239,27 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-20';
+const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Skin della bottega rifatte</b>: per tutti gli eroi ogni skin ora ha un nome e pezzi suoi, non solo un altro colore. Corone di ghiaccio, corna di cervo, ali d'angelo, tentacoli, soli neri, spade sospese… più è rara, più ne ha. Chi ne aveva già una la ritrova rifatta.</li>
+<li><b>Primi piani più morbidi</b>: dal piano 3 al 12 i nemici fanno meno male e trovi più bende.</li>
+<li><b>Ultimi livelli più rapidi</b>: dal 70 all'80 serve un terzo di esperienza in meno.</li>
+<li><b>Account per tutti</b>: ora serve per giocare. Il tuo nome, i punteggi e i regali sono solo tuoi e nessuno può usarli al posto tuo.</li>
+<li><b>Partenze a sorpresa</b>: ogni scalata comincia in un modo diverso. Cannone, palloncini, portale, buca… sono 14, ognuna col suo arrivo al primo piano.</li>
+<li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
+<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
+<li><b>Piani medi più giusti</b>: dal piano 20 in su i nemici hanno meno vita e fanno un po' meno male, soprattutto tra il 30 e il 50. Con la bravura si sale anche senza oggetti Epici.</li>
+<li><b>Consigli un po' alla volta</b>: niente più schede prima di salire. Ogni cosa ti viene spiegata quando la incontri, al massimo una per piano, e se muori il consiglio riguarda chi ti ha sconfitto.</li>
+<li><b>Oggetti trovati</b>: mentre combatti non compare più niente. A piano libero un riepilogo ti mostra cosa hai trovato di meglio, e scegli cosa indossare.</li>
+<li><b>Livello in scalata</b>: in alto a sinistra vedi il numero del livello e la barra dell'esperienza. Quella viola sotto è il prossimo potenziamento.</li>
+<li><b>Ladro di tesori</b>: più veloce e furbo. Salta sulle piattaforme, schiva qualche colpo e dopo 15 secondi scappa davvero nel portale: prendilo prima.</li>
+<li><b>Skin nella bottega</b>: ogni giorno 5 skin invece di 3, e nell'anteprima l'eroe fa le sue mosse della selezione della classe.</li>
+<li><b>Rarità delle skin</b>: ogni skin ha la sua rarità, da Comune a Divina, e nell'armadio e nella bottega le trovi in ordine, dalla più rara.</li>
+<li><b>Sigillo del Santuario</b>: ora i guardiani lo lasciano il doppio delle volte. Cade a terra in un raggio azzurro e lo raccogli. Partendo dal piano 13 scegli 3 potenziamenti, e un mercante te ne vende altri 3.</li>
+<li><b>Colpo in basso</b>: se atterri su una piattaforma colpisci chi è lì sopra, non chi sta a terra.</li>
+<li><b>Porte libere</b>: niente più arredi, piattaforme o mercanti davanti alle porte.</li>
+<li><b>Cancello d'uscita</b>: la scala ora sta dietro il muro, e dalla finestrella intravedi gli eroi che salgono.</li>
+<li><b>Regali</b>: dal mercante puoi comprare casse, skin, cosmetici, santuari e oggetti per un altro giocatore, fino a 3 al giorno. Chi li riceve trova un pacco da scartare nel seminterrato.</li>
 <li><b>Famigli</b>: la carta Famiglio ora porta una creatura diversa per ogni eroe. Cresce quando la potenzi, e nel santuario dorme sulla tua spalla.</li>
 <li><b>Avvenimenti rifatti</b>: più rari, ma grossi. Clessidra gigante, ladro col sacco d'oro, totem maledetto, cuore di meteora, il re dei giganti.</li>
 <li><b>Il prigioniero</b>: liberalo e combatte con te fino al guardiano. Poi trova sempre una scusa per andarsene.</li>

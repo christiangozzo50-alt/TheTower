@@ -26,7 +26,7 @@ function baPannelli(){if(!BA.on)return;const o=BA.o,R=RARITY[o.rarity],tag=$('bo
   tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>${R.name}</small><b>${esc(o.name)}</b>`;tag.classList.remove('botto');void tag.offsetWidth;tag.classList.add('botto');
   let st='';try{const it=itemById(eqOf(G.cls.id)[o.slot||'weapon']),cur=it?(it.w||it.g):(o.slot?null:loadoutWeapon(G.cls));st=`<div class="wr-st">${wrStats(o,cur)}</div>`;if(!o.slot&&(o.effect||o.perk))st+=`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`;}catch(e){}
   const k='c:'+BA.cr.id,p=priceOf(k);$('boDet').innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><span class="rr" style="color:${R.css}">${R.name}</span>${st}<span class="bo-d">Lo trovi nell'armadio.</span>`;
-  $('boAct').innerHTML=`<button class="wr-go" data-ba="ok"><b>Continua</b></button><button class="mini bo-altra" data-buy="${k}" ${COINS.n<p?'disabled':''}>Aprine un'altra ${coinI}${fmtC(p)}</button>`;}
+  $('boAct').innerHTML=`<button class="wr-go" data-ba="ok"><b>Continua</b></button><button class="mini bo-altra" data-buy="${k}" ${rubDisp()<p?'disabled':''}>Aprine un'altra ${coinI}${fmtC(p)}</button>`;}
 const _rsBA=renderShop;renderShop=function(){if(BA.on&&(shTab!=='casse'||BO.sel.casse!=='c:'+BA.cr.id)){baPulisci();BO.k=null;}_rsBA.apply(this,arguments);baPannelli();};
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-ba]');if(b){if(b.dataset.ba==='ok'){sfx('ui');baFine();}else if(BA.fase==='trema')BA.t=BA.W;return;}
   // toccare la stessa cassa mentre mostra l'oggetto la richiude

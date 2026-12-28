@@ -60,8 +60,8 @@ function bossBandage(){const B=G.boss,away=B?(P.x<B.x?-1:1):-P.face,x=clamp(P.x+
   spawnBandage(x,0);burst(x,0.6,0x7fe08a,16,4,3,0.3);popNum(x,1.8,'Una benda!','info');}
 function bossBandTick(dt){const B=G.boss;if(!B||B.dead||G.scene!=='tower'||G.tutorial||G.pvp||!(B.maxHp>0)){G.bossBandT=0;return;}
   const fr=B.hp/B.maxHp,th=[0.75,0.5,0.25];B.bandN=B.bandN||0;
-  while(B.bandN<th.length&&fr<th[B.bandN]){B.bandN++;bossBandage();}
-  G.bossBandT=(G.bossBandT||0)+dt;if(G.bossBandT>21){G.bossBandT=0;if(!G.pickups.some(p=>!p.done))bossBandage();}}
+  const bm=bendeMul(G.floor);while(B.bandN<th.length&&fr<th[B.bandN]){B.bandN++;bossBandage();if(Math.random()<bm-1)setTimeout(()=>{if(G.boss===B&&!B.dead)bossBandage();},450);}
+  G.bossBandT=(G.bossBandT||0)+dt;if(G.bossBandT>21/bm){G.bossBandT=0;if(!G.pickups.some(p=>!p.done))bossBandage();}}
 function updPickups(dt){bossBandTick(dt);
   for(const p of G.pickups){p.t+=dt;p.m.position.y=p.y+0.45+Math.sin(p.t*3)*0.12;p.m.rotation.y+=dt*1.6;
     if(!P.dead&&P.hp<S.maxHp&&Math.abs(P.x-p.x)<0.9&&P.y<p.y+1.2&&P.y+P.h>p.y){p.done=true;const h=Math.round(S.maxHp*0.25);heal(h);sfx('bandage');burst(p.x,p.y+0.5,0x7fe08a,14,4,3,0.3);}}
@@ -138,7 +138,7 @@ function applyEffect(e,eff,base,dir,o){
   else if(eff==='gelo'){e.slowT=2.5;burst(e.x,e.y+e.h/2,0x8fdcff,6,3,1,0.3);}
   else if(eff==='vampiro'){heal(Math.max(1,Math.round(base*0.08)),true);}
   else if(eff==='fulmine'&&!o.chained){let best=null,bd=6.5;
-    for(const x of G.enemies){if(x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
+    for(const x of G.enemies){if(!inQuota(x,QPL)||x===e||x.dead||x.spawnT>0)continue;const dd=Math.hypot(x.x-e.x,(x.y+x.h/2)-(e.y+e.h/2));if(dd<bd){bd=dd;best=x;}}
     if(best){lightning(e.x,e.y+e.h/2,best.x,best.y+best.h/2);sfx('zap');hitEnemy(best,base*0.6,dir,{chained:true,kb:2});}}
 }
 function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();}
@@ -147,8 +147,8 @@ function killEnemy(e){UNL.kills++;if(UNL.kills%50===0){saveUnl();checkUnlocks();
   burst(e.x,e.y+e.h*0.5,e.color,boss?60:14,boss?10:6,4);sfx(bony?'bones':'die');
   if(bony)burst(e.x,e.y+1,0xf3ead7,14,5,4);
   if(!e.summon){const base=boss?40+G.floor*4:TYPES[e.type].xp;xpToKiller(e,e.x,e.y+e.h*0.6,base*(1+0.15*(G.floor-1))*(e.elite?2.5:1)*(boss?1:runXpMul()));}
-  if(!boss&&!e.summon&&Math.random()<0.0255)spawnBandage(e.x,0);
-  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.4){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
+  if(!boss&&!e.summon&&Math.random()<0.0255*bendeMul(G.floor))spawnBandage(e.x,0);
+  if(e.elite&&!e.summon&&G.scene==='tower'&&!G.pvp&&novice()&&Math.random()<0.1){const f=G.floor,o=Math.random()<0.4?makeWeapon(G.cls.weapon,rollRarity(f,1),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,1),f);dropItem(o,e.x,e.y+e.h*0.6,0,1);popNum(e.x,e.y+e.h+0.6,'Bottino!','xp');}
   if(!e.summon&&G.scene==='tower'){G.upKills++;if(G.upKills>=G.upNeed&&!G.upPending){G.upKills=0;G.upNeed+=6;G.upPending=true;G.upDelay=0.5;}}
   if(G.weapon&&G.weapon.perk==='schegge'&&G.scene==='tower')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;spawnProj({x:e.x,y:e.y+e.h/2,vx:Math.cos(a)*16,vy:Math.sin(a)*16,w:0.5,h:0.35,dmg:weaponDamage()*0.5,owner:'p',life:0.45,kind:'knife',kb:3});}
   e.parts.bar.visible=false;
@@ -704,7 +704,7 @@ const sonicGeo=new THREE.RingGeometry(0.35,0.6,20,1,-1.1,2.2),sonicMat=new THREE
 const spearGeo=cap3(0.07,1.8,8);spearGeo.rotateZ(Math.PI/2);const spearMat=new THREE.MeshBasicMaterial({color:0x9ff5ec});
 const knifeGeo=new THREE.ConeGeometry(0.07,0.5,8);knifeGeo.rotateZ(-Math.PI/2);const knifeMat=new THREE.MeshBasicMaterial({color:0xd7b8ff});
 const meteorGeo=sph(0.7,20,14),meteorMat=new THREE.MeshBasicMaterial({color:0xff7a2e});
-const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
+const GROUNDED={orb:1,glob:1,bone:1,fire:1,arrow:1,knife:1,bolt:1,cometa:1,spear:1},PARRY={orb:1,arrow:1,bone:1,glob:1,fire:1,bolt:1};
 // colpo magico: nucleo bianco, alone colorato, coda luminosa orientata sulla direzione, scintille dietro
 const boltGeo=sph(0.17,14,10),boltTailGeo=(()=>{const g=new THREE.ConeGeometry(0.2,1.4,12,1,true);g.rotateZ(Math.PI/2);g.translate(-0.62,0,0);return g;})();
 const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMaterial({color:0xffffff}),
@@ -713,8 +713,8 @@ const BOLTM={};const boltMats=c=>BOLTM[c]||(BOLTM[c]={core:new THREE.MeshBasicMa
 function spawnProj(o){
   if(G.scene!=='tower')return;
   o.dead=false;o.hit=new Set();o.g=o.g||0;
-  const pm=o.owner==='p';let m;
-  switch(o.kind){
+  const pm=o.owner==='p';let m=typeof msProiettile==='function'?msProiettile(o):null;   // aspetto nuovo delle mosse rifatte (92)
+  if(!m)switch(o.kind==='cometa'?'bolt':o.kind){
   case 'orb':m=new THREE.Mesh(orbGeo,pm?orbMatP:orbMatE);o.halo=new THREE.Mesh(haloGeo,pm?haloMatP:haloMatE);m.add(o.halo);break;
   case 'wave':m=new THREE.Mesh(waveGeo,waveMat);m.scale.set((o.vx>0?1:-1)*(o.sz||1),o.sz||1,1);break;
   case 'arrow':m=new THREE.Mesh(arrowGeo,arrowMat);break;
@@ -735,14 +735,15 @@ function meteorBoom(p){spray(p.x,0.6,0xff7a2e,12,8,4);burst(p.x,0.4,0xff7a2e,26,
 function updProjs(dt){
   for(const p of G.projs){if(p.dead)continue;
     if(p.ghost&&G.pvp&&p.foe&&!P.dead&&overlap(p.x-p.w/2,p.x+p.w/2,p.y-p.h/2,p.y+p.h/2,P)){p.dead=true;burst(p.x,p.y,p.col||0xff7a2e,10,4,1);continue;}
-    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
+    if(p.homing&&p.owner==='p'&&!(p.ghost&&G.pvp)){let b=null,bd=12;for(const e of foes()){if(!inQuota(e,p.quota))continue;const d=Math.hypot(e.x-p.x,e.y+e.h/2-p.y);if(d<bd){bd=d;b=e;}}
       if(b){const a=Math.atan2(b.y+b.h/2-p.y,b.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}}
     else if(p.homing&&!P.dead){const a=Math.atan2(P.y+1-p.y,P.x-p.x),cur=Math.atan2(p.vy,p.vx),s=Math.hypot(p.vx,p.vy),na=cur+clamp(wrapA(a-cur),-p.homing*dt,p.homing*dt);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s;}
     p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p')boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);else meteorBoom(p);continue;}
+    if(p.quota!=null&&p.y<p.quota-0.05){p.dead=true;burst(p.x,p.quota+0.1,p.col||0xc9a06a,4,2,1);continue;}   // colpo partito da una piattaforma: si ferma lì sopra
+    if(p.kind==='meteor'&&p.y<=0.4){p.dead=true;if(p.owner==='p'){msBoom(p,p.x,0.5);boomAt(p.x,0.5,p.boom||2.2,p.dmg,p.effect,0xff7a2e);}else meteorBoom(p);continue;}
     if(p.kind==='spear'&&p.vy<-5&&p.y<0.2){p.dead=true;burst(p.x,0.2,0x7ff0e4,10,4,2);continue;}
     if(p.life<=0||p.x<-HALF+0.4||p.x>GATE_X||(GROUNDED[p.kind]&&p.y<0.1)){p.dead=true;
-      if(p.boom&&p.owner==='p')boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);
+      if(p.boom&&p.owner==='p'){msBoom(p,p.x,Math.max(0.4,p.y));boomAt(p.x,Math.max(0.4,p.y),p.boom,p.dmg,p.effect,p.col||0xff7a2e);}
       if(p.kind==='bolt')burst(p.x,Math.max(0.2,p.y),p.col||0xb48cff,10,4,1);
       if(p.kind==='orb')burst(p.x,Math.max(0.2,p.y),0xd7a8ff,6,3,1);else if(p.kind==='glob'||p.kind==='fire')burst(p.x,Math.max(0.2,p.y),p.kind==='glob'?0x9ae06a:0xff7a2e,6,3,1);continue;}
     const y1=p.kind==='shock'?p.y:p.y-p.h/2;
@@ -754,11 +755,12 @@ function updProjs(dt){
     }else{
       for(const e of G.enemies){if(e.dead||e.spawnT>0||p.hit.has(e)||(p.ghost&&e.pvp!=null))continue;
         if(overlap(p.x-p.w/2,p.x+p.w/2,y1,y1+p.h,e)){p.hit.add(e);hitEnemy(e,p.dmg,p.vx>0?1:-1,{kb:p.kb||4,effect:p.effect,upx:p.upx});
-          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom)boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
+          if(!p.pierce&&(p.kind==='orb'||p.kind==='knife'||p.kind==='fire'||p.kind==='bolt'||p.kind==='cometa'||p.kind==='arrow'||p.kind==='bone')){p.dead=true;if(p.boom){msBoom(p,p.x,p.y);boomAt(p.x,p.y,p.boom,p.dmg,p.effect,p.col||0xff7a2e);}else if(p.kind==='bolt')burst(p.x,p.y,p.col,12,5,1);break;}}}
       if(p.kind==='shock'&&Math.random()<0.6)burst(p.x,0.2,0x7ff0e4,1,2,2);
       if(p.kind==='spear'&&Math.random()<0.7)burst(p.x-Math.sign(p.vx)*0.8,p.y,0x7ff0e4,1,1,0,0);
     }
     p.mesh.position.set(p.x,p.kind==='shock'?p.y+0.5:p.y,0);
+    if(p.fxa){p.fxa(p,dt);continue;}
     if(p.kind==='wave')p.mesh.material.opacity=Math.min(0.85,p.life*3);
     else if(p.kind==='arrow'||p.kind==='spear'||p.kind==='knife'||p.kind==='sonic')p.mesh.rotation.z=Math.atan2(p.vy,p.vx);
     else if(p.kind==='bolt'){p.mesh.rotation.z=Math.atan2(p.vy,p.vx);if(p.mesh.userData.halo)p.mesh.userData.halo.scale.setScalar(1.15+Math.sin(G.time*30+p.x)*0.15);
@@ -766,6 +768,6 @@ function updProjs(dt){
     else if(p.kind==='bone')p.mesh.rotation.z+=dt*14;
     else if((p.kind==='fire'||p.kind==='meteor')&&Math.random()<0.5)burst(p.x,p.y,0xff7a2e,1,1,1,-0.3);
   }
-  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){scene.remove(G.projs[i].mesh);G.projs.splice(i,1);}}
+  for(let i=G.projs.length-1;i>=0;i--){if(G.projs[i].dead){const q=G.projs[i];scene.remove(q.mesh);if(q.onVia)q.onVia();G.projs.splice(i,1);}}
 }
 

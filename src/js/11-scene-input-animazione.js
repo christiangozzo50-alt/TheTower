@@ -25,7 +25,7 @@ function startRun(){document.querySelector('.floor-label').style.visibility='';G
   ['settings','classes','upgrade','pause','over','loot','win'].forEach(id=>$(id).hidden=true);
   $('cellarHud').hidden=true;$('prompt').hidden=true;$('bUse').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;
   setupAbilUi();showMeds(true);
-  G.warpPick=G.warpTo?0.5:0;clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
+  G.warpPick=G.warpTo?0.5:0;G.warpN=G.warpTo?3:0;G.sigMerc=!!G.warpTo;G.sigVisti=new Set();clearInput();startFloor(G.warpTo||1);G.warpTo=0;canvas.focus();
 }
 function endRun(){
   STATS.runs++;if(G.floor>STATS.best)STATS.best=G.floor;
@@ -65,7 +65,7 @@ const TIPS=[
   ()=>'Quando un nemico si carica per colpire, allontanati o schiva: aspettare il colpo costa caro.',
   ()=>'Le <b>bende</b> curano un quarto della vita. Se hai la vita piena non le raccogli: lasciale lì per dopo.',
   ()=>'Gli oggetti dei forzieri cadono a terra: raccoglili e poi indossali dall\'<b>armadio</b> del seminterrato.',
-  ()=>'Nell\'armadio puoi <b>fondere</b> 5 oggetti con lo stesso nome per ottenerne uno di rarità superiore.',
+  ()=>'Nell\'armadio puoi <b>fondere</b> gli oggetti uguali (5 per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria) per ottenerne uno di rarità superiore.',
   ()=>'Spendi i <b>punti livello</b> al piedistallo del seminterrato: ogni punto ti rende più forte per tutte le scalate.',
   ()=>'Ogni 5 piani ti aspetta un <b>guardiano</b>. Guarda bene i suoi attacchi prima di lanciarti: ognuno ha il suo ritmo e i suoi momenti scoperti.',
   ()=>'Le <b>abilità</b> si ricaricano da sole: usale spesso, non tenerle da parte aspettando il momento perfetto.',
@@ -575,7 +575,7 @@ const TBASE=0.75;
 function applyTouchLayout(){for(const id of TED){const el=$(id),L=SETTINGS.tl&&SETTINGS.tl[id];
   if(L){el.style.left=L.x+'%';el.style.top=L.y+'%';el.style.right='auto';el.style.bottom='auto';el.style.transform=`translate(-50%,-50%) scale(${(L.s||1)*TBASE})`;}
   else{el.style.left=el.style.top=el.style.right=el.style.bottom='';el.style.transform=id==='abilBar'?`translateX(-50%) scale(${isTouch?TBASE:1})`:`scale(${TBASE})`;}}}
-function tedStore(id){const el=$(id),r=el.getBoundingClientRect(),L=SETTINGS.tl[id]||{s:1};L.x=+((r.left+r.width/2)/innerWidth*100).toFixed(2);L.y=+((r.top+r.height/2)/innerHeight*100).toFixed(2);SETTINGS.tl[id]=L;}
+function tedStore(id){const el=$(id),r=el.getBoundingClientRect(),L=SETTINGS.tl[id]||{s:1};L.x=+((r.left+r.width/2)/innerWidth*100).toFixed(2);L.y=+((r.top+r.height/2)/schermoH()*100).toFixed(2);SETTINGS.tl[id]=L;}
 function openTouchEditor(){G.tedit=true;$('abilBar').hidden=false;if(!$('abilBar').children[0].innerHTML)setupAbilUi();$('settings').hidden=true;$('tedit').hidden=false;const T=$('touch');T.hidden=false;T.classList.add('ted');for(const b of ['bAbil2','bAbil3']){$(b).dataset.wasHidden=$(b).hidden?'1':'';$(b).hidden=false;}
   for(const id of TED)if(!SETTINGS.tl[id])tedStore(id);applyTouchLayout();tedPick('bAtk');}
 function closeTouchEditor(){G.tedit=false;$('abilBar').hidden=G.state!=='play';$('abilBar').classList.remove('sel');$('tedit').hidden=true;const T=$('touch');T.classList.remove('ted');for(const b of ['bAbil2','bAbil3'])$(b).hidden=!!$(b).dataset.wasHidden;T.hidden=true;
@@ -584,14 +584,14 @@ function tedPick(id){tedSel=id;for(const x of TED)$(x).classList.toggle('sel',x=
 $('touch').addEventListener('pointerdown',e=>{if(!G.tedit)return;const el=e.target.closest('[data-ed]');if(!el)return;e.preventDefault();e.stopPropagation();
   tedPick(el.dataset.ed);tedDrag={id:el.dataset.ed,pid:e.pointerId};},true);
 addEventListener('pointermove',e=>{if(!tedDrag||e.pointerId!==tedDrag.pid)return;const L=SETTINGS.tl[tedDrag.id];
-  L.x=clamp(e.clientX/innerWidth*100,4,96);L.y=clamp(e.clientY/innerHeight*100,8,96);applyTouchLayout();});
+  L.x=clamp(e.clientX/innerWidth*100,4,96);L.y=clamp(e.clientY/schermoH()*100,8,96);applyTouchLayout();});
 addEventListener('pointerup',e=>{if(tedDrag&&e.pointerId===tedDrag.pid)tedDrag=null;});
 $('tedSize').addEventListener('input',()=>{if(!tedSel)return;SETTINGS.tl[tedSel].s=$('tedSize').value/100;applyTouchLayout();});
 $('tedDone').onclick=()=>{sfx('ui');closeTouchEditor();};
 $('tedReset').onclick=()=>{SETTINGS.tl={};applyTouchLayout();for(const id of TED)tedStore(id);applyTouchLayout();tedPick(tedSel||'bAtk');};
 $('touchEdit').onclick=()=>{sfx('ui');openTouchEditor();};
 applyTouchLayout();
-function checkRotate(){const portrait=isTouch&&innerHeight>innerWidth*1.05;$('rotate').hidden=!portrait;if(portrait)pause();}
+function checkRotate(){const portrait=isTouch&&schermoH()>innerWidth*1.05;$('rotate').hidden=!portrait;if(portrait)pause();}
 
 /* =========================================================
    ANIMAZIONE DELL'EROE
@@ -796,6 +796,7 @@ function updHeroVisual(dt){
   if(P.chargeT>0){t.lean=0.6;t.hF=-0.9;t.kF=0.9;t.hB=0.8;t.kB=0.5;t.crouch=0.14;t.shB=-1.5;t.elB=-0.3;t.shF=-0.2;t.elF=-0.6;}
   if(P.spinT>0){t.shF=-1.57;t.elF=0;t.wrF=0;t.shB=-1.57;t.elB=-0.2;t.crouch=0.1;t.hF=-0.3;t.kF=0.4;t.hB=0.3;t.kB=0.4;rotY+=(1.4-P.spinT)*TAU*2.5;m.rotation.y=rotY;}
   if(P.throwT>0){const k=P.throwT/0.32;t.shF=lerp(-1.3,-2.9,k);t.elF=lerp(0,-0.5,k);t.wrF=lerp(-0.3,0,k);t.lean=lerp(0.35,-0.2,k);t.hF=-0.5;t.kF=0.4;t.hB=0.5;t.kB=0.3;}
+  if(typeof msPosa==='function')msPosa(t);   // posa propria della mossa speciale (93-mosse-vive.js)
   if(P.dead&&window.__ANIMV!==1)deathPose(t,dt);else if(P.dead){t.kF=0.9;t.kB=0.6;t.shF=-2.2;t.shB=-2.6;t.elF=-0.5;t.elB=-0.4;t.head=-0.3;}
   let ap=null;
   if(A&&special!=='sleep'){ap=atkPose(A);t.lean+=ap.lean;t.twist=ap.tw;t.hF=lerp(t.hF,-0.5,ap.st);t.kF=lerp(t.kF,0.45,ap.st);t.hB=lerp(t.hB,0.5,ap.st);t.kB=lerp(t.kB,0.22,ap.st);t.crouch=Math.max(t.crouch,(0.08+ap.cr)*ap.st);

@@ -112,7 +112,7 @@ function opPixel(){
   let pending=0,W=0,H=0,s=1,ox=0,oy=0,img=null,lut=null,bad=false;
   for(const it of items)if(it.parts){it.img=it.parts.map(h=>{const im=new Image();pending++;im.onload=im.onerror=()=>{pending--;if(!pending)size();};
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`${head}<g transform="translate(${it.T[0]},${it.T[1]})">${h}</g></svg>`);return im;});}
-  function size(){if(pending)return;const px=clamp(innerHeight/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(innerHeight/px);cv.width=W;cv.height=H;
+  function size(){if(pending)return;const px=clamp(schermoH()/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(schermoH()/px);cv.width=W;cv.height=H;
     s=Math.max(W/1600,H/940);ox=(W-1600*s)/2;oy=(H-940*s)/2;
     for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}return c;});}
   addEventListener('resize',()=>{if(!$('opener').hidden)size();});
@@ -179,7 +179,7 @@ const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
 // punti: 1 per livello fino al 40, 2 dal 41 in su (119 in tutto al livello 80); in ogni statistica se ne mettono al massimo 20
 const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
-const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD);   // ogni livello costa sempre di più
+const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD*(lv>=70?2/3:1));   // ogni livello costa sempre di più; gli ultimi dieci un terzo in meno
 const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
 // i punti dei livelli si spendono su queste statistiche

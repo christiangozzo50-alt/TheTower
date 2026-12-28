@@ -49,8 +49,8 @@ const UP_COSTO=[15,35,80,170,340,650,1200],UP_CAMPI=['dmg','hp','armor','atkSpd'
 const upCosto=o=>{const v=UP_COSTO[o.rarity]*Math.pow((o.up||0)+1,1.6),q=v<200?5:v<2000?10:50;return Math.round(v/q)*q;};
 function upMetti(o,n){if(!o.b0){o.b0={};for(const k of UP_CAMPI)if(typeof o[k]==='number')o.b0[k]=o[k];}
   for(const k in o.b0)o[k]=k==='dmg'||k==='hp'?Math.max(o.b0[k]+(n?1:0)*(k==='dmg'?1:0),Math.round(o.b0[k]*(1+UP_K*n))):+(o.b0[k]*(1+UP_K*n)).toFixed(4);if(n)o.up=n;else{delete o.up;delete o.b0;}return o;}
-function upHTML(it,o){const n=o.up||0,p=upCosto(o),si=COINS.n>=p,col=RARITY[o.rarity].css;
+function upHTML(it,o){const n=o.up||0,p=upCosto(o),si=rubDisp()>=p,col=RARITY[o.rarity].css;
   return `<div class="wr-up" style="--rc:${col}"><div class="pips">${Array.from({length:UP_MAX},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</div>${n>=UP_MAX?'<span class="mx">Potenziamento al massimo</span>':`<button data-up="${it.id}" ${si?'':'disabled'}><b>Potenzia a +${n+1}</b><span><i class="cn" aria-hidden="true"></i> ${fmtC(p)}</span></button>${si?'':'<small>Ti mancano '+fmtC(p-COINS.n)+' rubini</small>'}`}</div>`;}
-function upPaga(id){const it=itemById(id);if(!it)return false;const o=it.w||it.g,p=upCosto(o);if((o.up||0)>=UP_MAX||COINS.n<p)return false;COINS.n-=p;saveCoins();coinHud();tributo(p);upMetti(o,(o.up||0)+1);
+function upPaga(id){const it=itemById(id);if(!it)return false;const o=it.w||it.g,p=upCosto(o);if((o.up||0)>=UP_MAX||rubDisp()<p)return false;COINS.n-=rubSpesa(p);saveCoins();coinHud();tributo(p);upMetti(o,(o.up||0)+1);
   sfx(o.up>=UP_MAX?'legend':'lvl');SALA.gesto={k:wrSlot,t:0,d:1.25};salaLampo(RARITY[o.rarity].hex,true);if(o.up>=UP_MAX)toast(`${o.name} +${o.up}`,'Potenziamento al massimo');return true;}
 const _uiUp=upgradeItem;upgradeItem=function(o){const n=o.up||0;if(n)upMetti(o,0);const r=_uiUp.apply(this,arguments);if(n)upMetti(o,n);return r;};
