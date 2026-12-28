@@ -83,7 +83,7 @@ function passi(R,M,peso,cyc,g,quota){const L=R.legs,mo=R.model;if(!(peso>.01)||!
   M.ut=G.time;}
 /* ---------- mano libera sull'arma ---------- */
 const mnP=new THREE.Vector3(),mnS=new THREE.Vector3(),mnI=new THREE.Matrix4();
-const PRESA={ascia:[-.34,.12],martello:[-.34,.12],lancia:[.40,-.40],falce:[-.46,.22],katana:[.115,.10],spada:[.125,.11]};
+const PRESA={pala:[-.38,.16],ascia:[-.34,.12],martello:[-.34,.12],lancia:[.40,-.40],falce:[-.46,.22],katana:[.115,.10],spada:[.125,.11]};
 function mano(R,M,w,dt,W_,A){W_=W_||R.wpnF;if(!(w>.01)||!W_||!R.arms[1])return;const b=R.arms[1];A=A||PRESA[G.weapon.type];if(!A)return;R.chest.updateMatrixWorld(true);mnI.copy(R.chest.matrixWorld).invert();mnS.copy(b.sh.position);
   let best=null,bd=9;const n=9;for(let i=0;i<n;i++){const y=lerp(A[0],A[1],i/(n-1));if(Math.abs(y)<.10)continue;mnP.set(0,y/(W_.scale.y||1),0);W_.localToWorld(mnP).applyMatrix4(mnI).sub(mnS);const d=mnP.length(),c=Math.max(0,d-.60)*4+Math.abs(y-(M.my==null?A[0]:M.my))*.35+Math.abs(y-A[0])*.12;if(c<bd){bd=c;best=y;}}
   if(best==null)return;M.my=M.my==null?best:M.my+(best-M.my)*Math.min(1,dt*18);mnP.set(0,M.my/(W_.scale.y||1),0);W_.localToWorld(mnP).applyMatrix4(mnI).sub(mnS);const fuori=Math.max(0,mnP.length()-.655);w*=1-clamp((fuori-.06)/.24,0,1);if(w<.01)return;

@@ -839,7 +839,7 @@ function setBlanket(m,k){const pos=m.geometry.attributes&&m.geometry.attributes.
     a[i]=x;a[i+1]=y;a[i+2]=z;}
   pos.needsUpdate=true;m.geometry.computeVertexNormals();}
 // l'arma appoggiata accanto al giaciglio: l'eroe la prende appena si alza
-const BED_LEN={spada:1.45,ascia:1.45,lancia:2.26,martello:1.37,falce:1.82,katana:1.52,pugnali:0.62,arco:0.62};
+const BED_LEN={pala:1.45,spada:1.45,ascia:1.45,lancia:2.26,martello:1.37,falce:1.82,katana:1.52,pugnali:0.62,arco:0.62};
 let bedWpn=null,bedPicked=false;
 function placeBedWeapon(){if(bedWpn){scene.remove(bedWpn);disposeObj(bedWpn);bedWpn=null;}const w=G.weapon;if(!w||BED_LEN[w.type]==null)return;
   const a=applyVariant(buildWeaponMesh(w.type,w.rarity,w.effect),w);bedWpn=a.g;bedWpn.position.set(-8.5,BED_LEN[w.type],-0.55);bedWpn.rotation.set(0,0.5,0.16);scene.add(bedWpn);}
@@ -874,7 +874,7 @@ function updBear(on,R,dt,run,speed){
   B.body.rotation.x=lerp(B.body.rotation.x,bx,damp(dt,14));B.head.rotation.x=lerp(B.head.rotation.x,hx+Math.sin(G.time*2)*0.04,damp(dt,12));
   B.body.position.y=Math.abs(s)*0.08*amp;
 }
-const RUN_TILT={spada:1.05,katana:1.15,ascia:1.0,martello:1.0,falce:1.35,lancia:1.3,arco:1.5};
+const RUN_TILT={pala:1.0,spada:1.05,katana:1.15,ascia:1.0,martello:1.0,falce:1.35,lancia:1.3,arco:1.5};
 function runArms(t,ph,amp){
   const ty=G.weapon.type,id=G.cls.id,sw=Math.sin(ph),bl=o=>{for(const k in o)t[k]=lerp(t[k],o[k],amp);};
   if(ty==='pugnali'){bl({shF:0.95+sw*0.08,elF:-0.25,wrF:0.4,shB:0.9-sw*0.08,elB:-0.25,wrB:0.4});return;}      // corsa del ninja: braccia tese all'indietro

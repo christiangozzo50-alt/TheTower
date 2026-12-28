@@ -16,6 +16,7 @@ const CN_I={
  barile:'<path d="M6 3h12c2 5 2 13 0 18H6C4 16 4 8 6 3z" fill="#b8322a"/><path d="M4.7 8h14.6M4.7 16h14.6" stroke="#3c3c44" stroke-width="1.8"/><path d="M12 8.8c2.6 2.4 2.6 5.6 0 6.4-2.6-.8-2.6-4 0-6.4z" fill="#ffc35a"/>',
  lampad:'<path d="M12 1v8M12 9 4 14M12 9l8 5" stroke="#9aa0aa" stroke-width="1.6" fill="none"/><path d="M3 15h18" stroke="#9aa0aa" stroke-width="2.6"/><path d="M5 13c-1.5-2 0-3.5 0-4.5 1 1.2 1.5 3 0 4.5zM19 13c-1.5-2 0-3.5 0-4.5 1 1.2 1.5 3 0 4.5zM12 14c-1.5-1.6 0-3 0-4 1 1 1.5 2.7 0 4z" fill="#ffc35a"/>',
  spunt:'<path d="m2 19 3.3-13L8.6 19zM8.7 19 12 6l3.3 13zM15.4 19 18.7 6 22 19z" fill="#c4ccd8"/><path d="M1 20.5h22" stroke="#c2301e" stroke-width="2.6"/>',
+ colata:'<path d="M5 2h14l-3 7H8z" fill="#7a6a62"/><path d="M10 9h4v9h-4z" fill="#ff8a2a"/><path d="M3 18.500h18v2.500H3z" fill="#ffc85a"/>',
  muro:'<path d="M2 4h20v16H2z" fill="#6a6474"/><path d="M2 9.3h20M2 14.7h20M8 4v5.3M15 9.3v5.4M7 14.7V20" stroke="#2a2632" stroke-width="1.3"/><path d="m11 4 2.5 4.5-3.5 3.5 3.5 3.5L11.5 20" stroke="#ffc45a" stroke-width="2" fill="none"/>',
  carta:'<rect x="5" y="2" width="14" height="20" fill="#1c1826" stroke="#8fd0ff" stroke-width="1.6"/><path d="M13 5.5 8.5 13H12l-1 5.5 4.5-7.5H12z" fill="#8fd0ff"/>',
  voto:'<circle cx="12" cy="12" r="10" fill="none" stroke="#ffd27a" stroke-width="1.6"/><path d="M15.5 8.3c-1.2-1.9-6.3-1.9-6.3.9 0 2.9 6.4 1.9 6.4 5 0 3-5.6 3-7.2.6" fill="none" stroke="#ffd27a" stroke-width="2.4"/>',
@@ -30,6 +31,7 @@ const GU_T={
  bende:{d:'inizio',i:'benda',t:'Bende dal guardiano',x:()=>'Ne lascia cadere quando scende al 75%, 50% e 25% di vita.'},
  avviso:{d:'inizio',i:'stella',t:'Stella gialla: schiva!',x:()=>'Schiva quando l\'anello si chiude: il colpo dopo è un contrattacco.',tasto:'dash'},
  'avviso-r':{d:'inizio',i:'escl',t:'Punto rosso: via di lì!',x:()=>'Il colpo prende tutta la zona. Allontanati o salta.'},
+ colate:{d:'inizio',i:'colata',t:'Colate di metallo',x:()=>'Quando una bocca sul soffitto <b>gocciola</b>, sta per versare. Il metallo brucia te ma anche i nemici: attirali lì sotto.'},
  spuntoni:{d:'inizio',i:'spunt',t:'Spuntoni',x:()=>'Feriscono chi ci sta sopra. Scaraventaci i nemici.'},
  barile3:{d:'inizio',i:'barile',t:'Barile rosso',x:()=>'Colpiscilo e scappa: esplode dopo un secondo, anche su di te.'},
  lampadario:{d:'inizio',i:'lampad',t:'Lampadario',x:()=>'Salta e colpiscilo: cade sui nemici che ci sono sotto.'},
@@ -60,8 +62,8 @@ const guLibera=()=>G.safe||G.cleared&&!G.queue.length&&!aliveCount();
 function guScegli(d){const s=d==='cantina'?['cantina']:d==='inizio'?['inizio']:MP.live()?['fine','inizio']:['fine'];
   for(const k in GU_T){const T=GU_T[k];if(!s.includes(T.d)||GU.visto(k))continue;if(T.se?d!=='fine'&&T.se():NT.q.some(x=>x.k===k&&guValido(k)))return k;}return null;}
 // un oggetto si spiega solo se è davvero in questa stanza, la barra e le bende solo davanti a chi le ha
-const GU_HZ={barile3:'barile',lampadario:'lampadario',spuntoni:'spuntoni',segreto:'muro'};
-function guValido(k){if(GU_HZ[k])return(G.haz||[]).some(h=>h.k===GU_HZ[k]&&(k==='spuntoni'||h.state===0));if(k==='bende')return isBossFloor(G.floor);if(k==='equilibrio')return G.enemies.some(e=>!e.dead&&eqTipo(e));if(k==='santuari13')return!!G.safe;return true;}
+const GU_HZ={barile3:'barile',lampadario:'lampadario',spuntoni:'spuntoni',segreto:'muro',colate:'colata'};
+function guValido(k){if(GU_HZ[k])return(G.haz||[]).some(h=>h.k===GU_HZ[k]&&(k==='spuntoni'||k==='colate'||h.state===0));if(k==='bende')return isBossFloor(G.floor);if(k==='equilibrio')return G.enemies.some(e=>!e.dead&&eqTipo(e));if(k==='santuari13')return!!G.safe;return true;}
 function guApri(k,fermo){const T=GU_T[k],b=$('tutBox'),x=T.x();GU.cur=k;GU.fermo=fermo;GU.letto=0;GU.t=3.4+x.replace(/<[^>]+>/g,'').length/24;GU.fatto=G.floor;
   b.hidden=false;b.classList.remove('done');$('tutStep').textContent='';$('tutDots').innerHTML='';$('tutTitle').textContent=T.t;$('tutText').innerHTML=x;
   const dis=CN_I[T.i];$('tutIc').classList.toggle('dis',!!dis);if(dis)$('tutIc').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${dis}</svg>`;else tutIcona(T.i);
@@ -102,7 +104,7 @@ const _ecGu=enterCellar;enterCellar=function(){guChiudi();GU.att=0;const r=_ecGu
     if(L.length){CTUT.length=0;CTUT.push(...L);for(const s of L)GU.segna(s.k);_scGu();}}
   return r;};
 /* ---------- quando muori: il consiglio giusto per come è andata ---------- */
-const GU_M={barile:'I <b>barili rossi</b> esplodono un secondo dopo il colpo: allontanati di qualche passo.',lampadario:'Il <b>lampadario</b> cade dritto: colpiscilo e spostati subito.',spuntoni:'Gli <b>spuntoni</b> si arroventano prima di uscire: quando il ferro diventa rosso, spostati.',
+const GU_M={colata:'Le <b>bocche sul soffitto</b> gocciolano per un secondo prima di versare: quando vedi le gocce, spostati.',barile:'I <b>barili rossi</b> esplodono un secondo dopo il colpo: allontanati di qualche passo.',lampadario:'Il <b>lampadario</b> cade dritto: colpiscilo e spostati subito.',spuntoni:'Gli <b>spuntoni</b> si arroventano prima di uscire: quando il ferro diventa rosso, spostati.',
   rosso:'Col <b>punto esclamativo rosso</b> il colpo prende tutta la zona: allontanati o salta.',dot:'<b>Veleno e fuoco</b> continuano a ferirti per un po\': tieni una benda per quel momento.',
   dash:'In questa scalata non hai quasi mai <b>schivato</b>. Quando compare la stella gialla, schiva: per un attimo sei intoccabile.',stam:'Eri senza <b>stamina</b>. Lasciane sempre un po\' per una schivata: si ricarica quando smetti di attaccare.'};
 const _pdGu=playerDie;playerDie=function(){const e=CB.src||CB.e,env=G.hurtDa,rosso=CB.rosso,dot=!CB.src&&!env&&!!P.dot,stam=P.stam,r=_pdGu.apply(this,arguments);

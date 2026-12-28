@@ -3,9 +3,9 @@
    Non tocca la Torre dei Re: quando si entra si cambiano le tabelle (zone, nemici, guardiani, frasi) e quando si esce tornano com'erano.
    Gli abitanti si comportano come i loro antenati medievali ma hanno corpo, nome e suoni loro: eroi/c_automi · arredi: eroi/c_ferro.
    I piani sono quelli veri, da 101 a 200; scelta della torre, oggetti, salvataggi e difficoltà stanno nel file 90.
-   È completa la prima zona (piani 101-110): finché T2.pronta è false nel gioco pubblicato non si vede.
+   Sono complete la Filanda (piani 101-110) e la Fonderia (111-120, file 91c): finché T2.pronta è false nel gioco pubblicato non si vede.
    ========================================================= */
-const T2={on:false,pronta:FERRO_OK,piani:110,anim:[],vap:[]};
+const T2={on:false,pronta:FERRO_OK,piani:120,anim:[],vap:[]};
 const T2_ZONE=[
   {name:'Filanda',             wall:'#80432f',mortar:'#24150f',floor:'#50545c',light:0xffb45a,accent:0x2f6a5c,sky:['#4a3a34','#d09a5a']},
   {name:'Fonderia',            wall:'#5c3a30',mortar:'#1a100c',floor:'#3e3a3a',light:0xff8a3a,accent:0x8a2a1a,sky:['#2a1a18','#c8602a']},
@@ -18,15 +18,15 @@ const T2_ZONE=[
   {name:'Grande Esposizione',  wall:'#7a6a70',mortar:'#241c20',floor:'#6a5048',light:0xfff0c8,accent:0x8a2a4a,sky:['#2a2038','#8a5a7a']},
   {name:'Ciminiera',           wall:'#3c3a40',mortar:'#0e0c10',floor:'#34343a',light:0xff7a3a,accent:0x5a2a1a,sky:['#0c0a10','#5a2a1e']},
 ].map(z=>Object.assign({stars:0,clouds:false,decor:'ferro',ferro:1},z));
-const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico'},T2_DA={slime:101,guard:101,bat:103,mage:105};
-// finché le altre zone non ci sono, i guardiani dopo il 110 sono dei segnaposto
-const T2_BOSS=[110,120,130,140,150,160,170,180,190,200].map(f=>[f,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]);
-const T2_FRASI={110:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.']};
-const T2_SANGUE={slime:[0x2a2430,0x12101a],guard:[0xffb45a,0x3c4048],mage:[0xffc46a,0x2f4a52],bat:[0xffb45a,0x8d949e],golem:[0xffb45a,0x5a2018]};
+const T2_NOMI={slime:'Morchia',guard:'Automa',mage:'Lampista',bat:'Corvo meccanico',fungus:'Crogiolo',imp:'Tizzone'},T2_DA={slime:101,guard:101,bat:103,mage:105,fungus:111,imp:112};
+// finché le altre zone non ci sono, i guardiani dopo il 120 sono dei segnaposto
+const T2_BOSS=[110,120,130,140,150,160,170,180,190,200].map(f=>f===120?[f,'golem','L\'Altoforno',0xff6a1e,{adds:'imp'}]:[f,'golem','Il Capofficina',0xff9a3a,{adds:'bat'}]);
+const T2_FRASI={110:['Padrone della prima sirena','Il turno è cominciato. E tu sei in ritardo.'],120:['Brace che non dorme mai','Tutto quello che entra qui, si fonde.']};
+const T2_SANGUE={slime:[0x2a2430,0x12101a],guard:[0xffb45a,0x3c4048],mage:[0xffc46a,0x2f4a52],bat:[0xffb45a,0x8d949e],golem:[0xffb45a,0x5a2018],fungus:[0xff8a2a,0x3c3638],imp:[0xff6a1a,0x262022]};
 /* ---------- scambio delle tabelle ---------- */
 const T1={z:ZONES.slice(),b:BOSS_LIST.slice(),n:Object.assign({},TYPE_NAMES),da:Object.fromEntries(Object.keys(TYPES).map(k=>[k,TYPES[k].from])),s:Object.fromEntries(Object.keys(T2_SANGUE).map(k=>[k,BLOOD[k]])),me:{}};
-for(const k of ['guard','mage','bat','golem'])T1.me[k]=MAT_E[k];
-const t2Carica=()=>Promise.all([cvCarica('automi'),cvCarica('ferro'),cvCarica('filanda'),cvCarica('melma')]);
+for(const k of ['guard','mage','bat','golem','fungus'])T1.me[k]=MAT_E[k];
+const t2Carica=()=>Promise.all([cvCarica('automi'),cvCarica('ferro'),cvCarica('filanda'),cvCarica('fonderia'),cvCarica('melma')]);
 function t2Scorte(){for(const t in T2_NOMI){OPT.tpl.delete(t);for(const q of FPOOL.m.get(t)||[])disposeObj(q.root);FPOOL.m.delete(t);}PRONTI.boss=null;}
 function t2Metti(on){if(on===T2.on)return;T2.on=FERRO=on;T2.anim=[];T2.vap=[];
   ZONES.splice(0,ZONES.length,...(on?T2_ZONE:T1.z));for(const k in zoneCache)delete zoneCache[k];G.zoneBuilt=-1;
@@ -100,4 +100,4 @@ const T2_KIT5=[
   {n:'Sfiato di vapore',p:'volleyWind',w:.5,r:1.1,f(e,d,sp,rg){sfx('zap');const n=rg?7:5,pari=Math.random()<.5?0:1;for(let i=0;i<n;i++){const x=bkX(P.x+(i-(n-1)/2)*3.1);bkWarn(x,1.7,.75+((i+pari)%2)*.6,()=>{if(!e.dead)t2Vapore(e,x,1.7,.8);},0xe4ecf0);}}},
   {n:'Nastro trasportatore',p:'chargeWind',w:.5,r:1.6,f(e,d){sfx('roar');e.pull={t:1.7,f:6.2};bkSeq(e,9,.19,i=>{const s=P.x>=e.x?1:-1,x=bkX(e.x+s*rand(5,13));bkP(e,'bone',x,CEIL-.5,-s*2,-9,.45,{g:16,w:.6,h:.6,life:1.6});if(i%3===0)sfx('arrow');});bkLater(1.75,()=>{if(e.dead)return;shake(.6);sfx('boom');fxRing(e.x,.1,0,0xffb45a,4.6,.5);bkAoe(()=>{if(!P.dead&&Math.abs(P.x-e.x)<3.6&&P.y<2.6)hurtPlayer(e.dmg*1.2,e.x,null);});});}},
 ];
-const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){t2Nuvola(e.x+s*.5,e.y+4.4,-.4,{n:6,r:.5,w:.5,vy:6,d:.9});spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};
+const _ubT2=updBoss;updBoss=function(e,dt){if(T2.on&&e.def&&e.def.floor!==120&&!e.fischio&&e.hp<e.maxHp*.6&&e.state==='move'){e.fischio=1;sfx('legend');popNum(e.x,e.y+e.h+1.2,'Fischio di fine turno!','crit');for(const s of [-1,1]){t2Nuvola(e.x+s*.5,e.y+4.4,-.4,{n:6,r:.5,w:.5,vy:6,d:.9});spawnEnemy('guard',{x:bkX(e.x+s*4),summon:true});}}return _ubT2.apply(this,arguments);};

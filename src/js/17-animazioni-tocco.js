@@ -70,7 +70,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{p
    piccoli gesti dopo qualche secondo fermo
    ========================================================= */
 // braccio dell'arma da tranquillo (direzione dell'arma = spalla+gomito+polso; 0 = giù, -π/2 = avanti, π = su)
-const CALM_W={
+const CALM_W={pala:{sh:-0.9,el:-1.6,wr:-1.38},
   ascia:{sh:-0.9,el:-1.6,wr:-1.38},martello:{sh:-0.9,el:-1.6,wr:-1.38},        // appoggiata sulla spalla
   lancia:{sh:-0.35,el:-0.9,wr:-1.89},falce:{sh:-0.3,el:-0.85,wr:-1.99},         // piantata a terra, dritta
   spada:{sh:-0.45,el:-0.55,wr:1.0},katana:{sh:0.12,el:-0.35,wr:0.75},          // punta in giù / bassa di lato
@@ -95,7 +95,7 @@ function idlePose2(t,dt){const R=hero,an=anOf(R),ty=G.weapon.type,tm=G.time;an.i
   if(an.fid){const F=an.fid;F.t+=dt;const d=F.k==='spalle'?1.5:F.k==='arma'?1.1:2.2,k=F.t/d,w=Math.sin(Math.min(1,k)*Math.PI);
     if(F.k==='guarda'){t.headY=Math.sin(k*Math.PI*2)*0.75*Math.min(1,w*2);t.head-=0.06*w;}
     else if(F.k==='spalle'){t.shB+=(-2.7-t.shB)*w;t.elB+=(-0.6-t.elB)*w;t.lean-=0.18*w;t.head+=0.2*w;t.crouch-=0.02*w;t.headY=0.15*w;}
-    else{if(ty==='ascia'||ty==='martello'||ty==='lancia'||ty==='falce'){t.shF-=0.35*w;t.elF+=0.25*w;t.crouch+=0.03*w;}
+    else{if(ty==='ascia'||ty==='martello'||ty==='pala'||ty==='lancia'||ty==='falce'){t.shF-=0.35*w;t.elF+=0.25*w;t.crouch+=0.03*w;}
       else{t.shF+=(-1.2-t.shF)*w;t.elF+=(-0.4-t.elF)*w;t.wrF+=TAU*easeInOutCubic(Math.min(1,k));t.headY=0.25*w;t.head+=0.12*w;}}
     if(F.t>=d){an.fid=null;an.nextFid=an.idleT+rand(4,7);}}
   if(!calm)an.fid=null;}
@@ -190,7 +190,7 @@ const _upPf=updParticles;updParticles=function(dt){_upPf(dt);updPuffs(dt);};
    carica col peso indietro, passo avanti nel colpo, braccio libero che bilancia,
    armi a due mani impugnate con entrambe le mani
    ========================================================= */
-const TWO_H={ascia:1,martello:1,falce:1,lancia:1,katana:1};
+const TWO_H={pala:1,ascia:1,martello:1,falce:1,lancia:1,katana:1};
 const ATK_AMP={heavy:1.25,swing:1,thrust:1.1,lunge:1.2,stab:0.6,cast:0.55,shoot:0.45,sweep:1,upper:1,spin:0.8,plunge:0.8,uair:0.8};
 function atkBody2(t,A,ap,dt){const R=hero,ty=G.weapon.type,ground=P.onGround&&['nl','sl','dl','ul'].includes(A.mv),an0=A.anim.indexOf('c_')===0?(A.mv==='nl'&&ANIM[A.anim].kind!==ANIM[WTYPES[ty].anim].kind&&['swing','heavy'].includes(WTYPES[ty].anim)?'thrust':WTYPES[ty].anim):A.anim;
   const w=A.wind,ac=A.act,rc=A.rec,tt=A.t;let ph,k;

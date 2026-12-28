@@ -151,6 +151,7 @@ const ICONS={
   spin:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
   javelin:'<path d="M3 21L18 6"/><path d="M18 6l3-3-1 5z"/><path d="M6 15l3 3"/>',
   fan:'<path d="M12 20L5 6M12 20l7-14M12 20V4"/>',
+  pala:'<path d="M4 20l9-9"/><path d="M3 18l3 3"/><path d="M12 8l4-4c3-1 5 1 4 4l-4 4z"/>',
   hammer:'<path d="M5 21l9-9"/><path d="M12 4l8 8-3 3-8-8z"/>',
   scythe:'<path d="M6 21L16 5"/><path d="M16 5c-4-2-9-1-12 3 4-1 8-1 11 1"/>',
   katana:'<path d="M3 21l3-3M6 18l2 2M7 17L20 4l-1 3L9 19"/>',
@@ -256,10 +257,11 @@ const WTYPES={
   arco:   {label:'Arco',   anim:'shoot', dmg:14,cd:0.36,kb:3, cost:9, hit:[0.1,1.2,0.4,2.0],   blade:[0,0.6],  icon:'bow',    cast:{kind:'arrow',spd:30},names:['Arco corto','Arco lungo','Arco runico','Arco del falco','Arco delle stelle']},
   bastone:{label:'Catalizzatore',anim:'cast',dmg:18,cd:0.42,kb:4, cost:12,hit:[0.1,1.6,0.2,2.6],   blade:[0,0.3],icon:'orbit',  cast:{kind:'bolt',spd:19},names:['Sfera dell\'apprendista','Cristallo d\'argento','Sfera runica','Occhio arcano','Cuore dell\'Eternità']},
   frusta: {label:'Frusta', anim:'frusta',dmg:21,cd:0.42,kb:5, cost:13,hit:[0.2,4.1,0.1,2.3],  blade:[0.10,0.30],icon:'whip', names:['Frusta di cavo','Frusta d\'acciaio','Frusta runica','Lingua d\'ombra','Coda della Macchina']},
+  pala:   {label:'Pala',   anim:'heavy', dmg:31,cd:0.58,kb:11,cost:20,hit:[-0.5,2.45,-0.2,3.2],blade:[0.90,1.42],icon:'pala',names:['Pala da carbone','Pala d\'acciaio','Pala runica','Badile d\'ombra','Pala dell\'Altoforno']},
   pugnali:{label:'Pugnali',anim:'stab',  dmg:11,cd:0.17,kb:3, cost:8, hit:[0.1,1.65,0.1,2.1],  blade:[0.12,0.62],icon:'daggers',critBonus:0.1,names:['Pugnali arrugginiti','Pugnali gemelli','Pugnali runici','Zanne d\'ombra','Sussurri della Notte']},
 };
 // Pose di riposo: braccio abbassato, arma tenuta in avanti (spalla, gomito, polso)
-const WREST={martello:{sh:-0.3,el:-0.45,wr:-1.3},falce:{sh:-0.25,el:-0.55,wr:-1.0},katana:{sh:-0.25,el:-0.5,wr:-1.5},pugni:{sh:-0.7,el:-1.7,wr:0},arco:{sh:-0.15,el:-0.25,wr:1.6},bastone:{sh:-0.5,el:-1.0,wr:0},
+const WREST={pala:{sh:-0.3,el:-0.45,wr:-1.3},martello:{sh:-0.3,el:-0.45,wr:-1.3},falce:{sh:-0.25,el:-0.55,wr:-1.0},katana:{sh:-0.25,el:-0.5,wr:-1.5},pugni:{sh:-0.7,el:-1.7,wr:0},arco:{sh:-0.15,el:-0.25,wr:1.6},bastone:{sh:-0.5,el:-1.0,wr:0},
   spada:{sh:-0.25,el:-0.5,wr:-1.53},ascia:{sh:-0.3,el:-0.45,wr:-1.35},lancia:{sh:-0.2,el:-0.6,wr:-1.02},frusta:{sh:-0.25,el:-0.6,wr:-1.3},pugnali:{sh:-0.35,el:-0.7,wr:-0.52}};
 const BREST_DEF={sh:-0.35,el:-0.6,wr:0};
 const BREST={monaco:{sh:-0.8,el:-1.8,wr:0},arciere:{sh:-0.5,el:-1.2,wr:0},cavaliere:{sh:-0.5,el:-1.35,wr:0},berserker:{sh:-0.35,el:-0.6,wr:0},lanciere:{sh:-0.1,el:-0.35,wr:0},assassino:{sh:-0.35,el:-0.7,wr:-0.52}};

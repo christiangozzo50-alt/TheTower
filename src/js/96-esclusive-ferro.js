@@ -5,7 +5,7 @@
    Come Zannadrago ed Eclissi della prima torre: modelli 5 e 6 del tipo d'arma, colori propri, non si fondono e non si potenziano.
    Ogni eroe nuovo avrà la sua versione: si aggiunge il tipo d'arma a FEX e i modelli 5 e 6 al suo WMODELS.
    ========================================================= */
-const FEX={tipi:{frusta:5},5:{n:'Colata',r:5,q:.12,fx:'fuoco',pk:'colata'},6:{n:'Arco Voltaico',r:6,q:.15,fx:'fulmine',pk:'arcovolt'},n:0,t:-1,busy:false};   // tipi: quanti modelli normali ha
+const FEX={tipi:{frusta:5,pala:5},5:{n:'Colata',r:5,q:.12,fx:'fuoco',pk:'colata'},6:{n:'Arco Voltaico',r:6,q:.15,fx:'fulmine',pk:'arcovolt'},n:0,t:-1,busy:false};   // tipi: quanti modelli normali ha
 PERKS.colata={name:'Metallo fuso',from:1e6,minR:99,desc:'ogni 6 colpi il metallo fuso si rovescia sul nemico e per tre secondi brucia chi ci passa sopra'};
 PERKS.arcovolt={name:'Scarica a catena',from:1e6,minR:99,desc:'ogni 6 colpi una scarica salta da un nemico all\'altro, fino a sei, e li stordisce'};
 const _mwEx=makeWeapon;makeWeapon=function(type,r,f,v){const N=FEX.tipi[type];if(!N)return _mwEx.apply(this,arguments);

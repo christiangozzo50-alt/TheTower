@@ -28,6 +28,7 @@ const PORTA={
   katana:{m:16,osc:.08,due:1,g:{h:[.10,-.40,.33],d:[.06,.58,.81]},c:{h:[-.12,-.56,.04],d:[-.16,-.52,.82]},r:{h:[-.15,-.49,-.08],d:[-.24,-.30,-.92]},via:{h:[-.24,-.40,.12],d:[-.93,-.14,.10]}},
   ascia:{m:11,osc:.05,due:1,spalla:1,g:{h:[.06,-.43,.27],d:[.02,.60,.80]},c:{h:[.02,-.20,.27],d:[-.02,.60,-.80]},r:{h:[.0,-.16,.27],d:[-.04,.55,-.83]},via:{h:[-.04,-.22,.36],d:[-.10,.99,.05]}},
   martello:{m:10,osc:.05,due:1,spalla:1,g:{h:[.06,-.45,.26],d:[.02,.64,.77]},c:{h:[.02,-.20,.27],d:[-.02,.60,-.80]},r:{h:[.0,-.16,.27],d:[-.04,.55,-.83]},via:{h:[-.04,-.22,.36],d:[-.10,.99,.05]}},
+  pala:{m:11,osc:.05,due:1,spalla:1,g:{h:[.06,-.44,.27],d:[.02,.60,.80]},c:{h:[.02,-.20,.27],d:[-.02,.60,-.80]},r:{h:[.0,-.16,.27],d:[-.04,.55,-.83]},via:{h:[-.04,-.22,.36],d:[-.10,.99,.05]}},
   falce:{m:11,osc:.05,due:1,spalla:1,g:{h:[.06,-.38,.28],d:[.02,.82,.57]},c:{h:[-.10,-.24,.30],d:[0,1,.03]},r:{h:[.0,-.16,.27],d:[-.06,.58,-.81]},via:{h:[-.04,-.20,.36],d:[-.10,.99,.05]}},
   lancia:{m:13,osc:.07,due:1,g:{h:[.02,-.40,.10],d:[.04,.10,.99]},c:{h:[-.12,-.22,.30],d:[0,1,.03]},r:{h:[-.16,-.53,.02],d:[-.05,.17,.98]},via:{h:[-.08,-.45,.08],d:[-.03,.14,.99]}}};
 const scBase=(()=>{const x=scV(),y=scV(),z=scV(),m=new THREE.Matrix4();return (d,rov,q)=>{y.set(-d[0],-d[1],-d[2]).normalize();x.set(rov?-1:1,0,0).addScaledVector(y,-(rov?-1:1)*y.x).normalize();z.crossVectors(x,y);return q.setFromRotationMatrix(m.makeBasis(x,y,z));};})();
@@ -98,7 +99,7 @@ function sciolto(dt){const R=hero;if(!SCI.on||!R||!R.vero||!R.legs||!AV2())retur
 // un colpo parte sempre dalla posa dei file precedenti, non da quella ammorbidita
 const _saSc=startAttack;startAttack=function(){const M=hero&&hero.sc,L=M&&M.S;if(!L||!L.length)return _saSc.apply(this,arguments);const T=[];for(let i=0;i<L.length;i+=5){const o=L[i],r=o.rotation;T.push([o,r.x,r.y,r.z,r.order]);r.set(L[i+1],L[i+2],L[i+3],L[i+4]);}try{return _saSc.apply(this,arguments);}finally{for(const [o,x,y,z,k] of T)o.rotation.set(x,y,z,k);}};
 /* ---------- armi pesanti: un po' più lente, e il colpo vale di più in proporzione (il danno al secondo resta quello) ---------- */
-const PESO={ascia:1.18,martello:1.22,falce:1.14};
+const PESO={pala:1.16,ascia:1.18,martello:1.22,falce:1.14};
 const _saPe=startAttack;startAttack=function(){const A0=P.atk;_saPe.apply(this,arguments);const A=P.atk,k=SCI.on&&A&&A!==A0&&G.weapon?PESO[G.weapon.type]:0;if(!k)return;A.wind*=k*1.04;A.act*=k*.98;A.rec*=k;P.atkCd*=k;P.comboT=P.atkCd+.4;A.pesa=k;};
 const _hePe=hitEnemy;hitEnemy=function(e,base,dir,o){const A=P.atk;if(A&&A.pesa&&!G.inAbil&&typeof base==='number')base*=A.pesa;return _hePe.call(this,e,base,dir,o);};
 /* ---------- nemici e guardiani con uno scheletro ---------- */

@@ -32,3 +32,14 @@ SKINS.filatrice=[
   {name:'La cucitrice volante',desc:'Cilindro, corpetto e tre rocchetti sulla schiena: cuce e scuce da un tetto all\'altro.',
    body:{skin:0xe0a988,shirt:0x7a2f38,sleeve:0x23424a,fore:0x3a2420,pants:0x2a2a34,boot:0x7a2f38,glove:0x3a2420},make(R,K){filaMake(R,K,{a:0x23424a,b:0xc9973a});}}
 ];
+
+// il Fuochista: il corpo vero sta in eroi/fuochista<n>-4.bin; qui solo una figura semplice per il tempo in cui si scarica
+const fuocMake=(R,K,c)=>{SP.belt(R,K.m(c.b),null,{t:.05});};
+SKINS.fuochista=[
+  {name:"L'uomo caldaia",desc:'Si è saldato addosso una caldaia per non avere mai freddo. Lo sportello sul petto si apre solo quando si arrabbia.',caldaia:1,
+   body:{skin:0xb98260,shirt:0x454a54,sleeve:0x3a3430,fore:0x454a54,pants:0x3a3430,boot:0x33241c,glove:0x6a4028},make(R,K){fuocMake(R,K,{b:0x33241c});}},
+  {name:'Il carbonaio',desc:'Bretelle, fazzoletto rosso e polmoni di ferro: dieci ore di turno e ha ancora voglia di menare la pala.',
+   body:{skin:0xc98e6c,shirt:'skin',sleeve:'skin',fore:'skin',pants:0x3a4450,boot:0x33241c,glove:0x7a5236},make(R,K){fuocMake(R,K,{b:0x33241c});}},
+  {name:'Il mastro fonditore',desc:'Maschera, grembiule di cuoio e spallacci: guarda dentro il forno senza chiudere gli occhi.',
+   body:{skin:0xd9a07a,shirt:0x4a4038,sleeve:0x4a4038,fore:0x8a5230,pants:0x4a4038,boot:0x3a2418,glove:0x8a5230},make(R,K){fuocMake(R,K,{b:0x3a2418});}}
+];

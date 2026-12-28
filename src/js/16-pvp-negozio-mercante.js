@@ -155,7 +155,7 @@ mpMsg=function(m,from){if(m.t==='pvpround'){if(!MP.host)pvpRound();return;}retur
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{openFriends,openNameGate,pvpRound,PVA:()=>PVA,mpMsg:(m,f)=>mpMsg(m,f)});
 
 /* ---------- lance, asce e falci impugnate più verso il centro, non all'estremità ---------- */
-const GRIP_F={lancia:0.42,ascia:0.3,falce:0.32};
+const GRIP_F={pala:0.3,lancia:0.42,ascia:0.3,falce:0.32};
 function centerSpear(a,f){try{if(!a||!a.g)return a;const g=a.g;g.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(g);if(!isFinite(box.min.y)||!isFinite(box.max.y))return a;
   const tipY=a.tip?a.tip.position.y:box.max.y,point=tipY>=0?box.max.y:box.min.y,butt=tipY>=0?box.min.y:box.max.y;
