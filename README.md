@@ -111,5 +111,5 @@ Per giocare serve un account. Ogni scrittura online è firmata (`src/js/19b-firm
 Le regole del database sono in `strumenti/firebase/regole.json` e vanno incollate a mano nella console di Firebase (Realtime Database → Regole). Se si aggiunge un percorso nuovo nel database, va aggiunto anche lì.
 
 ## Temi delle skin della bottega
-Ogni colore della bottega è un tema con pezzi propri: `src/js/98l-temi-skin.js` (tavolozze, parti da togliere, particelle; gli eroi che li usano sono in `TEMA_EROI`).
-Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi-4.bin`.
+Ogni colore della bottega è un tema con pezzi propri: `src/js/98l-temi-skin.js` (tavolozze, parti da togliere, particelle; gli eroi e la loro serie di pezzi sono in `TEMA_SERIE`).
+Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi2-4.bin`. I telefoni tengono questi file per sempre: se le forme cambiano va cambiato il nome (temi2 → temi3), qui e nel codice.

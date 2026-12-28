@@ -68,7 +68,7 @@ def rubino_c():
     """colletto alto da conte e rubino sul petto"""
     P=Pz('rubino_c'); G=np.zeros((7,25,3)); 
     for j in range(25):
-        a=PI*.30+(TAU-PI*.60)*j/24; al=.5-.5*math.cos(TAU*(j/24)); h=.17+.17*al**.5
+        a=PI*.30+(TAU-PI*.60)*j/24; al=.5-.5*math.cos(TAU*(j/24)); h=.115+.105*al**.5
         for i in range(7): t=i/6; r=.115+.085*t+.03*t*t; G[i,j]=(math.sin(a)*r*1.12,.0+h*t,math.cos(a)*r-.015)
     W,F=griglia(G,False); W2=W.copy(); W2[:,[0,2]]*=.955; n=len(W); P.add((np.vstack([W,W2]),[tuple(f) for f in F]+[tuple(i+n for i in f[::-1]) for f in F]+[(6*25+j+1,6*25+j,n+6*25+j,n+6*25+j+1) for j in range(24)]),'scuro')
     W3=W2*np.array((.985,1,.985)); P.add((W3,[f[::-1] for f in F]),'stoffa',ol=False); P.add(tubo([tuple(G[6,j]) for j in range(25)],[.010],6,50),'oro')
@@ -192,5 +192,216 @@ def ombra_d():
     """una lama sospesa; il gioco ne monta cinque a ventaglio"""
     P=Pz('ombra_d'); P.add(lama([(0,.10),(0,.45),(0,.80)],[(.030,0),(.058,.5),(.002,1)],[(.030,0),(.058,.5),(.002,1)],[(.020,0),(.022,.5),(.003,1)],18),'oro'); P.add(lama([(0,.13),(0,.42),(0,.70)],[(.014,0),(.022,.5),(.002,1)],[(.014,0),(.022,.5),(.002,1)],[(.026,0),(.028,.5),(.004,1)],14),'scuro',ol=False)
     P.add(tubo([(0,.09,-.095),(0,.105,0),(0,.09,.095)],[.006,.020,.006],8,12),'oro'); P.add(tubo([(0,-.06,0),(0,.09,0)],[.014,.014],8),'scuro'); P.add(sfera((0,-.075,0),.024,10,7),'oro'); P.add(gemma_((0,0,0),(.016,.016,.014)) if False else sfera((.018,.105,0),(.010,.018,.018),8,5),'gemma',ol=False); return P,520
-TEMI={k:globals()[k] for k in 'gelo_t gelo_s smeraldo_t smeraldo_s rubino_t rubino_s rubino_c brace_t brace_s brace_c reale_t reale_s reale_c avorio_t avorio_a avorio_s avorio_c avorio_d abisso_t abisso_s abisso_c abisso_d ombra_t ombra_s ombra_c ombra_d'.split()}
+# ================================================================ SERIE 2: eroi agili (assassino, arciere, samurai, monaco)
+# _t2 cerchio sulla fronte: giro di raggio .18 a y 0, il gioco lo allarga sulla testa o sul cappello · _s2 spalla leggera
+def cerchio(P,slot='oro',h=.022,r=.008): P.add(tornio([(.180,-h),(.180+r,-h*.7),(.180+r,h*.7),(.180,h)],30),slot)
+def fronte(P,q,slot,z=.190,y=0,ol=True): P.add(muovi(q,None,(0,y,z)),slot,ol=ol)
+def placca(rx=.098,ry=.060,rz=.092): return muovi(cupola(rx,ry,rz),None,(.006,.0,0))
+def gelo_t2():
+    """lame di ghiaccio tirate all'indietro, come orecchie di lupo"""
+    P=Pz('gelo_t2'); cerchio(P,'acciaio')
+    for s in (-1,1):
+        for k,(y,l,r,a) in enumerate(((.03,.34,.040,.75),(.00,.25,.032,.30),(-.02,.17,.024,-.10))): P.add(scheggia((s*.176,y,-.03-.02*k),(s*.42,a,-1),l,r),'gemma' if k%2==0 else 'bianco')
+    for x,l in ((0,.17),(-.055,.10),(.055,.10)): P.add(scheggia((x,.01,.185),(x*1.5,1,.12),l,.026),'gemma' if x==0 else 'bianco')
+    return P,1300
+def gelo_s2():
+    P=Pz('gelo_s2'); P.add(placca(),'acciaio')
+    for k,(z,l,r) in enumerate(((0,.30,.040),(.06,.20,.030),(-.06,.21,.030))): P.add(scheggia((.06,.02,z),(1,.38,z*2.5),l,r),'gemma' if k==0 else 'bianco')
+    for i in range(7): a=-1.3+i*.43; P.add(scheggia((.018+math.cos(a)*.096,-.035,math.sin(a)*.090),(math.cos(a)*.2,-1,math.sin(a)*.2),.09+.05*(i%2),.015,5),'gemma',ol=False)
+    return P,1100
+def smeraldo_t2():
+    """viticcio fiorito con due foglie lunghe"""
+    P=Pz('smeraldo_t2'); P.add(tubo([(math.sin(a)*.186,.012*math.sin(a*5),math.cos(a)*.186) for a in np.linspace(0,TAU,41)[:-1]],[.014],7,40,chiuso=True),'cuoio')
+    for s in (-1,1):
+        P.add(foglia((s*.178,.01,-.02),(s*.55,.85,-.75),.34,.060,(0,0,1)),'stoffa'); P.add(foglia((s*.182,.0,.01),(s*.75,.30,-.80),.24,.046,(0,1,0)),'stoffa2')
+    for i,a,o,d in giro(11,.184,.0,.28): P.add(foglia(o,d*.6+np.array((math.cos(a)*(1 if i%2 else -1),.35,-math.sin(a)*(1 if i%2 else -1))),.085,.026,tuple(d)),'stoffa' if i%2 else 'stoffa2')
+    for i in range(6): a=TAU*i/6; P.add(muovi(sfera((0,0,0),(.026,.017,.010),8,5),euler(0,0,a),(math.cos(a)*.030,math.sin(a)*.030+.01,.202)),'bianco')
+    P.add(sfera((0,.01,.210),.017,8,6),'gemma'); return P,2100
+def smeraldo_s2():
+    P=Pz('smeraldo_s2')
+    for riga,(k,y,l,w,g) in enumerate(((6,.0,.24,.056,-1.15),(5,.03,.19,.052,-.55),(3,.05,.14,.046,.10))):
+        for i in range(k): a=-1.35+2.7*i/(k-1); d=np.array((math.cos(a),0,math.sin(a))); P.add(foglia(np.array((.0,y,0))+d*.055,d+np.array((0,g,0)),l,w,(0,1,0)),('stoffa','stoffa2','stoffa')[riga])
+    P.add(sfera((.03,.085,.03),.022,9,6),'gemma'); P.add(sfera((.055,.075,-.005),.016,8,5),'gemma'); return P,1900
+def rubino_t2():
+    """orecchie da pipistrello e goccia di rubino"""
+    P=Pz('rubino_t2'); cerchio(P,'acciaio')
+    for s in (-1,1):
+        q=muovi(piastra([(-.05,0),(.055,0),(.075,.12),(.035,.29),(-.01,.15)],.018,.005,'xy',bomb=.012),euler(-.25,s*.7,-s*.22),(s*.135,.005,.04)); P.add(q,'acciaio'); q=muovi(piastra([(-.026,.02),(.032,.02),(.046,.11),(.026,.21),(-.002,.12)],.010,.002,'xy'),euler(-.25,s*.7,-s*.22),(s*.135+s*.010,.008,.058)); P.add(q,'stoffa',ol=False)
+        P.add(tubo([(s*.186,-.01,.02),(s*.165,-.075,.10),(s*.10,-.045,.165)],[.007],5,14),'oro',ol=False)
+    fronte(P,gemma_((0,0,0),(.026,.040,.020)),'gemma',.196,-.01); P.add(muovi(toro((0,0,0),.032,.007,'z',18,6,sz=1.4),None,(0,-.01,.192)),'oro'); return P,1100
+def rubino_s2():
+    """mezzaluna affilata"""
+    P=Pz('rubino_s2'); P.add(placca(.104,.066,.098),'acciaio'); P.add(muovi(toro((0,0,0),.098,.010,'y',24,6,sz=.94),None,(.006,-.034,0)),'oro')
+    P.add(muovi(lama([(-.17,.20),(-.10,.06),(0,.02),(.10,.06),(.17,.20)],[(.002,0),(.050,.5),(.002,1)],[(.002,0),(.018,.5),(.002,1)],[(.003,0),(.022,.5),(.003,1)],26),euler(0,0,-.55),(.055,.03,0)),'acciaio2'); P.add(sfera((.075,.045,0),(.026,.026,.026),10,7),'gemma')
+    for z in (-.05,.05): P.add(tubo([(.09,.0,z),(.15,.03,z*1.5),(.19,.10,z*1.8)],[.018,.013,.002],7),'osso')
+    return P,1200
+def brace_t2():
+    """criniera di fuoco all'indietro"""
+    P=Pz('brace_t2'); cerchio(P,'scuro',.026,.012)
+    for i in range(9): a=PI*.52+PI*.96*i/8; d=np.array((math.sin(a),0,math.cos(a))); c=1-abs(i-4)/4.5; P.add(fiamma(d*.176+np.array((0,.01,0)),d*.55+np.array((0,1.0,-.55)),.17+.21*c,.044,.30*(1 if i%2 else -1),(math.cos(a),0,-math.sin(a))),'gemma' if i%2==0 else 'oro')
+    for s in (-1,1): P.add(tubo([(s*.09,.01,.17),(s*.135,.07,.22),(s*.13,.16,.23)],[.026,.018,.002],7,10),'scuro')
+    fronte(P,sfera((0,0,0),(.022,.026,.014),9,6),'gemma',.196); return P,1500
+def brace_s2():
+    P=Pz('brace_s2'); W,F=rumore(placca(.112,.074,.106),.014,16,4); P.add((W,F),'scuro',ang=20)
+    for i in range(5): a=-1.2+i*.6; d=np.array((math.cos(a),0,math.sin(a))); P.add(fiamma(np.array((.006,-.01,0))+d*.095,d*1.1+np.array((0,.75,0)),.15+.07*(i%2==0),.034,.3*(1 if i%2 else -1),(0,0,1)),'gemma' if i%2==0 else 'oro')
+    P.add(tubo([(.02,.066,-.05),(.05,.060,0),(.03,.066,.05)],[.006,.011,.006],5,8),'gemma',ol=False); return P,1000
+def reale_t2():
+    """tiara con alloro d'oro"""
+    P=Pz('reale_t2'); cerchio(P,'oro',.014,.008)
+    for s in (-1,1):
+        for i in range(8): a=.35+i*.30; o=np.array((s*math.sin(a)*.188,.012,math.cos(a)*.188)); t=np.array((s*math.cos(a)*.9,.75,-math.sin(a)*.9)); P.add(foglia(o,t+np.array((s*math.sin(a),0,math.cos(a)))*.35,.105,.026,(s*math.sin(a),0,math.cos(a))),'oro'); 
+    for x,h in ((0,.15),(-.045,.095),(.045,.095)): P.add(tubo([(x,.01,.186),(x*1.2,.01+h*.6,.196),(x*1.3,.01+h,.186)],[.018,.014,.003],7,8,flat=.5,su=(0,0,1)),'oro'); P.add(muovi(gemma_((0,0,0),(.014,.020,.010)),None,(x*1.1,.035 if x else .05,.206)),'gemma' if x==0 else 'stoffa3',ol=False)
+    P.add(sfera((0,.175,.186),.016,8,6),'bianco'); return P,1500
+def reale_s2():
+    P=Pz('reale_s2'); P.add(placca(.108,.056,.102),'stoffa'); P.add(muovi(toro((0,0,0),.104,.013,'y',26,7,sz=.94),None,(.006,-.030,0)),'oro')
+    for i in range(11): a=-1.35+2.7*i/10; o=np.array((.006+math.cos(a)*.106,-.038,math.sin(a)*.100)); P.add(tubo([o,o+np.array((math.cos(a)*.010,-.085,math.sin(a)*.010))],[.012,.009],6),'acciaio2',ol=i%2==0)
+    P.add(muovi(gemma_((0,0,0),(.026,.026,.018),8),base((.35,1,0),(0,0,1)),(.030,.056,0)),'gemma'); P.add(tubo([(.02,-.02,-.11),(-.02,-.14,-.15),(-.03,-.30,-.14)],[.030,.034,.020],7,12,flat=.25,su=(1,0,0)),'stoffa3'); return P,1100
+def avorio_t2():
+    """cerchietto alato"""
+    P=Pz('avorio_t2'); cerchio(P,'oro',.012,.007)
+    for s in (-1,1):
+        for i in range(5): a=lerp(-.05,1.05,i/4); P.add(piuma((s*.184,.005+.010*i,-.01-.012*i),(s*.30,math.sin(a),-math.cos(a)*1.05),lerp(.20,.36,math.sin(PI*(i+1)/6)),.036,(s*1,0,.2)),'bianco' if i%2 else 'lana')
+        P.add(sfera((s*.190,.0,.005),(.018,.028,.028),9,6),'oro')
+    fronte(P,gemma_((0,0,0),(.020,.030,.014)),'gemma',.196,.004); return P,1500
+def avorio_s2():
+    P=Pz('avorio_s2'); P.add(placca(.092,.056,.088),'oro')
+    for riga,(k,l,w,g) in enumerate(((7,.27,.040,-1.6),(6,.19,.036,-.8))):
+        for i in range(k): a=-1.25+2.5*i/(k-1); d=np.array((math.cos(a),0,math.sin(a))); P.add(piuma(np.array((.004,.0+.02*riga,0))+d*.075,d+np.array((0,g,0)),l*(1-.18*abs(i-(k-1)/2)/(k/2)),w,tuple(d),.10),'bianco' if riga==0 else 'lana')
+    P.add(muovi(gemma_((0,0,0),(.022,.022,.016)),base((.3,1,.2),(0,0,1)),(.026,.054,.01)),'gemma'); return P,1500
+def abisso_t2():
+    """pinne laterali e perle"""
+    P=Pz('abisso_t2'); cerchio(P,'oro',.010,.007)
+    for s in (-1,1):
+        T=[(.26,.30),(.36,.14),(.36,-.03),(.26,-.17)]; pol=[(0,.05)]
+        for i,t in enumerate(T):
+            if i: pol.append((lerp((T[i-1][0]+t[0])/2,.0,.30),lerp((T[i-1][1]+t[1])/2,0,.30)))
+            pol.append(t)
+        pol.append((0,-.05)); R=rotm((0,1,0),.95); f=lambda q:(lambda z:z if s>0 else specchia(z))(muovi(q,R,(.176,0,-.01)))
+        P.add(f(piastra(pol,.010,.002,'xy')),'stoffa2')
+        for t in T: P.add(f(tubo([(0,0,0),(t[0]*.5,t[1]*.5,.004),(t[0]*1.05,t[1]*1.05,0)],[.015,.011,.003],6)),'stoffa')
+    for i in range(7): a=-.9+i*.3; P.add(sfera((math.sin(a)*.190,.0,math.cos(a)*.190),.013+.012*(i==3),9,6),'gemma' if i==3 else 'bianco')
+    return P,1300
+def abisso_s2():
+    """stella marina e corallo"""
+    P=Pz('abisso_s2'); P.add(placca(.100,.062,.094),'stoffa'); o=np.array((.050,.052,.0)); B_=base((.55,1,0),(0,0,1)); G=[]
+    for i in range(5): a=TAU*i/5; d=np.array((math.cos(a),math.sin(a),0)); G.append(tubo([(0,0,0),d*.06+np.array((0,0,.004)),d*.125+np.array((0,0,-.022))],[.038,.026,.007],8,8,flat=.7,su=(0,0,1)))
+    P.add(muovi(scolpisci(G,.009,480,2),B_,o),'stoffa3')
+    for i in range(5):
+        a=TAU*i/5; d=np.array((math.cos(a),math.sin(a),0))
+        for q in (.035,.07): P.add(muovi(sfera(d*q+np.array((0,0,.026-.10*(q-.035))),.007,6,4),B_,o),'osso',ol=False)
+    P.add(muovi(sfera((0,0,.030),.014,8,5),B_,o),'gemma',ol=False)
+    for i in range(6): a=-1.2+i*.48; q=np.array((.006+math.cos(a)*.098,-.038,math.sin(a)*.092)); P.add(tubo([q,q+np.array((.012*math.sin(i*2),-.07,0)),q+np.array((-.010,-.13-.03*(i%2),.01))],[.011,.009,.003],6,8),'stoffa2')
+    return P,1500
+def ombra_t2():
+    """falce di luna rovesciata e lame"""
+    P=Pz('ombra_t2'); cerchio(P,'oro',.016,.010)
+    P.add(muovi(lama([(-.19,.27),(-.15,.09),(0,.0),(.15,.09),(.19,.27)],[(.002,0),(.030,.5),(.002,1)],[(.002,0),(.026,.5),(.002,1)],[(.003,0),(.018,.5),(.003,1)],30),rotm((0,1,0),PI/2),(0,.035,.195)),'oro'); fronte(P,sfera((0,0,0),(.024,.030,.016),10,7),'gemma',.200,.065)
+    for s in (-1,1):
+        for k,(l,a) in enumerate(((.26,.55),(.19,.10))): P.add(tubo([(s*.184,.0,-.02-.03*k),(s*.25,.02+a*l*.4,-.12-.03*k),(s*.24,a*l*1.2,-.05-l)],[.022,.016,.002],5,9,flat=.45,su=(1,0,0)),'oro' if k==0 else 'scuro')
+    return P,1100
+def ombra_s2():
+    """un artiglio d'oro che stringe la spalla"""
+    P=Pz('ombra_s2'); P.add(placca(.096,.060,.092),'scuro'); P.add(sfera((-.005,.070,0),(.046,.026,.050),12,8),'oro')
+    for i,(a,l) in enumerate(((-1.05,1.0),(-.38,1.18),(.30,1.18),(.98,1.0),(2.75,.85))):
+        d=np.array((math.cos(a),0,math.sin(a))); K=[np.array((-.005,.075,0))+d*.03,np.array((.0,.092,0))+d*.080*l,np.array((.0,.030,0))+d*.124*l,np.array((.0,-.062,0))+d*.112*l]; P.add(tubo(K,[.021,.019,.016,.002],8,14),'oro'); P.add(sfera(K[1],.022,8,6),'oro'); P.add(sfera(K[2]+np.array((0,.006,0)),.018,8,6),'oro',ol=False)
+    P.add(sfera((-.005,.094,0),(.018,.010,.018),9,6),'gemma',ol=False); return P,1500
+# ================================================================ SERIE 3: maghi (mago, criomante, tempesta, druido, astromante, negromante)
+# _t3 disco sospeso dietro la testa (piano xy, centro nell'origine, raggio circa .40), gira piano · _s3 cosa che galleggia sopra la spalla (origine al centro)
+def gelo_t3():
+    """fiocco di neve"""
+    P=Pz('gelo_t3')
+    for i in range(6):
+        a=TAU*i/6; d=np.array((math.sin(a),math.cos(a),0)); n=np.array((math.cos(a),-math.sin(a),0)); P.add(tubo([d*.06,d*.44],[.016,.010],6),'gemma'); P.add(scheggia(d*.42,d,.08,.020,4),'bianco')
+        for q,l in ((.17,.10),(.28,.12),(.37,.07)):
+            for s in (-1,1): P.add(tubo([d*q,d*(q+l*.75)+n*s*l*.80],[.012,.004],5),'gemma' if q==.28 else 'bianco')
+    P.add(tubo([(math.sin(TAU*(i+.5)/6)*.115,math.cos(TAU*(i+.5)/6)*.115,0) for i in range(6)],[.012],6,24,chiuso=True),'bianco'); return P,1500
+def gelo_s3():
+    P=Pz('gelo_s3'); P.add(muovi(tornio([(.002,-.15),(.050,-.03),(.050,.03),(.002,.17)],6),None,(0,0,0)),'gemma')
+    for i in range(3): a=TAU*i/3; P.add(muovi(tornio([(.002,-.06),(.020,-.01),(.020,.01),(.002,.07)],5),euler(0,0,.3),(math.cos(a)*.10,-.02+.04*i,math.sin(a)*.10)),'bianco')
+    return P,160
+def smeraldo_t3():
+    """corona di rami in fiore"""
+    P=Pz('smeraldo_t3')
+    for k in (0,1): P.add(tubo([(math.sin(a)*(.33+.022*math.sin(a*7+k*PI)),math.cos(a)*(.33+.022*math.sin(a*7+k*PI)),.018*math.cos(a*7+k*PI)) for a in np.linspace(0,TAU,57)[:-1]],[.016 if k else .020],6,56,chiuso=True),'cuoio')
+    for i in range(18): a=TAU*i/18; d=np.array((math.sin(a),math.cos(a),0)); n=np.array((math.cos(a),-math.sin(a),0)); s=1 if i%2 else -1; P.add(foglia(d*.335,d*(.9 if i%2 else -.55)+n*.7*s,.13,.036,(0,0,1)),'stoffa' if i%2 else 'stoffa2')
+    for i in range(6):
+        a=TAU*(i+.3)/6; c=np.array((math.sin(a)*.345,math.cos(a)*.345,.03))
+        for j in range(5): b=TAU*j/5; P.add(muovi(sfera((0,0,0),(.024,.015,.009),7,4),euler(0,0,b),c+np.array((math.cos(b)*.024,math.sin(b)*.024,0))),'bianco',ol=False)
+        P.add(sfera(c+np.array((0,0,.008)),.013,7,5),'gemma',ol=False)
+    return P,2500
+def smeraldo_s3():
+    """funghi luminosi su una zolla che galleggia"""
+    P=Pz('smeraldo_s3'); P.add(rumore(tornio([(.004,-.13),(.040,-.08),(.085,-.02),(.080,.012),(.0,.022)],10),.014,14,3),'cuoio'); P.add(rumore(tornio([(.088,-.014),(.092,.008),(.060,.030),(.0,.036)],12),.010,16,5),'stoffa')
+    for x,z,h,r in ((0,0,.13,.056),(.050,.020,.075,.034),(-.045,.030,.060,.028)): P.add(tubo([(x,.02,z),(x*1.1,h,z)],[r*.30,r*.22],7),'lana'); P.add(tornio([(r*.25,h-.012),(r,h-.006),(r*.92,h+r*.34),(r*.5,h+r*.72),(.0,h+r*.82)],12,(x*1.1,0,z)),'gemma')
+    return P,900
+def rubino_t3():
+    """luna di sangue coi pipistrelli"""
+    P=Pz('rubino_t3'); A=np.linspace(-2.45,2.45,33); est=[(math.sin(a)*.40,-math.cos(a)*.40) for a in A]; inn=[(math.sin(a)*.315,-math.cos(a)*.315+.090) for a in A[::-1]]; P.add(piastra(est+inn,.030,.007,'xy'),'gemma')
+    P.add(tubo([(math.sin(a)*.405,-math.cos(a)*.405,0) for a in A],[.004,.016,.004],6,40),'oro')
+    pip=[(0,-.035),(.030,-.005),(.055,-.035),(.075,-.005),(.115,-.012),(.078,.048),(.020,.016),(.010,.042),(0,.026),(-.010,.042),(-.020,.016),(-.078,.048),(-.115,-.012),(-.075,-.005),(-.055,-.035),(-.030,-.005)]
+    for x,y,k,r in ((.03,.16,1.25,.15),(-.17,.27,.85,-.3),(.21,.30,.75,.35)): P.add(muovi(piastra(pip,.012,.002,'xy'),euler(0,0,r),(x,y,.03),(k,k,1)),'scuro')
+    return P,900
+def rubino_s3():
+    """candela di cera rossa sospesa"""
+    P=Pz('rubino_s3'); P.add(tornio([(.0,-.10),(.026,-.095),(.012,-.075),(.020,-.05),(.066,-.036),(.074,-.020),(.060,-.024),(.0,-.028)],16),'oro'); P.add(rumore(tornio([(.036,-.028),(.036,.055),(.030,.064),(.0,.058)],12),.006,24,2),'stoffa')
+    for a,l in ((.4,.05),(2.0,.075),(3.9,.04)): P.add(tubo([(math.cos(a)*.034,.055,math.sin(a)*.034),(math.cos(a)*.040,.055-l,math.sin(a)*.040)],[.009,.012],6),'stoffa',ol=False)
+    P.add(fiamma((0,.06,0),(0,1,0),.12,.024,.12),'gemma'); return P,600
+def brace_t3():
+    """sole nero col bordo di fuoco"""
+    P=Pz('brace_t3'); P.add(muovi(toro((0,0,0),.27,.028,'z',40,8),None,(0,0,0)),'scuro'); P.add(toro((0,0,.012),.235,.012,'z',36,6),'gemma')
+    for i in range(16): a=TAU*i/16; d=np.array((math.sin(a),math.cos(a),0)); n=np.array((math.cos(a),-math.sin(a),0)); P.add(fiamma(d*.275,d,.19 if i%2==0 else .12,.036,.35,tuple(n)),'gemma' if i%2==0 else 'oro')
+    return P,2200
+def brace_s3():
+    """braciere sospeso"""
+    P=Pz('brace_s3'); P.add(tornio([(.0,-.11),(.022,-.10),(.030,-.07),(.078,-.030),(.092,.018),(.082,.018),(.066,-.016),(.0,-.024)],14),'scuro'); P.add(toro((0,.018,0),.088,.010,'y',22,6),'oro')
+    for i in range(6): P.add(rumore(sfera((math.cos(i*1.05)*.042,.004,math.sin(i*1.05)*.042),.024,7,5),.006,30,i),'cuoio2',ol=False)
+    for x,z,l,k in ((0,0,.20,1),(.035,.02,.14,-1),(-.035,.015,.15,1),(.0,-.04,.13,-1)): P.add(fiamma((x,.0,z),(x*2,1,z*2),l,.034,.28*k),'gemma' if k>0 else 'oro')
+    return P,900
+def reale_t3():
+    """rosone d'oro con le gemme"""
+    P=Pz('reale_t3'); P.add(toro((0,0,0),.36,.016,'z',44,7),'oro'); P.add(toro((0,0,0),.20,.010,'z',30,6),'oro')
+    for i in range(8):
+        a=TAU*i/8; d=np.array((math.sin(a),math.cos(a),0)); n=np.array((math.cos(a),-math.sin(a),0)); P.add(tubo([d*.20,d*.28+n*.052,d*.36],[.010],5,10),'oro'); P.add(tubo([d*.20,d*.28-n*.052,d*.36],[.010],5,10),'oro'); P.add(muovi(gemma_((0,0,0),(.024,.024,.014) if i%2 else (.030,.030,.018)),None,d*.28),'gemma' if i%2==0 else 'stoffa3')
+        P.add(tubo([d*.375,d*(.47 if i%2==0 else .42)],[.020,.003],6,flat=.6,su=(0,0,1)),'oro'); P.add(sfera(d*(.485 if i%2==0 else .432),.013,8,5),'bianco',ol=False)
+    return P,2500
+def reale_s3():
+    """globo imperiale"""
+    P=Pz('reale_s3'); P.add(sfera((0,0,0),.072,18,12),'stoffa'); P.add(toro((0,0,0),.073,.010,'y',26,6),'oro'); P.add(toro((0,0,0),.073,.008,'x',26,6),'oro'); P.add(sfera((0,.080,0),.018,9,6),'oro'); P.add(scatola((0,.130,0),(.015,.080,.015),.004),'oro'); P.add(scatola((0,.138,0),(.054,.015,.015),.004),'oro')
+    for i in range(4): a=PI/4+TAU*i/4; P.add(muovi(gemma_((0,0,0),(.013,.013,.009)),base((math.cos(a),0,math.sin(a))),(math.cos(a)*.080,0,math.sin(a)*.080)),'gemma',ol=False)
+    return P,900
+def avorio_t3():
+    """sfera armillare: tre anelli incrociati"""
+    P=Pz('avorio_t3'); P.add(toro((0,0,0),.37,.014,'z',46,7),'oro')
+    for r,rx,ry in ((.33,1.05,.2),(.29,.4,1.1)): P.add(muovi(toro((0,0,0),r,.010,'z',40,6),euler(rx,ry,0)),'bianco')
+    for i in range(12): a=TAU*i/12; d=np.array((math.sin(a),math.cos(a),0)); P.add(tubo([d*.385,d*(.50 if i%3==0 else .43)],[.014,.002],6),'gemma' if i%3==0 else 'oro')
+    P.add(sfera((.33*math.sin(.8),.33*math.cos(.8)*math.cos(1.05),.10),.028,10,7),'gemma'); return P,2300
+def avorio_s3():
+    """libro sacro con le alette"""
+    P=Pz('avorio_s3')
+    for s in (-1,1):
+        P.add(muovi(scatola((s*.048,0,0),(.092,.012,.120),.004),euler(0,0,s*.28)),'oro'); P.add(muovi(scatola((s*.045,.013,0),(.082,.018,.108),.005),euler(0,0,s*.28)),'bianco')
+        for i in range(4): a=lerp(-.1,.85,i/3); P.add(piuma((s*.092,.018,-.02+.012*i),(s*math.cos(a),math.sin(a)+.2,-.45),lerp(.10,.17,i/3),.024,(0,0,1)),'lana' if i%2 else 'bianco')
+    P.add(sfera((0,.075,0),.020,9,6),'gemma'); return P,900
+def abisso_t3():
+    """grande conchiglia a ventaglio"""
+    P=Pz('abisso_t3'); K=11
+    for i in range(K):
+        a=lerp(-1.75,1.75,i/(K-1)); d=np.array((math.sin(a),math.cos(a),0)); l=.44-.09*abs(i-(K-1)/2)/((K-1)/2); P.add(tubo([d*.03+np.array((0,-.10,0)),d*l*.55+np.array((0,-.08,.018)),d*l+np.array((0,-.06,0))],[.014,.052,.046],8,10,flat=.42,su=(0,0,1)),'osso' if i%2 else 'stoffa2'); P.add(sfera(d*(l+.035)+np.array((0,-.06,.004)),.022,8,6),'gemma' if i%2==0 else 'bianco')
+    P.add(sfera((0,-.12,.02),(.060,.036,.030),10,7),'oro'); return P,2100
+def abisso_s3():
+    """medusa"""
+    P=Pz('abisso_s3'); P.add(tornio([(.050,-.012),(.084,-.018),(.088,.010),(.070,.055),(.036,.082),(.0,.090)],16),'gemma'); P.add(toro((0,-.016,0),.080,.010,'y',22,6),'stoffa2')
+    for i in range(8): a=TAU*i/8; o=np.array((math.cos(a)*.060,-.015,math.sin(a)*.060)); P.add(tubo([o,o+np.array((.014*math.sin(i*2),-.07,.012)),o+np.array((-.012,-.14-.05*(i%2),-.008))],[.010,.008,.002],6,10),'stoffa2' if i%2 else 'stoffa3')
+    return P,1100
+def ombra_t3():
+    """occhio del vuoto con la raggiera"""
+    P=Pz('ombra_t3'); P.add(toro((0,0,0),.31,.020,'z',42,7),'oro'); pal=[(-.24,0),(-.12,.092),(0,.118),(.12,.092),(.24,0),(.12,-.092),(0,-.118),(-.12,-.092)]; P.add(piastra(pal,.022,.006,'xy'),'scuro'); P.add(tubo([(x,y,.010) for x,y in pal],[.011],6,40,chiuso=True),'oro'); P.add(sfera((0,0,.008),(.078,.082,.026),14,9),'gemma'); P.add(sfera((0,0,.030),(.015,.066,.010),8,6),'scuro',ol=False)
+    for i in range(14): a=TAU*i/14; d=np.array((math.sin(a),math.cos(a),0)); l=.21 if i%2==0 else .11; P.add(tubo([d*.32,d*(.32+l*.5),d*(.32+l)],[.022,.015,.002],5,7,flat=.5,su=(0,0,1)),'oro' if i%2==0 else 'scuro')
+    return P,1900
+def ombra_s3():
+    """maschera d'oro sospesa"""
+    P=Pz('ombra_s3'); W,F=scolpisci([sfera((0,.012,0),(.070,.088,.034),14,10),sfera((0,-.050,.004),(.042,.046,.030)),tubo([(0,.035,.034),(0,-.012,.050)],[.010,.015],7)],.008,520,2); P.add((W,F),'oro')
+    for s in (-1,1): P.add(muovi(sfera((0,0,0),(.022,.011,.010),9,6),euler(0,0,s*.28),(s*.028,.022,.032)),'gemma',ol=False); P.add(tubo([(s*.045,.080,0),(s*.082,.125,.004),(s*.072,.190,.012)],[.018,.014,.002],7,10),'oro')
+    P.add(tubo([(-.026,-.052,.030),(0,-.060,.036),(.026,-.052,.030)],[.004,.007,.004],5),'scuro',ol=False); return P,1000
+TEMI={k:globals()[k] for k in 'gelo_t gelo_s smeraldo_t smeraldo_s rubino_t rubino_s rubino_c brace_t brace_s brace_c reale_t reale_s reale_c avorio_t avorio_a avorio_s avorio_c avorio_d abisso_t abisso_s abisso_c abisso_d ombra_t ombra_s ombra_c ombra_d'.split()+[t+k for k in ('_t2','_s2','_t3','_s3') for t in 'gelo smeraldo rubino brace reale avorio abisso ombra'.split()]}
 PAL_TEMI=dict(gemma=0x8fe6ff)

@@ -239,9 +239,9 @@ const _ufNov=updFloor;updFloor=function(dt){_ufNov(dt);try{hzTick(dt);evoTick(dt
 const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Prezzi del mercante','Pagare con la vita costa una parte della vita massima: più l\'oggetto è raro, più costa (fino a metà vita per un Leggendario).');return r;};
 
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
-const NEWS_V='2026-12-28b';
+const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>Skin del Cavaliere rifatte</b>: ogni skin della bottega ora ha pezzi tutti suoi. Corona di ghiaccio, corna di cervo, ali d'angelo, tentacoli, spade sospese… più è rara, più ne ha.</li>
+<li><b>Skin della bottega rifatte</b>: per tutti gli eroi ogni skin ora ha un nome e pezzi suoi, non solo un altro colore. Corone di ghiaccio, corna di cervo, ali d'angelo, tentacoli, soli neri, spade sospese… più è rara, più ne ha. Chi ne aveva già una la ritrova rifatta.</li>
 <li><b>Primi piani più morbidi</b>: dal piano 3 al 12 i nemici fanno meno male e trovi più bende.</li>
 <li><b>Ultimi livelli più rapidi</b>: dal 70 all'80 serve un terzo di esperienza in meno.</li>
 <li><b>Account per tutti</b>: ora serve per giocare. Il tuo nome, i punteggi e i regali sono solo tuoi e nessuno può usarli al posto tuo.</li>
