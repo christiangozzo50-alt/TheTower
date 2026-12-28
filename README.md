@@ -140,3 +140,6 @@ Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py
 ### Animazioni della Torre di Ferro
 
 `src/js/91d-animazioni-ferro.js`: gli abitanti sono macchine. `mcS` è il servo (velocità fissa, scatti, vibrazione all'arrivo), `mcDenti` la carica a cricchetto, `moM` resta per ciò che dondola. `MEC_R` automa e lampista, `MEC_M` corvo, morchia, crogiolo e tizzone, `MEC_G` i due guardiani (chiamati da `72b`, prima dell'entrata), in fondo le loro morti. Filatrice e Fuochista usano lo stesso sistema degli altri eroi (`eroi_arti.py` → `eroi/anim_<nome>-1.bin`). Per provarla nel banco: `FERRO=1`.
+
+## Le Cantine (piani 1-10)
+`src/js/98m-cantine.js`: dieci stanze diverse (`CNT_STANZE`: pezzo, x, scala), tre facce di muro (`cntMuro`), lesene sotto le fiaccole con le arcate, e il numero del piano al centro del muro, uno stile per piano (`CNT_STILE`: botti, calce, salsicce, bottiglie, inciso, assi, vino, candele, ceppi, ossa). Le cifre sono linee spezzate (`CNT_CIFRE`), quindi ogni stile scrive qualsiasi numero. Forme: `modelli/oggetti/cantine.py` → `eroi/c_cantine-4.bin`. Santuari, tutorial, arena e Torre di Ferro restano com'erano. Il caso dei muri ha un seme suo: in co-op la stanza è uguale per tutti.
