@@ -141,6 +141,16 @@ Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py
 
 `src/js/91d-animazioni-ferro.js`: gli abitanti sono macchine. `mcS` è il servo (velocità fissa, scatti, vibrazione all'arrivo), `mcDenti` la carica a cricchetto, `moM` resta per ciò che dondola. `MEC_R` automa e lampista, `MEC_M` corvo, morchia, crogiolo e tizzone, `MEC_G` i due guardiani (chiamati da `72b`, prima dell'entrata), in fondo le loro morti. Filatrice e Fuochista usano lo stesso sistema degli altri eroi (`eroi_arti.py` → `eroi/anim_<nome>-1.bin`). Per provarla nel banco: `FERRO=1`.
 
+## Feste del calendario
+
+`src/js/98n-feste.js`. Si accendono e si spengono da sole con la data (tabella `FESTE`). Prova fuori stagione: `#festa=capodanno`; `#festa=no` le spegne.
+
+- **Capodanno** (29 dicembre - 6 gennaio): addobbi su tutti i piani normali e nel seminterrato, fuochi alle finestre, cappelli ai nemici, l'Anno Vecchio (decide chi ospita), razzi dai barili.
+- **Lenticchie d'oro**: salvataggio `feste`; un quarto dei nemici ne lascia una, i guardiani 8, l'Anno Vecchio 12. A festa finita diventano rubini, 5 l'una.
+- **Premi** (`FST_PREMI`): skin `gala` per l'eroe in uso e quattro cosmetici. Hanno `festa`, quindi restano fuori da bottega e regali.
+- Modelli: `modelli/oggetti/feste.py` e `VEGLIONE` in `temi.py`, cotti in `eroi/c_feste-4.bin`. Dopo la pubblicazione, se cambia il file, cambia anche il numero.
+- Per una festa nuova: una voce in `FESTE`, i suoi pezzi, i suoi premi.
+
 ## Le stanze della Torre dei Re (piani 1-100)
 `src/js/98m-stanze.js`: ogni zona ha tre facce di muro (`cntMuro`, `CNT_FACCE`), lesene sotto le fiaccole con le arcate, un fregio suo e i suoi arredi. `CNT_Z` è la tabella: arredi, cose appese, scritta del numero per ciascuno dei dieci piani. Le Cantine sono disposte a mano (`CNT_STANZE`), le altre zone da `cntPiano` (seme fisso per piano: la stanza è sempre quella ed è uguale in co-op).
 Il numero sta al centro del muro: `d` pezzi a distanza costante, `s` pezzi in fila lungo la cifra, `c` dipinto (`cntDipingi`: calce, vino, gesso, neve, lava, pergamena, ricamo, inciso), più `assi`, `ossa`, `candele`, `stelle`. Le cifre sono linee spezzate (`CNT_CIFRE`), quindi ogni stile scrive qualsiasi numero.

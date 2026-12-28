@@ -129,7 +129,7 @@ function hitEnemy(e,base,dir,o){
   return true;
 }
 const BLOOD={slime:[0x6ad04a,0x3f9a2e],slimeKing:[0x6ad04a,0x3f9a2e],guard:[0xe8e0cc,0x8a0f1a],archer:[0xe8e0cc,0x8a0f1a],skelKing:[0xe8e0cc,0x8a0f1a],wraith:[0xbfe6ff,0x7fb0d8],golem:[0x9a8f80,0x6a6058],spider:[0x9ae06a,0x5a8a2e],fungus:[0xc9e08a,0x7a9a3a],gargoyle:[0x9a9aa4,0x6a6a74],shade:[0x6a4aff,0x2a1a6a],scorpion:[0xa6e34a,0x6a8a1e],salamander:[0xff9a3a,0xb04a14],eye:[0xc23a7a,0x6a1a3a]};
-function bleed(e,dir,crit){const c=BLOOD[e.type==='boss'?e.arch:e.type]||[0xb01020,0x6a0812],x=e.x-dir*0.15,y=e.y+e.h*rand(0.4,0.7),n=crit?22:12;
+function bleed(e,dir,crit){const c=BLOOD[e.type==='boss'?e.arch:e.ename==='Anno Vecchio'?'vecchio':e.type]||[0xb01020,0x6a0812],x=e.x-dir*0.15,y=e.y+e.h*rand(0.4,0.7),n=crit?22:12;
   burst(x,y,c[0],n,7,3,1.3);burst(x,y,c[1],Math.round(n*0.6),5,2,1.6);
   const sx=e.x+dir*rand(0.3,1.4);burst(sx,y,c[0],5,3,1,1.4);spray(x,y,c[0],crit?12:5,8,2);   // schizzi nella direzione del colpo
   if(G.scene==='tower'&&e.y<1.5&&Math.random()<(crit?0.9:0.45))splat('floor',e.x+dir*rand(0.2,1.2),0.02+Math.random()*0.004,rand(-0.8,0.8),c[1],crit?2:1.3,0,0);}

@@ -163,13 +163,14 @@ function cntPiano(f){const zi=zoneIndex(f),Z=CNT_Z[zi],q=(f-1)%10,boss=isBossFlo
 // le stanze scritte a mano delle Cantine, nella stessa forma
 function cntCantina(f){const Q=CNT_STANZE[f],S={m:Q.m,l:[],b:Q.b,s:[],w:[]};for(const q of Q.l.split('|')){const [d,n,x,k]=q.split(' ');if(n==='trave'||n==='mensola')S.w.push(['cantine.'+n,+x,+k,1]);else S.l.push(['cantine.'+n,+x,d,+k||1]);}
   for(const q of Q.s.split('|')){const [n,x,k]=q.split(' ');if(n==='trave')S.w.push(['cantine.trave',+x,+k,1]);else S.s.push(['cantine.'+n,+x,+k||1.1]);}return S;}
-function cntStanza(f){const L=levelGroup,zi=zoneIndex(f),Z=CNT_Z[zi],boss=isBossFloor(f),z=ZONES[zi];CNT.Z=Z;const S=zi?cntPiano(f):cntCantina(f);cvCarica(Z.f);if((f-1)%10>5&&CNT_Z[zi+1])cvCarica(CNT_Z[zi+1].f);
+function cntStanza(f){const L=levelGroup,zi=zoneIndex(f),Z=CNT_Z[zi],boss=isBossFloor(f),z=ZONES[zi];CNT.Z=Z;const S=zi?cntPiano(f):cntCantina(f);if(CNT.festa)CNT.festa(S,f);cvCarica(Z.f);if((f-1)%10>5&&CNT_Z[zi+1])cvCarica(CNT_Z[zi+1].f);
   const A=(n,x,y,zz,k,r)=>{n=n.includes('.')?n:Z.f+'.'+n;return arr(L,n,{p:[t2X(x),y,zz],k:k||1,r:r?[0,r,0]:null,poi:CNT.PIATTI.has(n.split('.')[1])?cntSenzaOmbra:null});};
   wallMat.map=cntMuro(zi*3+S.m);wallMat.needsUpdate=true;
   // ossatura: lesene sotto le fiaccole, arcate da una all'altra, finestre e fregi (copie: pochi disegni)
   const O=new THREE.Group();O.position.x=t2X(0);O.userData.fisso=true;L.add(O);const pie=Z.pie?[{pelo:Z.pie[0],capelli:Z.pie[1]}]:[null],V=CNT.LES;
   cntCopie(O,'cantine.pilastro',V.map(x=>({p:[x,0,-3.42],k:[1,1,.8]})),pie);cntCopie(O,'cantine.arcata',V.slice(1).map((b,i)=>({p:[(V[i]+b)/2,7.25,-3.36],k:[(b-V[i])/9.7,1,.8]})),pie,false);cntCopie(O,'cantine.finestra',WIN_X.map(x=>({p:[x,7,-3.22]})),pie,false);
   if(Z.fr)cntCopie(O,Z.f+'.fregio',V.slice(1).map(x=>({p:[x,Z.fr[0],-3.14],k:Z.fr[1]})),null,false);
+  if(CNT.addobba)CNT.addobba(f,O);
   if(Z.ang)for(const x of [-17.3,4.1,11.4])A(Z.ang,x,CEIL-.1,-3.1);
   const rr=()=>rand(-.10,.10);
   for(const [n,x,d,k] of S.l){const p=n.split('.').pop();if(d==='m')A(n,x,0,-3.17,k);else if(d==='t')A(n,x+rr(),0,p==='carbone'?-2.95:-3.12,k);else A(n,x+rr(),0,p==='scaletta'?-3.12:p==='tavolaccio'?-2.1:-2.25,k,rr());

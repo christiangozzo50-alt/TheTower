@@ -403,5 +403,46 @@ def ombra_s3():
     P=Pz('ombra_s3'); W,F=scolpisci([sfera((0,.012,0),(.070,.088,.034),14,10),sfera((0,-.050,.004),(.042,.046,.030)),tubo([(0,.035,.034),(0,-.012,.050)],[.010,.015],7)],.008,520,2); P.add((W,F),'oro')
     for s in (-1,1): P.add(muovi(sfera((0,0,0),(.022,.011,.010),9,6),euler(0,0,s*.28),(s*.028,.022,.032)),'gemma',ol=False); P.add(tubo([(s*.045,.080,0),(s*.082,.125,.004),(s*.072,.190,.012)],[.018,.014,.002],7,10),'oro')
     P.add(tubo([(-.026,-.052,.030),(0,-.060,.036),(.026,-.052,.030)],[.004,.007,.004],5),'scuro',ol=False); return P,1000
+# ================================================================ VEGLIONE (Leggendaria di Capodanno): si prende solo alla festa. Va nel file delle feste (cuoci_temi.py <cartella> --veglione)
+def stellina(P,c,r,slot='gemma',sp=.018,R=None): q=[(math.sin(TAU*j/10)*(r if j%2==0 else r*.45),math.cos(TAU*j/10)*(r if j%2==0 else r*.45)) for j in range(10)][::-1]; P.add(muovi(piastra(q,sp,.003,'xy'),euler(0,0,0) if R is None else R,c),slot)
+def gala_t():
+    """cilindro da gran sera con la fascia d'oro e un fuoco d'artificio al posto della piuma"""
+    P=Pz('gala_t'); fascia(P,'oro',.070,.098); P.add(tornio([(.300,.112),(.308,.122),(.200,.140),(.176,.17),(.190,.46),(.182,.478),(.01,.482)],28,sz=1.04),'stoffa'); P.add(tornio([(.182,.165),(.188,.175),(.190,.245),(.184,.255)],28,sz=1.04,tappi=False),'oro'); P.add(gemma_((.0,.212,.205),(.030,.036,.020)),'stoffa3')
+    o=np.array((.135,.24,.10))
+    for i in range(9): a=-.9+i*.30; d=np.array((math.sin(a)*.75+.25,math.cos(a),.12*(i%3-1))); d/=np.linalg.norm(d); l=.24+.07*(i%2); P.add(tubo([o,o+d*l*.6,o+d*l],[.007,.006,.004],5,5),'oro' if i%2 else 'gemma'); stellina(P,o+d*(l+.02),.030,'gemma')
+    return P,2100
+def gala_s():
+    """spallina d'oro con le frange e una stella"""
+    P=Pz('gala_s'); P.add(cupola(.132,.062,.126,.015),'stoffa'); P.add(muovi(toro((0,0,0),.128,.020,'y',28,7,sz=.955),None,(.022,-.012,0)),'oro')
+    for i in range(13): a=-1.75+i*.292; d=np.array((math.cos(a),0,math.sin(a))); o=np.array((.022,-.02,0))+d*np.array((.132,0,.126)); P.add(tubo([o,o+np.array((0,-.055,0))+d*.012,o+np.array((0,-.105,0))+d*.006],[.013,.013,.016],6,5),'oro',ol=i%2==0)
+    stellina(P,(.05,.088,.0),.052,'gemma',.022,euler(-PI/2,0,0)); return P,1500
+def gala_c():
+    """sparato bianco, papillon e coccarda dell'anno"""
+    P=Pz('gala_c'); P.add(muovi(piastra([(-.075,.02),(.075,.02),(.055,-.20),(0,-.27),(-.055,-.20)],.030,.008,'xy',bomb=.02),euler(-.12),(0,-.02,.128)),'bianco')
+    for s in (-1,1): P.add(muovi(piastra([(s*.012,-.018),(s*.012,.018),(s*.095,.052),(s*.105,0),(s*.095,-.052)],.034,.010,'xy'),euler(-.10),(0,.012,.155)),'stoffa3'); P.add(muovi(piastra([(s*.075,.05),(s*.150,.03),(s*.125,-.16),(s*.055,-.20)],.028,.006,'xy'),euler(-.12,s*.25,0),(0,-.02,.118)),'stoffa')
+    P.add(sfera((0,.012,.176),(.024,.026,.020),9,6),'oro'); [P.add(sfera((0,-.075-i*.060,.162-.006*i),.012,7,5),'oro',ol=False) for i in range(3)]
+    for i in range(10): a=TAU*i/10; P.add(muovi(sfera((0,0,0),(.020,.011,.007),6,4),euler(0,0,a),(.108+math.cos(a)*.030,-.075+math.sin(a)*.030,.150)),'stoffa3',ol=i%2==0)
+    P.add(sfera((.108,-.075,.156),(.020,.020,.012),8,5),'oro'); return P,1500
+def gala_t2():
+    """mezza maschera da ballo con piume e stelline"""
+    P=Pz('gala_t2'); cerchio(P,'oro',.014,.008)
+    for s in (-1,1):
+        P.add(muovi(piastra([(s*.006,.020),(s*.060,.046),(s*.125,.050),(s*.150,.020),(s*.110,-.040),(s*.050,-.046),(s*.010,-.018)],.018,.005,'xy'),euler(0,s*.42,0),(0,-.035,.196)),'stoffa'); P.add(muovi(sfera((0,0,0),(.028,.015,.010),9,5),euler(0,s*.42,0),(s*.066,-.032,.196)),'gemma',ol=False)
+        for i in range(4): P.add(piuma((s*(.12+.018*i),.012,.13-.06*i),(s*(.35+.10*i),1,-.35-.12*i),.26-.03*i,.034,(0,0,1)),('stoffa3','oro','stoffa','stoffa3')[i])
+    P.add(gemma_((0,.020,.212),(.018,.024,.014)),'stoffa3'); return P,1700
+def gala_s2():
+    P=Pz('gala_s2'); P.add(placca(.100,.050,.094),'stoffa'); P.add(muovi(toro((0,0,0),.098,.013,'y',24,6,sz=.94),None,(.006,-.012,0)),'oro')
+    for i in range(7): a=-1.2+i*.40; d=np.array((math.cos(a),0,math.sin(a))); P.add(piuma(np.array((.006,.0,0))+d*.085,d+np.array((0,-.25,0)),.13+.02*(i%2),.030,(0,1,0)),'stoffa3' if i%2 else 'oro')
+    stellina(P,(.02,.058,0),.038,'gemma',.018,euler(-PI/2,0,0)); return P,1000
+def gala_t3():
+    """l'orologio di mezzanotte dietro la testa, coi raggi di un fuoco d'artificio"""
+    P=Pz('gala_t3'); P.add(toro((0,0,0),.27,.022,'z',40,7),'oro'); P.add(toro((0,0,0),.20,.009,'z',36,5),'oro',ol=False)
+    for i in range(12):
+        a=TAU*i/12; d=np.array((math.sin(a),math.cos(a),0)); P.add(tubo([d*.205,d*.245],[.012 if i%3==0 else .007]*2,6,2),'bianco',ol=False); l=.15 if i%2==0 else .09; P.add(tubo([d*.29,d*(.29+l)],[.010,.004],5,3),'stoffa3' if i%2 else 'gemma'); stellina(P,d*(.31+l),.030 if i%2==0 else .020,'gemma')
+    P.add(muovi(piastra([(-.016,-.03),(.016,-.03),(.008,.14),(0,.165),(-.008,.14)],.014,.003,'xy'),euler(0,0,.06),(0,0,.014)),'oro'); P.add(muovi(piastra([(-.012,-.03),(.012,-.03),(.006,.18),(0,.20),(-.006,.18)],.012,.003,'xy'),euler(0,0,.52),(0,0,.022)),'oro'); P.add(sfera((0,0,.02),.024,9,6),'stoffa3'); return P,1700
+def gala_s3():
+    """calice sospeso con le bollicine"""
+    P=Pz('gala_s3'); P.add(tornio([(.055,-.16),(.050,-.150),(.010,-.140),(.009,-.03),(.034,.0),(.044,.08),(.038,.15),(.034,.15)],14),'bianco'); P.add(tornio([(.012,.004),(.040,.03),(.045,.085),(.042,.115),(.01,.118)],12),'gemma',ol=False); [P.add(sfera((math.cos(i*2.4)*.03,.15+i*.026,math.sin(i*2.4)*.03),.010+.004*(i%2),6,4),'gemma',ol=False) for i in range(4)]; return P,420
+VEGLIONE={k:globals()[k] for k in 'gala_t gala_s gala_c gala_t2 gala_s2 gala_t3 gala_s3'.split()}
 TEMI={k:globals()[k] for k in 'gelo_t gelo_s smeraldo_t smeraldo_s rubino_t rubino_s rubino_c brace_t brace_s brace_c reale_t reale_s reale_c avorio_t avorio_a avorio_s avorio_c avorio_d abisso_t abisso_s abisso_c abisso_d ombra_t ombra_s ombra_c ombra_d'.split()+[t+k for k in ('_t2','_s2','_t3','_s3') for t in 'gelo smeraldo rubino brace reale avorio abisso ombra'.split()]}
 PAL_TEMI=dict(gemma=0x8fe6ff)

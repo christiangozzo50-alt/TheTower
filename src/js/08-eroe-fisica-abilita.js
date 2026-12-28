@@ -249,7 +249,7 @@ const chunkGeo=new THREE.BoxGeometry(0.2,0.2,0.2),chunkMats={};
 const chunkMat=hex=>chunkMats[hex]||(chunkMats[hex]=toon(hex));
 const dropGeo=sph(0.07,6,5),wallSplatGeo=new THREE.CircleGeometry(1,12),ceilSplatGeo=new THREE.CircleGeometry(1,12);ceilSplatGeo.rotateX(Math.PI/2);
 dropGeo.userData.keep=wallSplatGeo.userData.keep=ceilSplatGeo.userData.keep=true;
-const bloodOf=e=>(BLOOD[e.type==='boss'?e.arch:e.type]||[0xb01020])[0];
+const bloodOf=e=>(BLOOD[e.type==='boss'?e.arch:e.ename==='Anno Vecchio'?'vecchio':e.type]||[0xb01020])[0];
 G.drops=[];
 // gocce in volo e macchie su pavimento, muri e soffitto: un disegno solo per tipo, qualunque sia il loro numero
 const DROP_N=140,DEC_N=170,decO=new THREE.Object3D(),decC=new THREE.Color();
