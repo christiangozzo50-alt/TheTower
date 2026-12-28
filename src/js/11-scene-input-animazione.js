@@ -811,7 +811,7 @@ function updHeroVisual(dt){
   if(window.__ANIMV!==1)flows2(R,speed,dt);else{const sp=Math.min(1,speed/9),up=clamp(-P.vy*0.04,-0.5,0.7);
    for(const f of R.flows||[])f.segs.forEach((s,i)=>{const tg=(i===0?f.base:0.1)+sp*(i===0?0.8:0.22)*f.amp+up*(i===0?0.5:0.18)+Math.sin(G.time*(5+sp*7)-i*0.9)*(0.05+0.1*sp)*(1+i*0.5);
      s.rotation.x+=(tg-s.rotation.x)*damp(dt,13-i*2.5);});}
-  m.visible=!(P.invul>0&&!P.dead&&st==='play'&&Math.floor(P.invul*16)%2===0)&&!(show&&show.hide);
+  m.visible=!(P.invul>0&&!(P.chargeT>0)&&!P.dead&&st==='play'&&Math.floor(P.invul*16)%2===0)&&!(show&&show.hide);
   for(const mm of R.mats){if(P.rageT>0){mm.emissive.setHex(0xff2a10);mm.emissiveIntensity=0.25+Math.sin(G.time*12)*0.12;}else{mm.emissive.copy(mm.userData.baseE);mm.emissiveIntensity=mm.userData.baseI;}}
   if(P.rageT>0&&st!=='select'&&Math.random()<0.4)burst(P.x+rand(-.4,.4),P.y+rand(0.2,1.8),0xff4a2e,1,1,2,-0.4);
   bubble.visible=P.shieldT>0&&!(show&&show.hide);if(bubble.visible){bubble.position.set(R.root.position.x,R.root.position.y+1.05,R.root.position.z);bubble.scale.setScalar(1+Math.sin(G.time*10)*0.03);bubble.material.opacity=P.shieldT<0.5?0.18*(Math.floor(P.shieldT*12)%2):0.18;}

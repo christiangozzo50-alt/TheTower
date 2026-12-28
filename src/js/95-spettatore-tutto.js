@@ -21,6 +21,7 @@ const sptGuardato=()=>(SPB.conns.length>0||RL.on)&&!SPEC.on;
 /* ---------- chi scala: posa, cosmetici, telecamera e tempo vanno con lo stato dell'eroe ---------- */
 const _msSpt=mpMyState;mpMyState=function(){const s=_msSpt.apply(this,arguments);
   if(typeof msInPosa==='function'&&msInPosa()){s.mo=P.mossaId;s.mt=r2(G.time-P.mossaT0);s.md=P.mossaDur;}
+  if(P.msN&&G.time-P.msS<.5)s.mn=[P.msN,P.msC,r2(G.time-P.msS)];
   try{const pe=cosOf('pet'),au=cosOf('aura');if(pe)s.pe=pe.id;if(au)s.au=au.id;}catch(e){}
   if(sptGuardato()){s.cam=[r2(camPos.x),r2(camPos.y),r2(camPos.z),r2(camLook.x),r2(camLook.y),r2(camLook.z)];s.csh=r2(camShake.v);s.cpu=r2(G.camPunch||0);
     s.ts=G.killcam?0.18:G.finT>0?0.22:G.deathSlow>0?0.3:G.abilSlow>0?0.35:1;}
@@ -50,9 +51,11 @@ const _pmSpt=specPropsMsg;specPropsMsg=function(){const m=_pmSpt.apply(this,argu
 /* ---------- chi guarda ---------- */
 FXF.H=()=>{const h=$('hurt');if(!h)return;h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .45s';h.style.opacity=0;});};
 FXF.S=id=>{try{msSuona(id);}catch(e){}};
-RKEYS.push('mossaId','mossaT0','mossaDur');
+RKEYS.push('mossaId','mossaT0','mossaDur','msN','msS','msC');
 const _riSpt=mpRecvInto;mpRecvInto=function(R,m){_riSpt.apply(this,arguments);
   if(m.mo){R.mossaId=m.mo;R.mossaT0=G.time-(m.mt||0);R.mossaDur=m.md||1;}else if(R.mossaId&&G.time-R.mossaT0>R.mossaDur)R.mossaId=null;
+  // la mossa può essere già partita con il messaggio 'afx': in quel caso non riparte
+  if(Array.isArray(m.mn)&&R.msV!==m.mn[1]){R.msV=m.mn[1];if(!(R.msN===m.mn[0]&&G.time-R.msS<.8)){R.msN=String(m.mn[0]);R.msS=G.time-(+m.mn[2]||0);}}
   R.pe=m.pe||'';R.au=m.au||'';R.cam=m.cam||null;R.csh=m.csh||0;R.cpu=m.cpu||0;
   if(SPEC.on&&R===SPEC.R)G.specTs=m.ts==null?1:m.ts;};
 // l'interfaccia dell'amico al posto della propria (la propria si mette da parte e torna uguale all'uscita)

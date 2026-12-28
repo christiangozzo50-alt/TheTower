@@ -50,6 +50,7 @@ function msSuona(id){if(!MSS.b||!audioOk())return false;const L=SBM[id];if(!L)re
 const _absMv=absnd;absnd=function(n){try{if(audioOk())msSuoniCarica();}catch(e){}const ab=G.cls&&G.cls[['','ability','ability2','ability3'][n]];
   if(ab&&!(typeof SPEC!=='undefined'&&SPEC.on)&&msSuona(ab.id)){MSS.ora=ab.id;try{if(fxRec())fxPush(['S',ab.id]);}catch(e){}return;}MSS.ora=null;return _absMv.apply(this,arguments);};
 const _daMv=doAbility;doAbility=function(id){const zitto=MSS.ora===id;MSS.ora=null;
+  P.msN=id;P.msS=G.time;P.msC=((P.msC||0)+1)%1000;   // quale mossa e da quando: la leggono le clip (74b-animazioni.js)
   const mp=MSP_MOSSA[id];if(mp){P.mossaId=mp[0];P.mossaT0=G.time;P.mossaDur=mp[1];}
   if(!zitto)return _daMv.apply(this,arguments);const s0=sfx;sfx=function(){};try{return _daMv.apply(this,arguments);}finally{sfx=s0;}};
 
