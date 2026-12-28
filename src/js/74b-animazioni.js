@@ -48,7 +48,7 @@ function ankPiedi(R,M,dt,passi){R.root.updateMatrixWorld(true);apM.copy(R.pelvis
     catena2(l.hip,l.knee,apB,.48,.43,1,1);apQ.copy(R.pelvis.quaternion).multiply(l.hip.quaternion).multiply(l.knee.quaternion).invert();l.foot.quaternion.copy(apQ.multiply(apK[i]));}}
 const ankLibera=M=>{for(const s of M.pi){s.on=0;s.dx=0;s.pa=null;}};
 /* ---------- eroi: quale movimento, e a che punto ---------- */
-const ANK_E={cavaliere:{arma:'spada'},berserker:{arma:'ascia'},lanciere:{arma:'lancia'},assassino:{arma:'pugnali'},mago:{arma:'bastone'},criomante:{arma:'bastone'},tempesta:{arma:'bastone'},druido:{arma:'bastone'},astromante:{arma:'bastone'},negromante:{arma:'falce'},paladino:{arma:'martello'},arciere:{arma:'arco'},samurai:{arma:'katana'},monaco:{arma:'pugni'}};
+const ANK_E={cavaliere:{arma:'spada'},berserker:{arma:'ascia'},lanciere:{arma:'lancia'},assassino:{arma:'pugnali'},mago:{arma:'bastone'},criomante:{arma:'bastone'},tempesta:{arma:'bastone'},druido:{arma:'bastone'},astromante:{arma:'bastone'},negromante:{arma:'falce'},paladino:{arma:'martello'},arciere:{arma:'arco'},samurai:{arma:'katana'},monaco:{arma:'pugni'},filatrice:{arma:'frusta'},fuochista:{arma:'pala'}};
 const ankSpeciale=()=>P.dead||P.rebirth||P.spinT>0||P.dragon||P.chargeT>0||P.throwT>0||P.punchT>0||P.bearT>0||P.slowT>0&&!P.atk||P.shieldT>0&&!P.atk&&G.cls.id==='cavaliere'||typeof msInPosa==='function'&&msInPosa();
 function ankFase(C,A){const a=A.wind,b=a+A.act,t=A.t;return t<a?t/a:t<b?1+(t-a)/A.act:2+Math.min(1,(t-b)/Math.max(.001,A.rec));}
 const ankT=ankPosa();
@@ -125,7 +125,7 @@ function ankGuardiano(e,C,M){const st=M.st,t=M.tt,sp=e.ankV||1,kit=e.def&&BOSS_K
     if(M.cl==='urto')u=Math.min(1,t/r);else if(M.cl==='rovescio')u=1+Math.min(1,t/r);else if(c.fasi===2)u=1+Math.min(1,t/r);
     else if(/Wind$/.test(pr))u=t<.3?1+t/.3:2+Math.min(1,(t-.3)/Math.max(.2,r-.3));else u=2+Math.min(1,t/r);return [M.cl,u,.07];}
   if(st==='move')M.cl=null;return null;}
-function ankNemico(e,dt){const p=e.parts,R=p&&p.rig;if(!R||!R.arms||!R.ossa||!R.legs||!R.legs[0].foot)return;const boss=e.type==='boss',n=boss?e.arch:e.type,E=ANK_N[n];if(!(boss?ANK_GN.has(n):E)||e.pvp!=null||typeof isThief==='function'&&isThief(e))return;const C=ANK.set.get(n);if(!C)return void ankCarica(n);
+function ankNemico(e,dt){if(T2.on&&MOS.on)return;const p=e.parts,R=p&&p.rig;if(!R||!R.arms||!R.ossa||!R.legs||!R.legs[0].foot)return;const boss=e.type==='boss',n=boss?e.arch:e.type,E=ANK_N[n];if(!(boss?ANK_GN.has(n):E)||e.pvp!=null||typeof isThief==='function'&&isThief(e))return;const C=ANK.set.get(n);if(!C)return void ankCarica(n);
   const M=ankStato(R);M.S.length=0;if(M.e!==e){M.e=e;M.v=0;M.k='';M.prec=M.st='';M.cl=null;M.col=null;ankLibera(M);M.i=Math.random()*3;M.tt=0;}
   if(e.dead||e.spawnT>0||G.bi||e.enW>0||G.state==='cine'||Math.abs(e.x-P.x)>18){M.v=0;return;}
   if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}

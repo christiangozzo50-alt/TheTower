@@ -109,6 +109,6 @@ const MOV_G={
     if(p.head)r(p.head,'x',-ci*.65-(posa||c.br?-.15:0)+(ro?-.20*wk:0));r(p.jaw,'x',posa||c.br?.16+.08*Math.sin(tm*3.6):0);
     const al=m('al',ro?-.75*wk:st0?-.60*av:bw?-.22*wk:posa||c.br?.22:0,ro?6:8,.45);for(const q of p.wings)r(q,'x',al);for(const [a,b] of sn.ala||[]){const ap=m('ap',ro?.85*wk:st0?.75*av:bw?.25*wk:posa||c.br?.30:0,7,.5);r(a,'y',-ap*.85);r(b,'y',-ap*.75);}}};
 const _seGv=syncEnemy;
-syncEnemy=function(e,dt){const p0=e.parts;if(e.type==='boss'&&p0&&p0.mos&&p0.mos.L)enVia(p0.mos.L);const r=_seGv.apply(this,arguments);if(e.type!=='boss')return r;const p=e.parts,f=MOV_G[e.arch];if(!f||!MOS.on||T2.on||!p||e.dead||e.pvp!=null||!(dt>0)||e.arch!=='golem'&&!p.cvOk)return r;
+syncEnemy=function(e,dt){const p0=e.parts;if(e.type==='boss'&&p0&&p0.mos&&p0.mos.L)enVia(p0.mos.L);const r=_seGv.apply(this,arguments);if(e.type!=='boss')return r;if(T2.on){try{mecGuardiano(e,dt);}catch(x){console.warn('ferro',x);}return r;}const p=e.parts,f=MOV_G[e.arch];if(!f||!MOS.on||T2.on||!p||e.dead||e.pvp!=null||!(dt>0)||e.arch!=='golem'&&!p.cvOk)return r;
   let A=p.mos;if(!A||A.e!==e)A=p.mos={e,N:{},L:[],st:'',da:'',fz:0};const st=e.state||'',rip=st==='rest'||st==='recover',via=rip&&!/^(rest|recover)$/.test(A.st)&&A.st!=='';if(via){A.da=A.st;A.via=/Wind$/.test(A.st);}
   const c={st,w:e.warn>0&&/Wind$/.test(st)?clamp(e.warn,0,1):0,sp:Math.abs(e.vx||0),vf:(e.vx||0)*e.face,vy:e.vy||0,tm:G.time+(e.seed||0),colpo:e.flash>0&&!(A.fz>0),verso:e.lastDir===e.face?-1:1,rip,via,da:A.da,br:e.brk>0||e.stunT>0};A.fz=e.flash;f(e,p,A,A.N,dt,c);A.st=st;return r;};

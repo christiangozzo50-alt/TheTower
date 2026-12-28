@@ -11,7 +11,7 @@ const mgUna=(M,k,u,t,fn)=>{if(u>=t&&!M.ev[k]){M.ev[k]=1;fn();}};
 const mgCol=e=>e.color||0xb9ad98;
 // un pezzo che si stacca e cade per conto suo; r: a che altezza si ferma il suo centro
 function mgStacca(M,o,v,r,giro){if(!o)return;M.root.updateMatrixWorld(true);M.root.attach(o);M.pz.push({o,vx:v[0],vy:v[1],vz:v[2],r,gx:giro[0],gz:giro[1],n:0});}
-function mgPezzi(M,dt){for(const q of M.pz){q.vy-=30*dt;const p=q.o.position;p.x+=q.vx*dt;p.y+=q.vy*dt;p.z+=q.vz*dt;if(q.n<3||Math.abs(q.vy)>1){q.o.rotation.x+=q.gx*dt;q.o.rotation.z+=q.gz*dt;}
+function mgPezzi(M,dt){for(const q of M.pz){q.vy-=30*dt;if(q.giace){const k=1-Math.exp(-dt*(q.n?9:3.5));q.gx=q.gz=0;q.o.quaternion.slerp(q.giace,k);}const p=q.o.position;p.x+=q.vx*dt;p.y+=q.vy*dt;p.z+=q.vz*dt;if(q.n<3||Math.abs(q.vy)>1){q.o.rotation.x+=q.gx*dt;q.o.rotation.z+=q.gz*dt;}
     if(p.y<q.r){p.y=q.r;if(q.vy<-4&&q.n<2){if(q.peso){shake(.22);sfx('slam');}burst(M.x+p.x,M.gy+.15,0xb9ad98,6,4,1.4,1,M.root.position.z);}q.n++;q.vy=q.n<3?-q.vy*.28:0;q.vx*=.55;q.vz*=.5;q.gx*=.35;q.gz*=.35;if(q.n>=3){q.gx=q.gz=0;}}}}
 const MG_B={
   slimeKing:{D:3.0,f(M,p,u,dt,N){const g=p.blobG;M.zitto=1;
@@ -48,7 +48,7 @@ const MG_B={
       mgUna(M,'gin',u,.66,()=>mgGiu(M,.55));
       // si slega: prima un braccio, poi la testa, poi tutto il resto
       const S=(o,v,r,g)=>{mgStacca(M,o,v,r,g);M.pz[M.pz.length-1].peso=1;},f=M.f;
-      mgUna(M,'b0',u,1.0,()=>{M.ev.rotto=1;S(p.arms[1],[f*.8,1.5,1.2],.62,[.8,-f*2.6]);sfx('land');});mgUna(M,'te',u,1.22,()=>S(p.head,[f*3.2,4.5,.9],.36,[3,-f*6]));mgUna(M,'b1',u,1.36,()=>S(p.arms[0],[-f*.6,1.2,-.6],.62,[-.6,f*2.4]));
+      mgUna(M,'b0',u,1.0,()=>{M.ev.rotto=1;S(p.arms[1],[f*.8,1.5,1.2],.52,[0,0]);mgCorica(M,f,.35);sfx('land');});mgUna(M,'te',u,1.22,()=>S(p.head,[f*3.2,4.5,.9],.36,[3,-f*6]));mgUna(M,'b1',u,1.36,()=>{S(p.arms[0],[-f*.6,1.2,-.6],.52,[0,0]);mgCorica(M,-f,-.3);});
       mgUna(M,'to',u,1.55,()=>{S(p.torso,[f*.5,.6,0],.05,[0,0]);M.to=M.pz[M.pz.length-1];sfx('boom');});if(M.to){const k=Math.pow(moE(1.5,2.02,u),1.6);M.to.q0=M.to.q0||M.to.o.quaternion.clone();M.to.o.quaternion.setFromEuler(gvE.set(0,0,-f*1.28*k+Math.sin(clamp((u-2.02)/.3,0,1)*Math.PI)*.06*f)).multiply(M.to.q0);M.to.r=lerp(.35,.80,k);}
       mgUna(M,'crollo',u,1.95,()=>{mgGiu(M,.9);p.legs.forEach((l,i)=>S(l,[(i?1:-1)*.7,1,.3],.42,[0,(i?-1:1)*2.2]));});}},
   dragon:{vola:1,D:4.6,f(M,p,u,dt,N){const a=!M.ta,sn=p.snodi||{},r=(o,ax,v)=>{if(o)o.rotation[ax]=v;},tm=M.t;const su=a?0:moE(0,.45,u)*(1-moE(1.0,1.6,u)),va=a?0:moE(.95,1.5,u),gi=a?0:moE(1.25,2.0,u),fi=a?0:moE(2.2,3.6,u),m=(k,t,f,z)=>moM(N,k,t,f,z,dt);
@@ -59,6 +59,8 @@ const MG_B={
       const col=a?-.35+Math.sin(tm*7)*.15:-.62*su+.92*moE(1.55,2.1,u),cn=m('co',col,u>1.6&&u<2.3?17:8,.42);r(p.neck,'x',cn);r(p.neck,'y',.18*gi);for(const [q,w] of sn.collo||[]){q.rotation.set(cn*.30,0,0);w.rotation.set(-.12*su+.10*gi,.12*gi,0);}r(p.head,'x',m('he',a?.3:-.40*su-.72*gi,9,.5));r(p.head,'z',.22*fi);r(p.jaw,'x',m('ja',a?.4:.75*su+.22*gi*(1-fi*.7),12,.6));
       const al=m('al',a?-.25:.55*(1-su)-.35*su-.52*gi,a?6:7,.34);p.wings.forEach((g,i)=>{const s=i%2?1:-1;g.rotation.set(al+(a?Math.sin(tm*13+i)*.14:0),s*.25*gi,s*(.30*gi));});for(const [q,w] of sn.ala||[]){const k=m('ap',a?-.15:.95-1.0*su-.80*gi,6,.4);q.rotation.set(0,k,0);w.rotation.set(0,k*.9,0);}
       p.tail.forEach((q,i)=>q.rotation.set(m('t'+i,a?.35:.16*su-(i?.02:.10)*gi+(i>1?.05*gi:0),8-i,.35),Math.sin(tm*(a?5:2.2)-i*.8)*.22*(1-gi)+.14*gi*(i-1),0));if(p.fire)p.fire.emissiveIntensity=a?1.2:Math.max(0,1.2+2.6*su-1.2*gi);M.luce=1-moE(1.8,3.6,u);}}};
+// un braccio staccato non resta in piedi: si corica dalla parte s
+const mgCorica=(M,s,storto)=>{const q=M.pz[M.pz.length-1];q.giace=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,storto||0,s*1.52)).multiply(q.o.quaternion);};
 /* ---------- guardiani con scheletro umano ---------- */
 const MG_U={
   // cade in ginocchio sulla spada, il teschio ciondola, e l'incanto finisce: resta un mucchio d'ossa
@@ -81,7 +83,7 @@ function mgUmano(M,E,u,dt){const p=M.p,R=p.rig,q=M.q;enVia(q.enL);if(M.ca0){M.ro
   if(E.via==='fumo'){const k=moE(.95,1.75,u);p.root.scale.set(M.s0*(1-.72*k),M.s0*(1+.40*k),M.s0*(1-.72*k));if(Math.random()<.35+k)burst(M.x+rand(-1,1),M.y+rand(.3,4),Math.random()<.5?mgCol(M.e):0x1a1030,4,2,6,-.25);}}
 /* ---------- la regia ---------- */
 function mgVia(M){scene.remove(M.root);disposeObj(M.root);M.fine=1;}
-function mgMorte(e){const E=MG_B[e.arch]||MG_U[e.arch],p=e.parts,U=!!MG_U[e.arch];if(!E||!p||!p.root||!p.root.parent)return false;if(U?!(p.rig&&p.rig.legs&&p.rig.legs[0].foot&&p.rig.chest&&p.rig.pelvis):e.arch==='golem'?!(p.gomiti&&p.gomiti.length===2):!p.cvOk)return false;
+function mgMorte(e){const fe=T2.on,p=e.parts,E=fe?MG_B[p&&p.fornace?'forno':'capo']:MG_B[e.arch]||MG_U[e.arch],U=!fe&&!!MG_U[e.arch];if(fe&&!(p&&p.cvOk&&p.snodi&&p.snodi.gambaB))return false;if(!E||!p||!p.root||!p.root.parent)return false;if(U?!(p.rig&&p.rig.legs&&p.rig.legs[0].foot&&p.rig.chest&&p.rig.pelvis):!fe&&e.arch==='golem'?!(p.gomiti&&p.gomiti.length===2):!p.cvOk)return false;
   if(e.enL)enVia(e.enL);if(p.mos&&p.mos.L)enVia(p.mos.L);const root=p.root,gy=groundAt(e.x,e.y);root.visible=true;if(p.bar)p.bar.visible=false;
   const M={e,E,U,p:Object.assign({},p),root,t:0,ta:0,f:e.face||1,d:e.lastDir||-(e.face||1),x:root.position.x,y:e.y,gy,vy:e.y>gy+.4?2.5:0,z0:root.position.z,N:{},ev:{},pz:[],s0:e.sc||1,luce:1,aria:e.y>gy+.4};if(e.arch==='batQueen')return false;
   if(U){const R=p.rig;R.model.rotation.y=M.f*Math.PI/2;R.model.scale.x=M.f*Math.abs(R.model.scale.x);M.q={parts:M.p,enL:[],arch:e.arch};
@@ -89,7 +91,7 @@ function mgMorte(e){const E=MG_B[e.arch]||MG_U[e.arch],p=e.parts,U=!!MG_U[e.arch
     M.res=[];const v=(n,ax)=>{if(!n)return;n.rotation.reorder('XYZ');for(const a of ax)if(n.rotation[a])M.res.push([n,a,n.rotation[a]]);};v(R.torso,'');if(R.chest!==R.torso)v(R.chest,'z');v(R.head,'');for(const a of R.arms){v(a.sh,'y');v(a.el,'yz');v(a.wr,'yz');}for(const l of R.legs){v(l.hip,'y');v(l.knee,'yz');v(l.foot,'yz');}v(R.pelvis,'xyz');}else if(e.arch==='dragon'||e.arch==='golem')p.body.rotation.y=M.f*Math.PI/2;
   root.scale.setScalar(M.s0);root.rotation.z=0;e.parts=Object.assign({},p,{root:new THREE.Group()});MG.L.push(M);return true;}
 const _bbMg=bossBlast;
-bossBlast=function(e){let ok=false;if(MOS.on&&!T2.on&&G.scene==='tower'&&e.pvp==null)try{ok=mgMorte(e);}catch(x){console.warn('morte',x);}if(!ok)return _bbMg.apply(this,arguments);
+bossBlast=function(e){let ok=false;if(MOS.on&&G.scene==='tower'&&e.pvp==null)try{ok=mgMorte(e);}catch(x){console.warn('morte',x);}if(!ok)return _bbMg.apply(this,arguments);
   const cx=e.x,cy=e.y+e.h/2;spray(cx,cy,bloodOf(e),70,13,5);burst(cx,cy,0xffffff,34,14,3);burst(cx,cy,e.color,40,12,4);for(let i=0;i<4;i++){const m=new THREE.Mesh(bloodGeo,new THREE.MeshBasicMaterial({color:bloodOf(e),transparent:true,opacity:.7,depthWrite:false})),r=rand(.4,1.1);m.scale.set(r*rand(1,1.8),1,r);m.position.set(cx+rand(-3,3),.02+i*.002,rand(-1.6,.4));levelGroup.add(m);}
   shake(1);G.hitstop=.4;G.camPunch=.7;sfx('boom');sfx('roar');popNum(cx,e.y+e.h+.8,'SCONFITTO!','crit');};
 function mgPasso(M,dt){M.t+=dt;const p=M.p,E=M.E,r=M.root;

@@ -15,6 +15,6 @@ export async function apri(o={}){
   await ctx.route('**/*',rt=>{const u=rt.request().url();if(u.startsWith('http://localhost:'+port)||u.startsWith('data:')||u.startsWith('blob:'))return rt.continue();if(/three\.min\.js/.test(u))return rt.fulfill({path:'/home/claude/banco/three.min.js',contentType:'text/javascript'});return rt.abort();});
   const p=await ctx.newPage(),err=[];p.on('pageerror',e=>err.push('ERR '+e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error'||m.type()==='warning'){const t=m.text();if(!/ERR_FAILED|GPU stall|GL Driver|fetch/.test(t))err.push(m.type()+' '+t.slice(0,300));}});
   await p.addInitScript(()=>{try{for(const [k,v] of [['torre-mpname','provino'],['torre-nameok','1'],['torre-intro-seen','1'],['torre-tut-done','1']])localStorage.setItem(k,v);}catch(e){}});
-  await p.goto(`http://localhost:${port}/${o.q||''}#coop-debug`);await p.waitForFunction(()=>window.__X,{timeout:90000});
+  await p.goto(`http://localhost:${port}/${o.q||''}#coop-debug${process.env.FERRO?'&torre-ferro':''}`);await p.waitForFunction(()=>window.__X,{timeout:90000});
   return {p,err,X:c=>p.evaluate(c=>{const r=window.__X(c);return r&&r.then?r.then(()=>1):(typeof r==='object'&&r?JSON.parse(JSON.stringify(r)):r);},c),chiudi:async()=>{await br.close();srv.close();}};
 }

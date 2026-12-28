@@ -134,4 +134,7 @@ Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py
 
 - `src/js/72b-guardiani-vivi.js`: Re Melma, Fungo, Gargoyle, Scorpione, Idra, Occhio, Golem e Drago, una voce per guardiano in `MOV_G`. Guarda solo lo stato (`...Wind` = carica, `rest`/`recover` = colpo partito): tempi e danni restano in `BOSS_KITS` e `bDragon`. Sta prima di `73-entrata-guardiani.js`, che somma l'entrata a queste pose.
 - `src/js/80b-morte-guardiani.js`: la caduta di ognuno. `MG_B` per le creature, `MG_U` per i guardiani con scheletro umano. Sostituisce solo la parte visiva di `bossBlast`: premi, forziere e gabbia arrivano quando arrivavano prima.
-- La Torre di Ferro usa ancora i movimenti e le morti vecchi.
+
+### Animazioni della Torre di Ferro
+
+`src/js/91d-animazioni-ferro.js`: gli abitanti sono macchine. `mcS` è il servo (velocità fissa, scatti, vibrazione all'arrivo), `mcDenti` la carica a cricchetto, `moM` resta per ciò che dondola. `MEC_R` automa e lampista, `MEC_M` corvo, morchia, crogiolo e tizzone, `MEC_G` i due guardiani (chiamati da `72b`, prima dell'entrata), in fondo le loro morti. Filatrice e Fuochista usano lo stesso sistema degli altri eroi (`eroi_arti.py` → `eroi/anim_<nome>-1.bin`). Per provarla nel banco: `FERRO=1`.
