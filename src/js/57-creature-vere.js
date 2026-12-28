@@ -43,7 +43,8 @@ const cvLati=(m,L,pz,o)=>(L||[]).forEach((g,i)=>m(g,pz,Object.assign({sx:i%2?1:-
 // ogni voce è la linea che il pezzo segue: attacco, snodi, punta. sf: quanto è lunga la piega, in frazione dei due tratti vicini
 const CV_SN={ala:{l:[[0,0,0],[.40,.22,0],[.80,.20,0],[1.18,0,0]],sf:.55},zampa:{l:[[0,0,0],[.44,.36,.1],[.85,-.55,.2]],sf:.30},zampaS:{l:[[0,0,0],[.40,.24,0],[.76,-.40,0]],sf:.30},
   coda:{l:[[0,0,0],[0,.45,-.32],[0,1.0,-.24],[0,1.36,.08],[0,1.2,.50]],sf:.6},codaL:{l:[[0,0,.2],[0,.02,-.25],[0,.02,-.55],[0,.08,-.82],[0,.16,-1.1]],sf:.7},codaG:{l:[[0,.34,-.05],[0,.20,-.38],[0,.16,-.68],[0,.40,-.92],[0,.78,-1.05]],sf:.6},
-  tent:{l:[[0,.1,0],[.02,-.25,0],[.02,-.52,0],[.05,-.80,0],[.12,-1.05,0]],sf:.7},chela:{l:[[0,0,0],[.12,.02,.42],[.15,.04,1.0]],sf:.35}};
+  tent:{l:[[0,.1,0],[.02,-.25,0],[.02,-.52,0],[.05,-.80,0],[.12,-1.05,0]],sf:.7},chela:{l:[[0,0,0],[.12,.02,.42],[.15,.04,1.0]],sf:.35},
+  gambo:{l:[[0,0,0],[0,.42,0],[0,1.08,0]],sf:.95},fila:{l:[[0,0,0],[0,-.22,0],[0,-.65,0]],peso:(x,y)=>{const k=clamp((-.10-y)/.42,0,1);return [0,1,k*k*(3-2*k)];}},colloC:{l:[[0,-.12,-.12],[0,.20,.12],[0,.5,.32]],sf:1},colloL:{l:[[0,-.12,-.12],[.18,.12,.12],[.42,.3,.32]],sf:1}};
 function cvSn(s,G_,tipo,figli){if(!G_||!s.cvPz)return G_;const D=CV_SN[tipo],P_=D.l,n=P_.length-1,pz=s.cvPz[s.cvPz.length-1],ossa=[],perni=[];let par=G_;
   for(let i=1;i<n;i++){const q=P_[i],a=new THREE.Group(),b=new THREE.Group();a.position.set(...q);b.position.set(-q[0],-q[1],-q[2]);par.add(a);a.add(b);perni.push(a);ossa.push(b);par=b;}
   if(!D.peso){const L=[0];for(let i=0;i<n;i++)L.push(L[i]+Math.hypot(P_[i+1][0]-P_[i][0],P_[i+1][1]-P_[i][1],P_[i+1][2]-P_[i][2]));
@@ -67,16 +68,16 @@ const CV_M={
   fungus(m,s){m(s.g,'gambo');m(s.cap,'cappello');},
   gargoyle(m,s){m(s.g,'corpo');cvSn(s,m(s.tail||s.g,'coda'),'codaG');if(s.head)m(s.head,'testa');else s.testa=m(s.g,'testa',{p:[0,1.34,.08]});cvAli(m,s);},
   scorpion(m,s){m(s.g,'corpo');const c=cvSn(s,m(s.tail,'coda'),'coda'),a=m(s.tail,'aculeo');if(c&&a&&c.punta)c.punta.add(a);s.claws.forEach((g,i)=>cvSn(s,m(g,'chela',{sx:i%2?1:-1}),'chela'));cvGambe(m,s,'zampaS');},
-  salamander(m,s){m(s.g,'corpo');{const c=cvSn(s,m(s.tail,'coda'),'codaL'),a=m(s.tail,'fiamma');if(c&&a&&c.punta)c.punta.add(a);}cvLati(m,s.legs,'zampa');if(s.heads)s.heads.forEach((h,i)=>{m(h,'testa');const j=h.children.find(c=>c.isGroup&&!c.userData.cv&&Math.abs(c.position.y+.08)<.01);m(j,'mascella');if(s.heads.length>1)m(h.parent,i===1?'colloC':'colloL',{sx:i===0?-1:1});});else{m(s.head,'testa');m(s.jaw,'mascella');}},
+  salamander(m,s){m(s.g,'corpo');{const c=cvSn(s,m(s.tail,'coda'),'codaL'),a=m(s.tail,'fiamma');if(c&&a&&c.punta)c.punta.add(a);}cvLati(m,s.legs,'zampa');if(s.heads)s.heads.forEach((h,i)=>{m(h,'testa');const j=h.children.find(c=>c.isGroup&&!c.userData.cv&&Math.abs(c.position.y+.08)<.01);m(j,'mascella');if(s.heads.length>1){const q=m(h.parent,i===1?'colloC':'colloL',{sx:i===0?-1:1});cvSn(s,q,i===1?'colloC':'colloL');if(q&&q.punta)(s.colli||(s.colli=[]))[i]={j:q.punta.parent,s:i===0?-1:1,h,h0:h.position.clone(),q:q.punta.parent.position.clone()};}});else{m(s.head,'testa');m(s.jaw,'mascella');}},
   eye(m,s){m(s.g,'corpo');m(s.iris,'iride');(s.tent||[]).forEach((g,i)=>cvSn(s,m(g,'tentacolo',{ry:-i/s.tent.length*TAU}),'tent'));}};
 const CV_K={   // aggiunte dei guardiani
-  slimeKing(m,s){const k=2.42;m(s.blobG,'dentro',{k});m(s.blobG,'occhi',{k});const c=s.blobG.children.find(g=>g.isGroup&&Math.abs(g.position.y-2.55)<.2)||s.blobG;m(c,'corona',{k:2.3,p:c===s.blobG?[0,2.6,0]:[0,.05,0]});},
+  slimeKing(m,s){const k=2.42;m(s.blobG,'dentro',{k});m(s.blobG,'occhi',{k});const c=s.blobG.children.find(g=>g.isGroup&&Math.abs(g.position.y-2.55)<.2)||s.blobG;s.corona=m(c,'corona',{k:2.3,p:c===s.blobG?[0,2.6,0]:[0,.05,0]});},
   batQueen(m,s){CV_M.bat(m,s);},
-  fungusKing(m,s){m(s.g,'gambo',{ky:1.09});const k=1.14;m(s.cap,'cappello',{k});m(s.cap,'filamenti',{k});},
-  gargoyleLord(m,s){m(s.g,'corpo');m(s.tail,'coda');m(s.head,'testa');cvLati(m,s.wings,'ala',{k:1.16});m(s.g,'cristalli');},
+  fungusKing(m,s){cvSn(s,m(s.g,'gambo',{ky:1.09}),'gambo');const k=1.14;m(s.cap,'cappello',{k});cvSn(s,m(s.cap,'filamenti',{k}),'fila');},
+  gargoyleLord(m,s){m(s.g,'corpo');cvSn(s,m(s.tail,'coda'),'codaG');m(s.head,'testa');cvAli(m,s,1.16);m(s.g,'cristalli');},
   scorpionKing(m,s){CV_M.scorpion(m,s);m(s.g,'corona',{p:[0,.63,.52]});},
   salamanderKing(m,s){CV_M.salamander(m,s);},
-  eyeLord(m,s){const k=1.55;m(s.g,'corpo',{k});m(s.iris,'iride',{k});s.tent=[];for(let i=0;i<6;i++){const a=i/6*TAU,g=new THREE.Group();g.position.set(Math.cos(a)*.52,-.62,Math.sin(a)*.52);s.g.add(g);s.tent.push(g);m(g,'tentacolo',{ry:-a,k:1.25});}(s.rings||[]).forEach((g,i)=>m(g,'anello',{k:1.24+i*.22}));m(s.g,'corona',{p:[0,1.0,-.06],k:1.05});},
+  eyeLord(m,s){const k=1.55;m(s.g,'corpo',{k});m(s.iris,'iride',{k});s.tent=[];for(let i=0;i<6;i++){const a=i/6*TAU,g=new THREE.Group();g.position.set(Math.cos(a)*.52,-.62,Math.sin(a)*.52);s.g.add(g);s.tent.push(g);cvSn(s,m(g,'tentacolo',{ry:-a,k:1.25}),'tent');}(s.rings||[]).forEach((g,i)=>m(g,'anello',{k:1.24+i*.22}));m(s.g,'corona',{p:[0,1.0,-.06],k:1.05});},
   dragon(m,s){m(s.g,'corpo');dragoSnodi(s,m(s.neck,'collo'),'collo');m(s.head,'testa');m(s.jaw,'mascella');s.tail.forEach((g,i)=>m(g,'coda'+i));s.legs.forEach((g,i)=>dragoSnodi(s,m(g,'zampa',{sx:i%2?1:-1}),'zampa'));
     // le ali del drago si aprono all'indietro, di taglio verso l'esterno: di profilo si vede tutta la membrana
     s.wings.forEach((g,i)=>{const sd=i%2?1:-1,q=m(g,'ala');if(!q)return;new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,-1),new THREE.Vector3(sd,0,0),new THREE.Vector3(0,1,0)).premultiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,-sd*.30,-sd*.42))).decompose(q.position,q.quaternion,q.scale);dragoSnodi(s,q,'ala');});}};

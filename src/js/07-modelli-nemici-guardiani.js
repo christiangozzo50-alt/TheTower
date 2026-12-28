@@ -292,13 +292,15 @@ golem:[
   s.head=new THREE.Group();s.head.position.y=3.32;s.torso.add(s.head);M(s.head,G3.ell(0.48,0.4,0.45),stone,[0,0,0]);M(s.head,G3.ell(0.5,0.12,0.2),dark,[0,0.12,0.32]);for(const x of [-0.2,0.2])M(s.head,G3.ell(0.09,0.06,0.04),s.core,[x,0.0,0.42],{ol:0});
   s.arms=[];for(const sd of [-1,1]){const pv=new THREE.Group();pv.position.set(sd*1.3,2.8,0);s.torso.add(pv);M(pv,G3.ell(0.45,0.4,0.45),stone,[0,0,0]);M(pv,G3.ell(0.36,0.55,0.36),stone,[0,-0.75,0]);M(pv,G3.ell(0.5,0.4,0.5),dark,[0,-1.65,0]);s.arms.push(pv);}return s;}},
 {name:'Golem runico',desc:'Colosso di pietra squadrata e scheggiata, curvo come un gorilla: rune che ardono su petto, braccia e menhir piantati nella schiena, ceppi e catene ai polsi.',
- make(d){const s=enemyShell(4),K=kitFor(s),stone=K.m(d.color),dark=K.m(shadeC(d.color,0.58)),pale=K.m(shadeC(d.color,1.08)),iron=K.m(0x4a4a52);s.core=coreM(d);s.legs=[];s.noBar=true;
+ make(d){const s=enemyShell(4),K=kitFor(s),stone=K.m(d.color),dark=K.m(shadeC(d.color,0.58)),pale=K.m(shadeC(d.color,1.08)),iron=K.m(0x4a4a52);s.core=coreM(d);s.legs=[];s.gomiti=[];s.ginocchi=[];s.noBar=true;
+  // gomito e ginocchio: i massi sotto lo snodo stanno in un gruppo loro
+  const snodo=(pv,y,L)=>{const a=new THREE.Group(),b=new THREE.Group();a.position.y=y;b.position.y=-y;pv.add(a);a.add(b);L.push(a);return b;};
   const C=s.core,R=(w,h,dd,o)=>rockG(w,h,dd,o),rune=(par,pts,th)=>{for(let i=0;i<pts.length-1;i++){const [x1,y1,z1]=pts[i],[x2,y2,z2]=pts[i+1],L=Math.hypot(x2-x1,y2-y1);M(par,G3.rb(th||0.06,L+(th||0.06),0.04,0.02),C,[(x1+x2)/2,(y1+y2)/2,(z1+z2)/2],{r:[0,0,Math.atan2(x1-x2,y2-y1)],ol:0});}};
   // gambe corte e tozze: coscia, colonna, piede a lastra
   for(const x of [-0.6,0.6]){const pv=new THREE.Group();pv.position.set(x,1.25,0);s.body.add(pv);
-    M(pv,R(0.7,0.62,0.78,{seed:x*3+1}),dark,[0,-0.22,0]);M(pv,R(0.78,0.72,0.82,{taper:1.12,seed:x*5+2}),stone,[0,-0.78,0.02]);
-    M(pv,R(0.95,0.3,1.15,{seed:x*7+3,r:0.1}),dark,[0,-1.1,0.14]);for(const t of [-0.28,0,0.28])M(pv,R(0.22,0.18,0.2,{seed:t*9+x}),stone,[t,-1.08,0.7]);
-    rune(pv,[[-0.12,-0.6,0.42],[0,-0.82,0.43],[0.12,-0.6,0.42]]);s.legs.push(pv);}
+    M(pv,R(0.7,0.62,0.78,{seed:x*3+1}),dark,[0,-0.22,0]);const gi=snodo(pv,-.50,s.ginocchi);M(gi,R(0.78,0.72,0.82,{taper:1.12,seed:x*5+2}),stone,[0,-0.78,0.02]);
+    M(gi,R(0.95,0.3,1.15,{seed:x*7+3,r:0.1}),dark,[0,-1.1,0.14]);for(const t of [-0.28,0,0.28])M(gi,R(0.22,0.18,0.2,{seed:t*9+x}),stone,[t,-1.08,0.7]);
+    rune(gi,[[-0.12,-0.6,0.42],[0,-0.82,0.43],[0.12,-0.6,0.42]]);s.legs.push(pv);}
   M(s.body,R(1.55,0.55,1.0,{seed:4}),dark,[0,1.38,-0.02]);
   // busto curvo: pancia, petto enorme, gobba con i menhir
   s.torso=new THREE.Group();s.torso.position.y=1.5;s.body.add(s.torso);const T=new THREE.Group();T.position.y=-1.5;s.torso.add(T);
@@ -325,10 +327,10 @@ golem:[
   s.arms=[];for(const sd of [-1,1]){const pv=new THREE.Group();pv.position.set(sd*1.42,3.05,0.05);T.add(pv);
     M(pv,R(1.05,0.78,1.1,{seed:20+sd,amp:0.06}),stone,[sd*0.08,0.08,0]);M(pv,R(0.7,0.3,0.75,{seed:22+sd}),pale,[sd*0.2,0.45,0]);
     M(pv,R(0.6,0.95,0.62,{seed:24+sd}),dark,[0,-0.62,0]);M(pv,R(0.55,0.4,0.55,{seed:26+sd}),stone,[0,-1.12,-0.04]);
-    M(pv,R(0.82,1.0,0.82,{seed:28+sd,taper:1.18}),stone,[0,-1.62,0.04]);rune(pv,[[-0.18,-1.35,0.46],[0,-1.55,0.47],[0.18,-1.35,0.46],[0,-1.85,0.47]],0.05);
-    M(pv,R(1.0,0.82,1.02,{seed:30+sd,amp:0.06}),dark,[0,-2.42,0.06]);for(const t of [-0.3,-0.1,0.1,0.3])M(pv,R(0.22,0.24,0.24,{seed:t*7+sd}),stone,[t,-2.35,0.55]);
-    M(pv,G3.hring(0.5,0.07,1),iron,[0,-2.0,0.04]);M(pv,G3.hring(0.5,0.05,1),iron,[0,-2.12,0.04]);
-    let lk=[sd*0.12,-2.1,-0.48];for(let i=0;i<4;i++){M(pv,G3.tor(0.075,0.025,TAU,16,6),iron,[lk[0],lk[1]-i*0.13,lk[2]-i*0.03],{r:[0,i%2?Math.PI/2:0,0],ol:0.01});}
+    const av=snodo(pv,-1.12,s.gomiti);M(av,R(0.82,1.0,0.82,{seed:28+sd,taper:1.18}),stone,[0,-1.62,0.04]);rune(av,[[-0.18,-1.35,0.46],[0,-1.55,0.47],[0.18,-1.35,0.46],[0,-1.85,0.47]],0.05);
+    M(av,R(1.0,0.82,1.02,{seed:30+sd,amp:0.06}),dark,[0,-2.42,0.06]);for(const t of [-0.3,-0.1,0.1,0.3])M(av,R(0.22,0.24,0.24,{seed:t*7+sd}),stone,[t,-2.35,0.55]);
+    M(av,G3.hring(0.5,0.07,1),iron,[0,-2.0,0.04]);M(av,G3.hring(0.5,0.05,1),iron,[0,-2.12,0.04]);
+    let lk=[sd*0.12,-2.1,-0.48];for(let i=0;i<4;i++){M(av,G3.tor(0.075,0.025,TAU,16,6),iron,[lk[0],lk[1]-i*0.13,lk[2]-i*0.03],{r:[0,i%2?Math.PI/2:0,0],ol:0.01});}
     s.arms.push(pv);}
   return s;}},
 {name:'Golem di cristallo',desc:'Roccia scura con grappoli di cristalli che crescono da spalle e schiena e brillano.',

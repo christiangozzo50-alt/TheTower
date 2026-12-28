@@ -129,3 +129,9 @@ Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py
 ### Animazioni dei mostri piccoli
 
 `src/js/74c-mostri.js` muove melma, pipistrello, folletto, spettro, ragno, fungo, gargoyle, scorpione, salamandra e occhio: una voce per tipo in `MOV_M`, molle con `moM`, passo delle zampe con `moZampe`. Gli snodi in più (ali, ginocchia, code, tentacoli) stanno in `CV_SN` dentro `57-creature-vere.js`; la misura dei pipistrelli è `CV_PIP`. `#mostri-prima` nell'indirizzo riporta i movimenti vecchi.
+
+### Animazioni e morte dei guardiani
+
+- `src/js/72b-guardiani-vivi.js`: Re Melma, Fungo, Gargoyle, Scorpione, Idra, Occhio, Golem e Drago, una voce per guardiano in `MOV_G`. Guarda solo lo stato (`...Wind` = carica, `rest`/`recover` = colpo partito): tempi e danni restano in `BOSS_KITS` e `bDragon`. Sta prima di `73-entrata-guardiani.js`, che somma l'entrata a queste pose.
+- `src/js/80b-morte-guardiani.js`: la caduta di ognuno. `MG_B` per le creature, `MG_U` per i guardiani con scheletro umano. Sostituisce solo la parte visiva di `bossBlast`: premi, forziere e gabbia arrivano quando arrivavano prima.
+- La Torre di Ferro usa ancora i movimenti e le morti vecchi.
