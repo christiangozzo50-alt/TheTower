@@ -119,3 +119,8 @@ Le regole del database sono in `strumenti/firebase/regole.json` e vanno incollat
 ## Temi delle skin della bottega
 Ogni colore della bottega è un tema con pezzi propri: `src/js/98l-temi-skin.js` (tavolozze, parti da togliere, particelle; gli eroi e la loro serie di pezzi sono in `TEMA_SERIE`).
 Forme: `modelli/oggetti/temi.py` → `cuoci_temi.py <cartella>` → `eroi/c_temi2-4.bin`. I telefoni tengono questi file per sempre: se le forme cambiano va cambiato il nome (temi2 → temi3), qui e nel codice.
+
+## Animazioni a pose chiave
+Le pose si scrivono in `modelli/animazioni/<nome>.py` (mani, piedi, bacino, lama, momento per momento) e `python3 modelli/animazioni/cuoci.py <nome>` le cuoce in `eroi/anim_<nome>-1.bin`
+(se cambiano dopo la pubblicazione va alzato `ANK.ver`, e il numero nel nome del file). `controlla.py` cerca gli scatti, `in_blender.py` porta personaggi e movimenti in Blender.
+Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici e guardiani in `ANK_N`. `#animazioni-prima` le spegne.
