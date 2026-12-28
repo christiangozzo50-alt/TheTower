@@ -9,7 +9,7 @@
 .fr-r b[data-prof]{text-decoration:underline dotted rgba(255,210,122,.6);text-underline-offset:3px}
 #profBox{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(6,5,10,.7);padding:12px}
 #profBox[hidden]{display:none}
-#profBox .pf{width:min(400px,100%);max-height:calc(100vh - 24px);overflow:auto;background:#14111b;border:1px solid var(--edge,#3a3346);padding:16px 18px;color:var(--ink,#f3ead7);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#profBox .pf{width:min(400px,100%);max-height:calc(var(--schH,100vh) - 24px);overflow:auto;background:#14111b;border:1px solid var(--edge,#3a3346);padding:16px 18px;color:var(--ink,#f3ead7);box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #profBox .pf-top{display:flex;align-items:center;gap:10px}
 #profBox .pf-top b{font-family:var(--f-display,inherit);font-weight:400;font-size:22px;color:#ffd27a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #profBox .pf-st{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2,#a99);margin:2px 0 12px}

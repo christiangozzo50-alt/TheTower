@@ -239,6 +239,6 @@ function regTick(dt){const m=REGA.L[0];if(!m)return;const k=REGA.fase,t=REGA.t+=
 // la telecamera si avvicina al pacco mentre lo scarti
 const regV=new THREE.Vector3(),regW=new THREE.Vector3();
 const _ucRegalo=updCamera;updCamera=function(dt){_ucRegalo(dt);if(G.scene!=='cellar'){if(REGA.fase)regFine();return;}if(cellarG.visible&&!SALA.on)try{regTick(dt);}catch(e){console.warn('regalo',e);if(REGA.fase)regFine();}
-  const w=REGA.fase?1:0;REGA.z+=(w-REGA.z)*damp(dt,4.2);if(REGA.z<.002||SALA.on)return;const su=innerHeight<=500?.62:.42;regV.set(REG_X+.1,2.35,REG_Z+7.2);regW.set(REG_X,1.45-su,REG_Z);
+  const w=REGA.fase?1:0;REGA.z+=(w-REGA.z)*damp(dt,4.2);if(REGA.z<.002||SALA.on)return;const su=schermoH()<=500?.62:.42;regV.set(REG_X+.1,2.35,REG_Z+7.2);regW.set(REG_X,1.45-su,REG_Z);
   const e=REGA.z;camera.position.lerp(regV,e);regV.copy(camLook).lerp(regW,e);camera.lookAt(regV);};
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{apriShop:()=>openShop(),REG,REGA,REGIN:()=>REGIN,regArrivo,regValida,regNo,regMio,regPrendi,regScarta,P,stato:()=>G.state,inp:input,RI,STONES,UNL,OWNS,invN:()=>INV.items.length});

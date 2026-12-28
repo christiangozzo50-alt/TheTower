@@ -46,7 +46,7 @@ function edgeTick(){let k=0;
     for(const e of live){edgeV.set(e.x,e.y+e.h*0.5,0).project(camera);const off=Math.abs(edgeV.x)>1.02;if(!off)continue;
       const hot=e.warn>0&&Math.abs(e.x-P.x)<18;if(hot||few)L.push({s:Math.sign(edgeV.x),y:clamp(edgeV.y,-0.55,0.6),hot,d:Math.abs(e.x-P.x)});}
     L.sort((a,b)=>b.hot-a.hot||a.d-b.d);const used=[];
-    for(const o of L){if(k>=EDGE.length)break;let y=(1-o.y)/2*innerHeight;if(touchUI())y=Math.min(y,innerHeight*0.45);   // sul telefono sopra i tasti, non dietro
+    for(const o of L){if(k>=EDGE.length)break;let y=(1-o.y)/2*schermoH();if(touchUI())y=Math.min(y,schermoH()*0.45);   // sul telefono sopra i tasti, non dietro
       if(used.some(u=>u.s===o.s&&Math.abs(u.y-y)<34))continue;used.push({s:o.s,y});
       const el=EDGE[k++];el.hidden=false;el.classList.toggle('hot',o.hot);el.classList.toggle('l',o.s<0);el.style.top=y+'px';}}
   for(;k<EDGE.length;k++)if(!EDGE[k].hidden)EDGE[k].hidden=true;}

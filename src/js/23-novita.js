@@ -24,7 +24,7 @@ body.ntip-on #evHud{top:calc(104px + env(safe-area-inset-top,0px))}
 @keyframes grIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(2deg)}20%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
 #newsBox{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,5,10,.72);padding:12px}
 #newsBox[hidden]{display:none}
-#newsBox .nb{max-width:520px;width:100%;max-height:calc(100vh - 24px);overflow:auto;background:#14111b;border:1px solid rgba(255,210,122,.7);padding:14px 18px 16px;color:#f3ead7;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#newsBox .nb{max-width:520px;width:100%;max-height:calc(var(--schH,100vh) - 24px);overflow:auto;background:#14111b;border:1px solid rgba(255,210,122,.7);padding:14px 18px 16px;color:#f3ead7;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #newsBox small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-2,#a99)}
 #newsBox h2{margin:2px 0 10px;font-family:var(--f-display,inherit);font-weight:400;font-size:22px;color:#ffd27a}
 #newsBox ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}

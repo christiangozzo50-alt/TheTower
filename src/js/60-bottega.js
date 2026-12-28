@@ -86,9 +86,9 @@ const _osBo=openShop;openShop=function(){if(G.state!=='cellar')return;BO.k=null;
 const _clBo=closeShop;closeShop=function(){if($('shop').classList.contains('aperta'))$('boZoom').onclick();boTogli();boVista('bottega');BO.k=null;const r=_clBo.apply(this,arguments);if(SALA.on==='bottega')salaChiudi();hero.root.visible=true;return r;};
 /* ---------- ogni fotogramma: l'oggetto gira, la telecamera lo tiene al centro ---------- */
 // lo spazio libero tra i pannelli: l'oggetto ci deve stare sempre per intero, qualunque sia la finestra
-function boLibero(){const W=innerWidth,H=innerHeight;if($('shop').classList.contains('aperta'))return [0,W,70,H-70];const a=$('boL').getBoundingClientRect(),b=$('boR').getBoundingClientRect();
+function boLibero(){const W=innerWidth,H=schermoH();if($('shop').classList.contains('aperta'))return [0,W,70,H-70];const a=$('boL').getBoundingClientRect(),b=$('boR').getBoundingClientRect();
   if(b.top>a.bottom-2){const g=$('boTag').getBoundingClientRect();return [0,W,Math.max(a.bottom,g.bottom)+4,b.top-6];}return b.left>a.right?[a.right,b.left,0,H]:[0,W,0,H];}
-const _scBo=salaCam,boV=new THREE.Vector3();salaCam=function(){if(SALA.on!=='bottega')return _scBo();const S=SALA.set.bottega.g.position,t=G.time,fov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),asp=camera.aspect,W=innerWidth,H=innerHeight,[l,r,su,giu]=boLibero(),pieno=su<=0;
+const _scBo=salaCam,boV=new THREE.Vector3();salaCam=function(){if(SALA.on!=='bottega')return _scBo();const S=SALA.set.bottega.g.position,t=G.time,fov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),asp=camera.aspect,W=innerWidth,H=schermoH(),[l,r,su,giu]=boLibero(),pieno=su<=0;
   // X, ly: centro di ciò che si guarda; hw, hh: mezza larghezza e mezza altezza da tenere dentro
   let X=S.x,y=1.55,ly,d,Z=S.z,hw,hh;if(CV.on){const cat=CV.c&&CV.c.cat,wide=cat==='trail'||cat==='kill';d=wide?7.0:cat==='pet'?5.4:5.0;hw=wide?2.45:cat==='pet'?1.55:1.45;hh=1.45;X=wide?CV.base+1.55:cat==='pet'?(P.x+CPET.x)/2:P.x+.15;ly=cat==='pet'?1.45:1.25;y=ly+.35;Z=0;CV.cx=CV.cx==null?X:CV.cx+(X-CV.cx)*.12;X=CV.cx;}
   else{const it=BO.it,sk=it&&it.sk;d=sk?6.0:4.9;ly=sk?1.45:1.12;hw=sk?1.35:1.2;hh=sk?1.5:1.05;if(!pieno&&!sk)ly=.98;if(BA.on&&BA.fase!=='trema'){d=6.1;ly=1.60;hw=1.3;hh=1.72;}X+=Math.sin(t*.22)*.10;}
@@ -98,7 +98,7 @@ $('boZoom').onclick=()=>{const v=$('shop').classList.toggle('aperta');$('boZoom'
 const _ucBo=updCamera;updCamera=function(dt){_ucBo(dt);if(SALA.on!=='bottega')return;hero.root.visible=CV.on;const g=BO.m,it=BO.it;if(g&&it){BO.t=(BO.t||0)+dt;const e=easeOutBack(Math.min(1,BO.t/.35));g.rotation.y=BO.ry+BO.t*(it.sk?.35:.55)+SALA.rot;g.scale.setScalar((it.k||1)*Math.max(.01,e));g.position.y=it.sk?0:it.id.startsWith('c:')?0:.12+Math.sin(G.time*1.6)*.05;
     const p=g.userData.parts;if(p&&p.lid){const q=Math.pow(Math.max(0,Math.sin(BO.t*1.1-1)),6);p.lid.rotation.x=-.34*q;if(q>.3&&Math.random()<.5)burst(SALA.set.bottega.g.position.x+rand(-.5,.5),1.1,it.hex,1,.8,1.6,-.15,SALA.set.bottega.g.position.z+.1);}if(g.userData.orb)g.userData.orb.rotation.y+=dt*.5;
     if(!it.sk&&Math.random()<dt*9)burst(SALA.set.bottega.g.position.x+rand(-.6,.6),rand(.5,1.5),it.hex,1,.3,.6,-.1,SALA.set.bottega.g.position.z+rand(-.4,.5));}
-  const nm=$('boNome');if(!nm.hidden&&CV.on){boV.set(P.x,P.y+2.45,0).project(camera);nm.style.left=((boV.x+1)/2*innerWidth)+'px';nm.style.top=((1-boV.y)/2*innerHeight)+'px';}};
+  const nm=$('boNome');if(!nm.hidden&&CV.on){boV.set(P.x,P.y+2.45,0).project(camera);nm.style.left=((boV.x+1)/2*innerWidth)+'px';nm.style.top=((1-boV.y)/2*schermoH())+'px';}};
 if(EV.on)setTimeout(()=>{cvCarica('merce');cvCarica('arredo');evCarica('n_mercante');},3200);
 // mentre guardi la merce il tuo eroe è nascosto: le sue scintille (ghiaccio, fuoco, aure) non devono passare davanti agli oggetti
 {const _uhBo=updHeroVisual,_buBo=burst;let muto=false;updHeroVisual=function(){muto=SALA.on==='bottega'&&!CV.on||!!SALA.senzaEroe;try{return _uhBo.apply(this,arguments);}finally{muto=false;}};burst=function(){if(!muto)return _buBo.apply(this,arguments);};}
