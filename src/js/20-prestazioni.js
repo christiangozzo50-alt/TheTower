@@ -18,7 +18,7 @@ function optBake(list,mat){if(RBL.on)list=list.map(it=>({g:rbLite(it.g),m:it.m})
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setIndex(new THREE.BufferAttribute(ind,1));g.computeBoundingSphere();return g;}
 function optMerge(root,parts){const keep=optRefs(root,parts);optMoving(root,parts,keep);root.updateMatrixWorld(true);
   const isOutline=h=>h.isMesh&&h.material===OUT,all=[];root.traverse(o=>all.push(o));
-  const canBake=o=>o.isMesh&&o.visible&&!keep.has(o)&&!Array.isArray(o.material)&&!o.material.map&&!o.material.vertexColors&&!!o.geometry.attributes.position&&o.children.every(isOutline);
+  const canBake=o=>o.isMesh&&!o.isInstancedMesh&&o.visible&&!keep.has(o)&&!Array.isArray(o.material)&&!o.material.map&&!o.material.vertexColors&&!!o.geometry.attributes.position&&o.children.every(isOutline);
   // tutto ciò che non si può fondere resta al suo posto, insieme ai gruppi che lo contengono
   for(const o of all)if(o!==root&&(o.isMesh?!canBake(o)&&!(isOutline(o)&&canBake(o.parent)):o.type!=='Group'&&o.type!=='Object3D'||!o.visible))keep.add(o);
   const busy=new Set();for(const k of keep){let q=k;while(q&&q!==root){busy.add(q);q=q.parent;}}busy.add(root);
