@@ -11092,7 +11092,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1798491380';
+const BUILD_ID='1798496468';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -18154,9 +18154,13 @@ const MN_C={
   // una botta: si allunga, si spiaccica e resta una pozza che trema
   slime:{D:.5,f(M,u,dt,N){const g=M.p.blobG;if(!N.q)N.q=[g.scale.y-1,3];mnUna(M,'s',u,.10,()=>{N.q[1]=-19;mnSchizzo(M,26,.3,null,8,1.2);sfx('land');});const q=clamp(moM(N,'q',u<.10?.45:-.88,u<.10?20:17,u<.10?.5:.30,dt),-.94,.6),l=1/Math.sqrt(Math.max(.16,1+q)),v=1-moE(1.6,3,u)*.6;
       g.scale.set(l*v*(1+Math.sin(u*31)*.03*Math.max(0,1-u)),(1+q)*v,l*v*(1-Math.sin(u*31)*.03*Math.max(0,1-u)));M.p.body.rotation.z=moM(N,'rz',0,12,.4,dt);if(u<1&&Math.random()<dt*9)burst(M.x+rand(-.6,.6),M.gy+.1,mnCol(M),1,1.2,2);}},
-  // un'ala non risponde più: avvitamento, un rimbalzo, zampe all'aria
-  bat:{D:.55,vola:1,vy:4,vx:2.4,f(M,u,dt,N){const p=M.p,a=!M.tg,b=p.body,k=a?0:moE(0,.18,M.t-M.tg);if(a){N.gi=(N.gi||b.rotation.z)-M.d*dt*15;b.rotation.x=lerp(b.rotation.x,.5,dt*8);b.rotation.z=N.gi;}else{if(N.fz==null)N.fz=Math.round((N.gi||0)/Math.PI-.5)*Math.PI+Math.PI;b.rotation.z=moM(N,'z',N.fz,15,.45,dt);b.rotation.x=moM(N,'x',.12,12,.5,dt);b.position.y=lerp(.06,.13,k);}
-      if(!a&&!N.z0){N.z0=1;N.z=[N.gi,0];}p.wings.forEach((g,i)=>{const s=i%2?1:-1,J=(p.snodi&&p.snodi.ala||[])[i]||[];g.rotation.set(0,s*(a?(i?.9:.2):.25),s*moM(N,'w'+i,a?(i?1.2:-.3):-.12,a?18:13,.35,dt));if(J[0]){J[0].rotation.set(0,a?.4:.2,a?.6:.25);J[1].rotation.set(0,a?.4:.35,a?.5:.3);}});}},
+  // viene giù come una foglia: plana di qua e di là, poi si chiude nelle ali e resta un fagottino
+  bat:{D:.75,vola:1,libero:1,f(M,u,dt,N){const p=M.p,b=p.body,Z=(i,s,o)=>{const g=p.wings[i],J=(p.snodi&&p.snodi.ala||[])[i]||[];g.rotation.set(0,s*moM(N,'y'+i,o.y,o.v,.6,dt),s*moM(N,'z'+i,o.z,o.v,.5,dt));if(J[0]){J[0].rotation.set(0,moM(N,'g'+i,o.g,o.v,.6,dt),moM(N,'p'+i,-o.p,o.v*.85,.5,dt));J[1].rotation.set(0,moM(N,'h'+i,o.g*.8,o.v*.8,.6,dt),moM(N,'q'+i,-o.p*.8,o.v*.7,.5,dt));}};
+      M.gy=groundAt(M.x,M.y);if(!M.tg){if(!N.h){N.h=Math.max(.5,M.y-M.gy);N.x=M.x;N.w=TAU/.62;}      // più è alto, più scende svelto: in tutto mezzo secondo abbondante
+        const f=u*N.w,sc=Math.max(2.1,N.h/.72),k=Math.abs(Math.cos(f));M.y+=(u<.07?2.2:-sc*(.45+.95*k))*dt;const x=N.x+M.d*(.5*Math.sin(f)+.45*u);if(x>G.bounds.left+.5&&x<rightBound(M.e)-.5)M.x=x;
+        b.rotation.z=moM(N,'rz',-M.d*Math.cos(f)*.75,16,.6,dt);b.rotation.x=moM(N,'rx',.25,10,.6,dt);const c=Math.cos(f)*M.d;p.wings.forEach((g,i)=>{const s=i%2?1:-1;Z(i,s,{y:.12,z:.42+.22*c*s,g:.1,p:-.18,v:17});});
+        if(M.y<=M.gy){M.y=M.gy;M.tg=M.t;mnTonfo(M,.03);}}
+      else{const v=M.t-M.tg,m=moE(0,.30,v);p.wings.forEach((g,i)=>Z(i,i%2?1:-1,{y:1.25,z:-.05,g:.95,p:.75,v:15}));b.rotation.z=moM(N,'rz',-M.d*1.25,13,.55,dt);b.rotation.x=moM(N,'rx',.55,12,.6,dt);const q=.92-.10*m+(v>.4&&v<.9?Math.sin((v-.4)/.5*Math.PI)*.05:0);b.scale.setScalar(CV_PIP*q);b.position.y=lerp(b.position.y,.17,Math.min(1,dt*16));}}},
   // non era pieno di niente: si sgonfia e schizza via come un palloncino
   imp:{D:.55,via:1,libero:1,f(M,u,dt,N){const p=M.p;if(M.scoppiato){M.fine=1;return;}const k=clamp(u/.52,0,1);N.a=(N.a||0)+dt*(9+20*k);M.x+=(Math.cos(N.a)*3.4+M.d*3.2)*dt;M.y=Math.max(M.gy+.1,M.y+(Math.sin(N.a*1.3)*3.0+3.4*(1-k))*dt);const s=1.12-.72*k;p.g.scale.set(s*(1+Math.sin(u*70)*.10),s*(1-Math.sin(u*70)*.10),s);p.g.rotation.set(Math.sin(N.a)*.6,0,-M.d*N.a*1.2);p.belly.emissiveIntensity=2.2*(1-k);
       if(Math.random()<dt*80)burst(M.x,M.y+.5,Math.random()<.5?0xff7a2e:0xffd070,1,2.5,1.5,-.1);mnUna(M,'v',u,0,()=>sfx('jump'));mnUna(M,'p',u,.51,()=>{burst(M.x,M.y+.4,0xff7a2e,16,6,3,.2);burst(M.x,M.y+.4,0xfff27a,8,4,2,.1);sfx('orb');});}},
@@ -18192,8 +18196,12 @@ const MN_F={
   mage:{D:.85,rompe:1,f(M,u,dt){const R=M.p.rig;M.luce=u<.5?(Math.sin(u*70)>-.2?1-u*1.6:.1):.05;if(!M.ev.fermo){const n=Math.min(4,Math.floor(u/.10))/4,x=1.05*n;for(let i=1;i<5;i++)mnUna(M,'n'+i,u,i*.10,()=>{mnScint(M,0,1.5,4);if(audioOk())note(760-i*130,{dur:.04,vol:.025,type:'square'});});M.lega=.05;
       const c=moE(.50,.80,u);mnPosa(M,[[0,{p:x*.8,hx:x*.6,as:-.8+x*.5,az:.16,ae:-.95+x*.7,aw:lerp(-.1-x*.8,-2.9,c),bs:-.1-x*.3,be:-.35,h0:-.1-.25*n,k0:.1+.5*n,h1:.05,k1:.1+.4*n,ca:1.42*c*c}]],0,dt);if(M.p.orb&&M.p.orb.visible){M.p.orb.visible=false;burst(M.p.orb.getWorldPosition(mnA).x,mnA.y,0xffd070,12,4,2,.4);}
       mnUna(M,'fermo',u,.80,()=>{mnTonfo(M,.18,M.f*.7);sfx('land');mnScint(M,M.f*1.1,.2,12);mnPezzo(M,R.head,[M.f*3.4,2.4,.7],.15,[2,-M.f*11]);});}else M.root.position.copy(M.rp);if(M.ev.fermo&&!M.rp)M.rp=M.root.position.clone();}},
-  // salta la molla: le ali partono una di qua e una di là
-  bat:{D:.55,vola:1,vy:2.5,f(M,u,dt,N){const p=M.p;mnUna(M,'a',u,.02,()=>{p.wings.slice().forEach((g,i)=>mnPezzo(M,g,[(i?1:-1)*rand(2.4,3.4),rand(3,5),i?1:-.5],.06,[rand(4,8),(i?-1:1)*9]));mnScint(M,0,.4,16);sfx('block');});const b=p.body;if(!M.tg){b.rotation.x+=dt*9;b.rotation.z-=M.d*dt*5;}else{mnUna(M,'g',1,0,()=>{mnTonfo(M,.1);N.y=[0,3];N.bz=[b.rotation.z,0];N.bx=[b.rotation.x%TAU,0];N.t0=Math.round((b.rotation.x%TAU)/TAU)*TAU;});b.rotation.x=moM(N,'bx',N.t0,16,.3,dt);b.rotation.z=moM(N,'bz',-M.d*1.1,14,.3,dt);b.position.y=.16+Math.abs(moM(N,'y',0,15,.25,dt))*.5;}M.luce=Math.random()<.5?.2:1-moE(.1,.5,u);}},
+  // finisce la carica: battiti sempre più lenti, le ali si bloccano aperte e va giù di becco, piantato nel pavimento
+  bat:{D:1.0,vola:1,libero:1,f(M,u,dt,N){const p=M.p,b=p.body,L=p.snodi&&p.snodi.alaC||[],Tk=[0,.06,.14,.25,.40],al=(z,y,z2,tr)=>p.wings.forEach((g,i)=>{if(M.ev['w'+i])return;const s=i%2?1:-1;g.rotation.set(tr||0,s*y,s*z);if(L[i])L[i][0].rotation.set(0,.3*y,z2);});M.gy=groundAt(M.x,M.y);
+      if(!M.tg&&u<.42){let n=0;while(n<4&&u>=Tk[n+1])n++;mnUna(M,'n'+n,1,0,()=>{mnScint(M,0,.4,5);if(audioOk())note(900-n*150,{dur:.04,vol:.028,type:'square'});});al(mcS(N,'z',n%2?-.45:.80,17-n*2.6,.02,dt),.05,n%2?.2:-.25);M.y=Math.max(M.gy,M.y-(.35+n*.22)*dt);b.rotation.x=moM(N,'rx',-.15+.12*n,10,.4,dt);b.rotation.z=Math.sin(u*60)*.05;M.luce=1-n*.2;}
+      else if(!M.tg){mnUna(M,'b',1,0,()=>{sfx('block');N.vy=0;mnScint(M,0,.5,10);});N.vy-=34*dt;M.y+=N.vy*dt;b.rotation.x=moM(N,'rx',1.42,22,.8,dt);b.rotation.z=0;al(mcS(N,'z',.62,14,.02,dt),.15,-.1);M.luce=.15;if(M.y<=M.gy+.02){M.y=M.gy;M.tg=M.t;}}
+      if(M.tg){const v=M.t-M.tg,w=Math.exp(-v*5.5)*Math.sin(v*62);mnUna(M,'g',1,0,()=>{mnTonfo(M,.14);mnScint(M,0,.15,14);sfx('stab');N.rx=[1.42,0];});b.rotation.x=1.42+w*.10;b.rotation.z=w*.16;b.position.y=lerp(b.position.y,.30,Math.min(1,dt*30));al(.62+w*.35,.15,-.1+w*.3);M.luce=0;
+        mnUna(M,'w0',v,.30,()=>{mnPezzo(M,p.wings[0],[-1.1,1.6,.7],.06,[3,4]);sfx('land');});}}},
   // il crogiolo si rovescia: il metallo fuso esce tutto, le gambe si piegano
   fungus:{D:.75,f(M,u,dt,N){const p=M.p,F=p.fon;if(!F||!F.g){M.fine=1;return;}const v=moE(.05,.40,u),gi=moE(.22,.62,u);p.cap.rotation.set(moM(N,'t',1.95*v,13,.45,dt),0,moM(N,'l',.25*gi*M.d,8,.3,dt));p.g.position.y=moM(N,'y',-.42*gi,17,.35,dt);F.g.forEach((g,i)=>g.rotation.set((i?.9:-.9)*gi,0,(i?1:-1)*.35*gi));F.b.forEach((g,i)=>g.rotation.set(lerp(-1.3*v,.2,gi),0,(i?1:-1)*(.3+.5*v)));F.m.rotation.x=moM(N,'m',-1.4*v,9,.15,dt);
       if(u>.12&&u<.65)for(let i=0;i<2;i++)burst(M.x+M.f*rand(.3,1.1),M.y+rand(.2,1),[0xff6a1e,0xffb04a,0xffe08a][i+(Math.random()<.4?1:0)],2,3,1.5,.9);mnUna(M,'v',u,.32,()=>{sfx('orb');fxRing(M.x+M.f*1.0,M.gy+.05,0,0xff7a1e,1.5,.5);mcSbuffo(M.e,.9,.3,4,.3,.6,2);});mnUna(M,'g',u,.60,()=>{mnTonfo(M,.16);sfx('land');});M.luce=1-moE(.3,1.2,u);}},
@@ -18216,7 +18224,7 @@ function mnPasso(M,c,dt){M.t+=dt;c.t+=dt;const p=M.p,E=M.E,r=M.root,e=M.e;
     if(M.y>M.gy+.001){M.vy-=30*dt;M.y+=M.vy*dt;if(M.y<=M.gy){M.y=M.gy;M.vy=0;if(!M.tg)M.tg=M.t;}}}
   r.position.set(M.x,M.y,M.z0);const fl=Math.max(0,1-M.t/.16);for(const m of p.mats){if(!m.emissive)continue;if(fl>0&&!SETTINGS.calm){m.emissive.setHex(0xffffff);m.emissiveIntensity=.8*fl;}else if(m.userData.baseE){m.emissive.copy(m.userData.baseE);m.emissiveIntensity=(m.userData.baseI==null?1:m.userData.baseI)*M.luce;}else if(fl>0||m.emissiveIntensity>.02&&!M.spento)m.emissiveIntensity=0;}if(fl<=0)M.spento=1;
   if(!M.ferma){E.f(M,M.t,dt,M.N);if(M.pz.length)mgPezzi(M,dt);}
-  if(!c.pool&&M.t>.45&&G.scene==='tower'&&!E.via){c.pool=1;splat('floor',M.x,M.gy+.022,rand(-.25,.25),bloodOf(e),3.0,0,0);}
+  if(!c.pool&&M.t>.45&&M.tg&&M.t>M.tg+.12&&G.scene==='tower'&&!E.via){c.pool=1;splat('floor',M.x,M.gy+.022,rand(-.25,.25),bloodOf(e),3.0,0,0);}
   e.x=M.x;e.y=M.y;if(M.fine||E.via&&M.t>E.D){mnVia(M);return;}
   if(M.t>E.D+MN.resta){const k=(M.t-E.D-MN.resta)/.8;r.position.y-=k*k*1.2;if(k>=1)mnVia(M);}}
 function mnVia(M){M.fine=1;scene.remove(M.root);disposeObj(M.root);}
