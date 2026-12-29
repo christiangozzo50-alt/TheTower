@@ -1,20 +1,24 @@
 /* =========================================================
-   COMBATTIMENTI PENSATI (per ora piani 1-50 della prima torre, da soli)
+   COMBATTIMENTI PENSATI (prima torre, da soli e in co-op)
    Prima i nemici comparivano tutti insieme e il piano diventava una mischia. Ora arrivano a gruppi piccoli, ognuno con uno schema,
    e in ogni gruppo ciascuno ha il suo compito:
    - scudo:    avanza parando i colpi da davanti. Si scavalca, si rompe la guardia con tre colpi, si para o si prende alle spalle
    - spalle:   ti salta dietro mentre pensi agli altri
    - tiratore: resta in alto o dietro gli scudi
    - cura:     guarisce i compagni. Colpirlo interrompe la cura
-   Il numero dei nemici per piano resta lo stesso di prima. In co-op, nell'orda e nei PvP non cambia niente.
+   Il numero dei nemici per piano resta lo stesso di prima. Nell'orda e nei PvP non cambia niente.
+   In co-op i gruppi li manda chi ospita, più grandi quanti più si è; agli altri arriva chi ha lo scudo e chi cura (un numero in fondo alla fotografia dei nemici).
    ========================================================= */
-const OND={P:null,n:0,t:0,sc:0,FINO:50};
-const vivo=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.horde&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on&&!(FERRO&&T2.on)&&G.floor<=OND.FINO;
+const OND={P:null,n:0,t:0,sc:0,FINO:100};
+const vivo=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.horde&&!G.safe&&!MP.ghost&&!SPEC.on&&!(FERRO&&T2.on)&&G.floor<=OND.FINO;
+const ondCapo=()=>!MP.live()||MP.host,ondMul=()=>MP.live()?mpCapMul():1;
+// chi sta puntando quel nemico: in co-op può essere un altro giocatore
+function ondBers(e){if(MP.live()){const R=e&&e.tg>=0&&MP.players.get(e.tg);if(R&&mpTargetable(R))return R;if(P.dead)for(const q of MP.players.values())if(mpTargetable(q))return q;}return P;}
 /* ---------- gli schemi, piano per piano ----------
    tipo:ruolo@posto · tipi: s melma, g guardia, m stregone, b pipistrello · ruoli: c scudo, r spalle, t tiratore, h cura
    posto: F davanti, D dietro, C dal soffitto (sopra o quasi), P sulla piattaforma più vicina. Il numero è la distanza */
-// la parata e la scaraventata valgono in tutti i piani, anche dove le ondate non ci sono ancora
-const mosseOn=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on;
+// la parata e la scaraventata valgono in tutti i piani, anche nell'orda
+const mosseOn=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.safe&&!MP.ghost&&!SPEC.on;
 const OND_T={s:'slime',g:'guard',m:'mage',b:'bat'},OND_R={c:'scudo',r:'spalle',t:'tiratore',h:'cura'};
 const OND_L=[null,
  's@F8 s@F11|s@F8 s@D8 s@F12|s@C3 s@C-3 s@F9',
@@ -31,7 +35,7 @@ const ondLeggi=q=>{const m=/^(\w)(?::(\w))?@([FDCP])(-?\d+)?$/.exec(q);return {k
    Gli stessi nemici che il piano avrebbe avuto, divisi in gruppi: chi sta davanti, chi tira e chi disturba si distribuiscono uno per gruppo,
    poi ogni gruppo prende uno schema. Lo stesso schema non capita due volte di fila. */
 const OND_F=new Set(['guard','knight','brute','fungus','scorpion','minotaur','salamander']),OND_S=new Set(['archer','mage','shaman','eye']),OND_G={brute:3,minotaur:3,fungus:2,knight:2};
-const ondCap=f=>f<11?3.4:f<25?3.8:f<40?4.3:4.8;
+const ondCap=f=>(f<11?3.4:f<25?3.8:f<40?4.3:f<70?4.8:5)*ondMul();
 function ondDividi(q,f){const n=Math.max(1,Math.ceil(q.length/ondCap(f))),W=Array.from({length:n},()=>[]),cl=k=>OND_F.has(k)?0:OND_S.has(k)?1:2,mesc=A=>{for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A;};
   // i più grossi per primi, sempre nel gruppo che per ora ha meno di quel genere
   const Q=mesc(q.slice()).sort((a,b)=>cl(a)-cl(b)||(OND_G[b]||1)-(OND_G[a]||1)),peso=(A,k)=>A.filter(x=>cl(x)===cl(k)).length*3+A.length+A.reduce((t,x)=>t+(OND_G[x]||0),0)*.4+(A.includes(k)?.5:0);
@@ -47,10 +51,10 @@ function ondDividi(q,f){const n=Math.max(1,Math.ceil(q.length/ondCap(f))),W=Arra
       if(sch==='tenaglia'&&j%2&&r!=='cura')p='D';
       if(sch==='agguato'&&/^(slime|spider|shade|imp)$/.test(k)){p='C';d=(j%2?-1:1)*(3+j%3);}
       return {k,r,p,d};});});}
-function ondPiano(f){OND.P=null;OND.n=0;if(!vivo()||!G.queue.length||G.queue[0]==='boss')return;
-  const S_=OND_L[f],P_=S_&&!G.event?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue,PD(f));
+function ondPiano(f){OND.P=null;OND.n=0;if(!vivo()||!ondCapo()||!G.queue.length||G.queue[0]==='boss')return;
+  const S_=OND_L[f],P_=S_&&!G.event&&!MP.live()?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue,PD(f));
   OND.P=P_;G.queue=P_.flat().map(e=>e.k);OND.t=Math.max(.9,Math.min(6,G.spawnT||0));OND.sc=0;G.spawnT=1e9;}
-function ondPosto(o){const L=-HALF+2,R=GATE_X-2,s=P.x-L>R-P.x?-1:1;   // "davanti" è il lato con più spazio
+function ondPosto(o){const P=ondBers(null),L=-HALF+2,R=GATE_X-2,s=P.x-L>R-P.x?-1:1;   // "davanti" è il lato con più spazio
   if(o.p==='P'){const S_=G.solids.filter(q=>q.x2-q.x1>2&&q.y2<3.5).map(q=>({q,d:Math.abs((q.x1+q.x2)/2-P.x)})).filter(z=>z.d>4).sort((a,b)=>a.d-b.d)[0];if(S_){const q=S_.q;return {x:clamp(P.x+s*9,q.x1+.9,q.x2-.9),y:q.y2,q};}return {x:clamp(P.x+s*11,L,R),y:0};}
   if(o.p==='C')return {x:clamp(P.x+o.d,L,R),y:8.6};
   const v=o.p==='D'?-s:s,x=P.x+v*o.d;if(x<L||x>R)return o.p==='D'?{x:clamp(P.x-v*o.d*.5,L,R),y:8.6}:{x:clamp(x,L,R),y:0};return {x,y:0};}
@@ -59,10 +63,10 @@ function ondEntra(){const W=OND.P[OND.n++];OND.sc=0;let alto=false;
   if(alto){sfx('swing');ntip('agguato');}G.spawnT=1e9;}
 const _sfOnd=startFloor;startFloor=function(f){OND.P=null;const r=_sfOnd.apply(this,arguments);try{ondPiano(G.floor);}catch(e){console.warn('ondate',e);OND.P=null;if(G.spawnT>1e6)G.spawnT=.9;}return r;};
 // il gruppo dopo entra quando di quello prima resta al massimo uno, con un attimo di respiro
-const _ufOnd=updFloor;updFloor=function(dt){if(OND.P&&vivo()&&!P.dead){
+const _ufOnd=updFloor;updFloor=function(dt){if(OND.P&&vivo()&&ondCapo()&&(!P.dead||MP.live()&&mpAnyAlive())){
     if(OND.n>=OND.P.length||!G.queue.length)OND.P=null;
     else if(!scenaFerma()){const v=G.enemies.filter(e=>!e.dead&&!e.thief&&!e.champ).length;OND.sc+=dt;G.spawnT=1e9;
-      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=(PD(G.floor)<25?1:2)&&OND.sc>1.5||OND.sc>(PD(G.floor)<25?22:16)&&v<=3){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
+      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=Math.round((PD(G.floor)<25?1:2)*ondMul())&&OND.sc>1.5||OND.sc>(PD(G.floor)<25?22:16)&&v<=3*ondMul()){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
   return _ufOnd.apply(this,arguments);};
 
 /* ---------- i ruoli ---------- */
@@ -82,7 +86,7 @@ function scudoVia(e){const s=e.scudoG;if(!s)return;e.scudoG=null;e.ruolo=null;if
 const ruoLibero=e=>!(e.spawnT>0)&&!(e.stunT>0)&&!(e.hitstun>0)&&!(e.kbT>0)&&!(e.brk>0);
 function ruoTempi(e,dt){e.t+=dt;e.cd-=dt;e.touchCd-=dt;e.flash-=dt;e.flinch-=dt;e.landT-=dt;e.castT-=dt;e.immT-=dt;if(e.slowT>0)e.slowT-=dt;}
 // torna true se per questo fotogramma il nemico l'ha già mosso il suo ruolo
-function ruoloMuovi(e,dt){const r=e.ruolo;
+function ruoloMuovi(e,dt){const r=e.ruolo,P=ondBers(e);
   if(r==='spalle'){if(e.salto){const S_=e.salto;ruoTempi(e,dt);S_.t+=dt;if(!ruoLibero(e)){e.salto=null;return false;}
       if(!S_.via){e.vx=approach(e.vx,0,40*dt);e.vy+=GRAV*dt;moveBody(e,dt);if(S_.t>.38){S_.via=true;S_.t=0;const lato=e.x<P.x?1:-1,x=clamp(P.x+lato*2.1,-HALF+1.2,GATE_X-1.4);e.vy=15.5;e.vx=clamp((x-e.x)/.72,-15,15);e.onGround=false;sfx('jump');burst(e.x,e.y+.1,0xb9ad98,8,4,1);}}
       else{e.vy+=GRAV*dt;moveBody(e,dt);if(e.onGround&&S_.t>.2){e.salto=null;e.vx=0;e.face=P.x>=e.x?1:-1;e.landT=.2;e.state='move';e.t=0;e.cd=Math.min(e.cd,.30);e.saltoCd=rand(4,5.5);sfx('land');}}
@@ -108,15 +112,25 @@ const _ueOnd=updEnemy;updEnemy=function(e,dt){if(!e||e.net||e.dead||e.pvp!=null|
     // non si ammucchiano: chi sta dietro tiene un passo di distanza da chi ha davanti
     for(const o of G.enemies)if(o!==e&&!o.dead&&!o.fly&&Math.abs(o.y-e.y)<1){const d=(o.x-e.x)*e.face;if(d>0&&d<1.5){e.vx*=.2;break;}}
     // chi sta in alto scende quando resta l'ultimo (o dopo un po'): non bisogna andarlo a cercare
-    if(e.y>1&&!e.scende&&(e.giuT=(e.giuT||0)+dt*(G.queue.length||G.enemies.some(o=>o!==e&&!o.dead)?1:4))>12){const q=G.solids.find(q=>e.x>q.x1-.6&&e.x<q.x2+.6&&Math.abs(q.y2-e.y)<.4);e.posto=null;e.scende=q?(P.x<(q.x1+q.x2)/2?-1:1):P.x<e.x?-1:1;}
+    if(e.y>1&&!e.scende&&(e.giuT=(e.giuT||0)+dt*(G.queue.length||G.enemies.some(o=>o!==e&&!o.dead)?1:4))>12){const P=ondBers(e),q=G.solids.find(q=>e.x>q.x1-.6&&e.x<q.x2+.6&&Math.abs(q.y2-e.y)<.4);e.posto=null;e.scende=q?(P.x<(q.x1+q.x2)/2?-1:1):P.x<e.x?-1:1;}
     if(e.posto&&Math.abs(e.y-e.posto.y2)<.4){const q=e.posto;if(e.x<q.x1+.6&&e.vx<0||e.x>q.x2-.6&&e.vx>0)e.vx=0;e.x=clamp(e.x,q.x1+.5,q.x2-.5);}}
   return r;};
 // lo scudo: i colpi da davanti rimbalzano, il terzo lo spacca
+const scudoFerma=(e,dir,unb)=>e.scudoG&&!e.dead&&!(e.spawnT>0)&&(e.state==='move'||e.state==='wind')&&!(e.stunT>0)&&!e.lancio&&e.face===-dir&&!unb&&vivo();
+function scudoSuona(e){e.flash=.05;popNum(e.x,e.y+e.h+.3,'Parato','info');sfx('block');burst(e.x+e.face*.6,e.y+1.2,0xffe2a0,7,5,1);}
+function scudoPara(e,dir){e.blockN++;e.vx=dir*2.2;e.kbT=.1;scudoSuona(e);if(e.blockN>=3){scudoVia(e);e.warn=0;e.state='move';e.t=0;e.stunT=1.6;popNum(e.x,e.y+e.h+.8,'Scudo spezzato!','crit');shake(.15);}}
 const _heOnd=hitEnemy;hitEnemy=function(e,base,dir,o){
-  if(e&&e.ruolo==='scudo'&&!e.dead&&!(e.spawnT>0)&&base>0&&(e.state==='move'||e.state==='wind')&&!(e.stunT>0)&&!e.lancio&&e.face===-dir&&!(o&&(o.unblockable||o.env))&&!G.inAbil&&vivo()){
-    e.blockN++;e.flash=.05;e.vx=dir*2.2;e.kbT=.1;popNum(e.x,e.y+e.h+.3,'Parato','info');sfx('block');burst(e.x+e.face*.6,e.y+1.2,0xffe2a0,7,5,1);if(o&&o.melee)G.hitstop=Math.max(G.hitstop,.04);
-    if(e.blockN>=3){scudoVia(e);e.warn=0;e.state='move';e.t=0;e.stunT=1.6;popNum(e.x,e.y+e.h+.8,'Scudo spezzato!','crit');shake(.15);}return true;}
+  if(e&&base>0&&!(o&&o.env)&&!G.inAbil&&scudoFerma(e,dir,o&&o.unblockable)){if(o&&o.melee)G.hitstop=Math.max(G.hitstop,.04);
+    if(e.net){scudoSuona(e);MP.send({t:'hit',f:G.floor,id:e.id,d:1,dir,kb:2});}else scudoPara(e,dir);return true;}
   return _heOnd.apply(this,arguments);};
+/* ---------- co-op ---------- */
+// i colpi degli ospiti: lo scudo lo decide chi ospita
+const _rhOnd=mpRemoteHit;mpRemoteHit=function(m){if(G.scene==='tower'&&m.f===G.floor){const e=G.enemies.find(x=>x.id===m.id&&!x.dead);if(e&&!m.stun&&scudoFerma(e,m.dir,m.unb)){scudoPara(e,m.dir);return;}}return _rhOnd.apply(this,arguments);};
+// chi ha lo scudo (1), chi cura (2) e chi sta curando (3)
+const _msOnd=mpSnap;mpSnap=function(){const s=_msOnd.apply(this,arguments),V=G.enemies.filter(e=>!e.dead);s.l.forEach((r,i)=>{const e=V[i];r[32]=!e?0:e.scudoG?1:e.croce?(e.cura?3:2):0;});return s;};
+const _elOnd=eqLeggi;eqLeggi=function(e,a){const r=_elOnd.apply(this,arguments),c=a[32]|0;try{if(c===1&&!e.scudoG)ruoloDai(e,'scudo');else if(c!==1&&e.scudoG)scudoVia(e);if(c>1&&!e.croce)ruoloDai(e,'cura');if(e.croce)e.cura=c===3?{a:null}:null;}catch(x){}return r;};
+// una parata riuscita (stordimento lungo) fa cadere anche lo scudo, da qualunque giocatore arrivi
+const _csOnd=cbStordisci;cbStordisci=function(e,s){if(s>1.05&&e.scudoG&&!e.net)scudoVia(e);return _csOnd.apply(this,arguments);};
 const _keOnd=killEnemy;killEnemy=function(e){if(e&&!e.dead){if(e.scudoG)scudoVia(e);if(e.croce){if(e.croce.parent)e.croce.parent.remove(e.croce);e.croce=null;}}return _keOnd.apply(this,arguments);};
 const _seOnd=syncEnemy;syncEnemy=function(e){const r=_seOnd.apply(this,arguments);if(e.scudoG)scudoMetti(e);if(e.croce){const c=e.cura?1.35+Math.sin(G.time*16)*.15:1;e.croce.scale.setScalar(c);e.croce.position.y=2.75+Math.sin(G.time*3+e.seed)*.05;}return r;};
 
@@ -133,8 +147,10 @@ Object.assign(CN_I,{scudo:'<path d="M12 2 20 5v7c0 5-4 8.500-8 10-4-1.500-8-5-8-
   curatore:['cura','Stregone verde','Cura i compagni. Colpiscilo per primo: la cura si interrompe.'],spalle:['salto','Occhio alle spalle','Alcune guardie ti saltano dietro: quando vedi il «!» girati o schiva.'],
   agguato:['salto','Agguato!','A volte arrivano dal soffitto: guarda anche in alto.'],botte:['botte','La botte rotola','Colpiscila: travolge tutti quelli che trova davanti.'],farina:['farina','Sacco di farina','Colpiscilo: chi è nella nuvola resta accecato e non attacca.'],
   bombarda:['bombarda','La bombarda è carica','Colpiscila: la palla attraversa la stanza e travolge tutti.'],libreria:['libreria','Libreria pericolante','Colpiscila e spostati: cade in avanti su chi ha davanti.'],
-  spore:['farina','Funghi soporiferi','Colpiscili: le spore addormentano chi è nella nuvola.'],candelabro:['cande','Candelabro','Buttalo giù: lascia a terra una striscia di fuoco.']};
+  spore:['farina','Funghi soporiferi','Colpiscili: le spore addormentano chi è nella nuvola.'],candelabro:['cande','Candelabro','Buttalo giù: lascia a terra una striscia di fuoco.'],
+  crogiolo:['colata','Il crogiolo','Colpiscilo saltando: versa metallo fuso su chi c\'è sotto.'],cristalli:['farina','Cristalli di gelo','Colpiscili: chi è vicino resta congelato.'],
+  meteorite:['stella','Meteorite','Colpiscilo: una pioggia di stelle cade sui nemici.'],colonna:['muro','Colonna incrinata','Colpiscila: cade dalla parte opposta e schiaccia chi trova.'],parafulmine:['abil','Parafulmine','Colpiscilo: il fulmine prende tutti i nemici intorno.']};
  for(const k in inizio){const [i,t,x]=inizio[k];GU_T[k]={d:'inizio',i,t,x:()=>x};}
  GU_T.parata={d:'inizio',i:'parata',t:'Nuova mossa: la parata',x:()=>tkT('Levetta <b>giù</b> + <b>Schivata</b> mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.',`<b>Giù</b> + ${kl('dash')} mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.`),se:()=>mosseOn()&&G.floor>=2&&!PRY.fatte,tasto:'dash'};
  GU_T.lancio={d:'inizio',i:'botte',t:'Scaraventali!',x:()=>'Colpisci un nemico <b>stordito</b>: vola via e travolge gli altri.',se:()=>mosseOn()&&G.floor>=3&&PRY.fatte>0};
- GU_HZ.botte='botte';GU_HZ.farina='farina';for(const k of ['bombarda','libreria','spore','candelabro'])GU_HZ[k]=k;}
+ GU_HZ.botte='botte';GU_HZ.farina='farina';for(const k of ['bombarda','libreria','spore','candelabro'])GU_HZ[k]=k;for(const k of ['crogiolo','cristalli','meteorite','colonna','parafulmine'])GU_HZ[k]=k;}

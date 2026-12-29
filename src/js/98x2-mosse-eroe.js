@@ -1,5 +1,5 @@
 /* =========================================================
-   PIÙ SCELTE NEL COMBATTIMENTO (da soli, in tutti i piani)
+   PIÙ SCELTE NEL COMBATTIMENTO (in tutti i piani, da soli e in co-op)
    - Parata: giù + schivata, nell'attimo in cui arriva il colpo. Respinge anche frecce e magie, stordisce chi attacca e prepara il contrattacco.
      Più rischiosa della schivata: se sbagli il tempo resti fermo un attimo.
    - Scaraventata: un colpo su un nemico stordito lo lancia contro gli altri, contro il muro o contro gli oggetti della stanza.
@@ -20,7 +20,7 @@ function parataOk(fx){const e=cbDa(fx);PRY.t=0;PRY.rec=0;PRY.cd=.12;PRY.pose=.28
   if(p){p.dead=true;const s=p.src&&!p.src.dead?p.src:e&&!e.dead?e:null,x=P.x+P.face*.9,y=P.y+1.3,a=s?Math.atan2(s.y+s.h*.55-y,s.x-x):P.face>0?0:Math.PI;pProj({x,y,vx:Math.cos(a)*20,vy:Math.sin(a)*20,kind:p.kind==='arrow'?'arrow':'bolt',col:0xffe27a,sz:1.1,w:.7,h:.6,dmg:weaponDamage()*1.6,life:1.4,homing:3,kb:8});return;}
   if(!e||e.dead)return;if(eqTipo(e))eqTogli(e,e.type==='boss'?34:45);if(e.type!=='boss'&&Math.abs(e.x-P.x)<5){if(e.scudoG)scudoVia(e);cbStordisci(e,1.7);}}
 const _hpPry=hurtPlayer;hurtPlayer=function(d,fx){
-  if(PRY.t>0&&!(MP.redir>=0)&&!COMP.redir&&!MP.ghost&&!P.dead&&G.state==='play'&&!(P.invul>0)&&!(P.dashT>0)&&!G.hurtDa&&mosseOn()){const z=CB.rosso;cbDa(fx);const rosso=CB.rosso;CB.rosso=z;
+  if(PRY.t>0&&!(MP.redir>=0)&&!COMP.redir&&!MP.ghost&&!P.dead&&G.state==='play'&&!(P.invul>0)&&!(P.dashT>0)&&!G.hurtDa&&mosseOn()){const z=CB.rosso,da_=cbDa(fx);const rosso=CB.rosso||!!(da_&&cbArea(da_));CB.rosso=z;
     if(!rosso){parataOk(fx);return;}popNum(P.x,P.y+2.6,'Non si para!','info');}
   return _hpPry.apply(this,arguments);};
 // posa: arma di traverso davanti al petto
@@ -28,7 +28,8 @@ const _uhPry=updHeroVisual;updHeroVisual=function(){const r=_uhPry.apply(this,ar
 
 /* ---------- scaraventata ---------- */
 const lancGrosso=e=>e.type==='boss'||e.type==='brute'||e.type==='minotaur'||e.champ||e.thief||e.giga;
-function lancia(e,dir,forte){if(e.scudoG)scudoVia(e);Object.assign(e,{lancio:{dir,t:0,d:forte?.62:.36,v:forte?21:15,dmg:weaponDamage()*(forte?1.5:.8),forte,hit:new Set([e])},stunT:0,hitstun:0,kbT:0,warn:0,salto:null,cura:null,state:e.fly?'hover':'move',vx:dir*(forte?21:15),vy:forte?5.5:4,onGround:false,posto:null});
+function lancia(e,dir,forte,dan){if(e.net){MP.send({t:'lan',f:G.floor,id:e.id,dir,q:forte?1:0,d:Math.round(weaponDamage())});e.stunT=0;if(forte){popNum(e.x,e.y+e.h+.8,'Scaraventato!','crit');sfx('heavy');}return;}
+  dan=dan||weaponDamage();if(e.scudoG)scudoVia(e);Object.assign(e,{lancio:{dir,t:0,d:forte?.62:.36,v:forte?21:15,dmg:dan*(forte?1.5:.8),forte,hit:new Set([e])},stunT:0,hitstun:0,kbT:0,warn:0,salto:null,cura:null,state:e.fly?'hover':'move',vx:dir*(forte?21:15),vy:forte?5.5:4,onGround:false,posto:null});
   if(forte){popNum(e.x,e.y+e.h+.8,'Scaraventato!','crit');sfx('heavy');shake(.15);}}
 function lancioMuovi(e,dt){const L=e.lancio;ruoTempi(e,dt);L.t+=dt;e.vx=L.dir*L.v*(1-.35*L.t/L.d);e.vy+=GRAV*.42*dt;const x0=e.x;
   if(e.fly){e.x=clamp(e.x+e.vx*dt,-HALF+1,GATE_X-1);e.y=Math.max(.4,e.y+e.vy*dt);}else moveBody(e,dt);
@@ -44,3 +45,6 @@ const _hePry=hitEnemy;hitEnemy=function(e,base,dir,o){const o_=o||{},st=e&&e.stu
     if(st&&e.stunT>0)lancia(e,dir,true);
     else if(o_.melee&&P.atk&&P.atk.fin&&!e.elite&&!e.scudoG&&G.enemies.some(x=>x!==e&&!x.dead&&!(x.spawnT>0)&&Math.abs(x.y-e.y)<1.5&&(x.x-e.x)*dir>.4&&(x.x-e.x)*dir<4.5))lancia(e,dir,false);}
   return r;};
+// in co-op il volo lo calcola chi ospita: l'ospite dice solo chi ha lanciato, da che parte e con che forza
+const _mmPry=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='lan')return _mmPry.apply(this,arguments);if(!MP.host||G.scene!=='tower'||m.f!==G.floor||!mosseOn())return;const e=G.enemies.find(x=>x.id===m.id&&!x.dead);
+  if(!e||e.lancio||lancGrosso(e)||m.q&&!(e.stunT>0)||m.dir!==1&&m.dir!==-1)return;lancia(e,m.dir,!!m.q,clamp(+m.d||1,1,weaponDamage()*4));};

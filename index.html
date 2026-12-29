@@ -23109,22 +23109,26 @@ const _diSale=dismissIntro;dismissIntro=function(){
   if(store.get('intro-seen',false))for(const [k,f] of [['armeria',slArmeria],['altare',slAltare]])if(!SALA.set[k])try{SALA.set[k]=f();}catch(e){console.warn('sala',e);}
   return _diSale.apply(this,arguments);};
 /* =========================================================
-   COMBATTIMENTI PENSATI (per ora piani 1-50 della prima torre, da soli)
+   COMBATTIMENTI PENSATI (prima torre, da soli e in co-op)
    Prima i nemici comparivano tutti insieme e il piano diventava una mischia. Ora arrivano a gruppi piccoli, ognuno con uno schema,
    e in ogni gruppo ciascuno ha il suo compito:
    - scudo:    avanza parando i colpi da davanti. Si scavalca, si rompe la guardia con tre colpi, si para o si prende alle spalle
    - spalle:   ti salta dietro mentre pensi agli altri
    - tiratore: resta in alto o dietro gli scudi
    - cura:     guarisce i compagni. Colpirlo interrompe la cura
-   Il numero dei nemici per piano resta lo stesso di prima. In co-op, nell'orda e nei PvP non cambia niente.
+   Il numero dei nemici per piano resta lo stesso di prima. Nell'orda e nei PvP non cambia niente.
+   In co-op i gruppi li manda chi ospita, più grandi quanti più si è; agli altri arriva chi ha lo scudo e chi cura (un numero in fondo alla fotografia dei nemici).
    ========================================================= */
-const OND={P:null,n:0,t:0,sc:0,FINO:50};
-const vivo=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.horde&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on&&!(FERRO&&T2.on)&&G.floor<=OND.FINO;
+const OND={P:null,n:0,t:0,sc:0,FINO:100};
+const vivo=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.horde&&!G.safe&&!MP.ghost&&!SPEC.on&&!(FERRO&&T2.on)&&G.floor<=OND.FINO;
+const ondCapo=()=>!MP.live()||MP.host,ondMul=()=>MP.live()?mpCapMul():1;
+// chi sta puntando quel nemico: in co-op può essere un altro giocatore
+function ondBers(e){if(MP.live()){const R=e&&e.tg>=0&&MP.players.get(e.tg);if(R&&mpTargetable(R))return R;if(P.dead)for(const q of MP.players.values())if(mpTargetable(q))return q;}return P;}
 /* ---------- gli schemi, piano per piano ----------
    tipo:ruolo@posto · tipi: s melma, g guardia, m stregone, b pipistrello · ruoli: c scudo, r spalle, t tiratore, h cura
    posto: F davanti, D dietro, C dal soffitto (sopra o quasi), P sulla piattaforma più vicina. Il numero è la distanza */
-// la parata e la scaraventata valgono in tutti i piani, anche dove le ondate non ci sono ancora
-const mosseOn=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on;
+// la parata e la scaraventata valgono in tutti i piani, anche nell'orda
+const mosseOn=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.safe&&!MP.ghost&&!SPEC.on;
 const OND_T={s:'slime',g:'guard',m:'mage',b:'bat'},OND_R={c:'scudo',r:'spalle',t:'tiratore',h:'cura'};
 const OND_L=[null,
  's@F8 s@F11|s@F8 s@D8 s@F12|s@C3 s@C-3 s@F9',
@@ -23141,7 +23145,7 @@ const ondLeggi=q=>{const m=/^(\w)(?::(\w))?@([FDCP])(-?\d+)?$/.exec(q);return {k
    Gli stessi nemici che il piano avrebbe avuto, divisi in gruppi: chi sta davanti, chi tira e chi disturba si distribuiscono uno per gruppo,
    poi ogni gruppo prende uno schema. Lo stesso schema non capita due volte di fila. */
 const OND_F=new Set(['guard','knight','brute','fungus','scorpion','minotaur','salamander']),OND_S=new Set(['archer','mage','shaman','eye']),OND_G={brute:3,minotaur:3,fungus:2,knight:2};
-const ondCap=f=>f<11?3.4:f<25?3.8:f<40?4.3:4.8;
+const ondCap=f=>(f<11?3.4:f<25?3.8:f<40?4.3:f<70?4.8:5)*ondMul();
 function ondDividi(q,f){const n=Math.max(1,Math.ceil(q.length/ondCap(f))),W=Array.from({length:n},()=>[]),cl=k=>OND_F.has(k)?0:OND_S.has(k)?1:2,mesc=A=>{for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A;};
   // i più grossi per primi, sempre nel gruppo che per ora ha meno di quel genere
   const Q=mesc(q.slice()).sort((a,b)=>cl(a)-cl(b)||(OND_G[b]||1)-(OND_G[a]||1)),peso=(A,k)=>A.filter(x=>cl(x)===cl(k)).length*3+A.length+A.reduce((t,x)=>t+(OND_G[x]||0),0)*.4+(A.includes(k)?.5:0);
@@ -23157,10 +23161,10 @@ function ondDividi(q,f){const n=Math.max(1,Math.ceil(q.length/ondCap(f))),W=Arra
       if(sch==='tenaglia'&&j%2&&r!=='cura')p='D';
       if(sch==='agguato'&&/^(slime|spider|shade|imp)$/.test(k)){p='C';d=(j%2?-1:1)*(3+j%3);}
       return {k,r,p,d};});});}
-function ondPiano(f){OND.P=null;OND.n=0;if(!vivo()||!G.queue.length||G.queue[0]==='boss')return;
-  const S_=OND_L[f],P_=S_&&!G.event?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue,PD(f));
+function ondPiano(f){OND.P=null;OND.n=0;if(!vivo()||!ondCapo()||!G.queue.length||G.queue[0]==='boss')return;
+  const S_=OND_L[f],P_=S_&&!G.event&&!MP.live()?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue,PD(f));
   OND.P=P_;G.queue=P_.flat().map(e=>e.k);OND.t=Math.max(.9,Math.min(6,G.spawnT||0));OND.sc=0;G.spawnT=1e9;}
-function ondPosto(o){const L=-HALF+2,R=GATE_X-2,s=P.x-L>R-P.x?-1:1;   // "davanti" è il lato con più spazio
+function ondPosto(o){const P=ondBers(null),L=-HALF+2,R=GATE_X-2,s=P.x-L>R-P.x?-1:1;   // "davanti" è il lato con più spazio
   if(o.p==='P'){const S_=G.solids.filter(q=>q.x2-q.x1>2&&q.y2<3.5).map(q=>({q,d:Math.abs((q.x1+q.x2)/2-P.x)})).filter(z=>z.d>4).sort((a,b)=>a.d-b.d)[0];if(S_){const q=S_.q;return {x:clamp(P.x+s*9,q.x1+.9,q.x2-.9),y:q.y2,q};}return {x:clamp(P.x+s*11,L,R),y:0};}
   if(o.p==='C')return {x:clamp(P.x+o.d,L,R),y:8.6};
   const v=o.p==='D'?-s:s,x=P.x+v*o.d;if(x<L||x>R)return o.p==='D'?{x:clamp(P.x-v*o.d*.5,L,R),y:8.6}:{x:clamp(x,L,R),y:0};return {x,y:0};}
@@ -23169,10 +23173,10 @@ function ondEntra(){const W=OND.P[OND.n++];OND.sc=0;let alto=false;
   if(alto){sfx('swing');ntip('agguato');}G.spawnT=1e9;}
 const _sfOnd=startFloor;startFloor=function(f){OND.P=null;const r=_sfOnd.apply(this,arguments);try{ondPiano(G.floor);}catch(e){console.warn('ondate',e);OND.P=null;if(G.spawnT>1e6)G.spawnT=.9;}return r;};
 // il gruppo dopo entra quando di quello prima resta al massimo uno, con un attimo di respiro
-const _ufOnd=updFloor;updFloor=function(dt){if(OND.P&&vivo()&&!P.dead){
+const _ufOnd=updFloor;updFloor=function(dt){if(OND.P&&vivo()&&ondCapo()&&(!P.dead||MP.live()&&mpAnyAlive())){
     if(OND.n>=OND.P.length||!G.queue.length)OND.P=null;
     else if(!scenaFerma()){const v=G.enemies.filter(e=>!e.dead&&!e.thief&&!e.champ).length;OND.sc+=dt;G.spawnT=1e9;
-      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=(PD(G.floor)<25?1:2)&&OND.sc>1.5||OND.sc>(PD(G.floor)<25?22:16)&&v<=3){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
+      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=Math.round((PD(G.floor)<25?1:2)*ondMul())&&OND.sc>1.5||OND.sc>(PD(G.floor)<25?22:16)&&v<=3*ondMul()){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
   return _ufOnd.apply(this,arguments);};
 
 /* ---------- i ruoli ---------- */
@@ -23192,7 +23196,7 @@ function scudoVia(e){const s=e.scudoG;if(!s)return;e.scudoG=null;e.ruolo=null;if
 const ruoLibero=e=>!(e.spawnT>0)&&!(e.stunT>0)&&!(e.hitstun>0)&&!(e.kbT>0)&&!(e.brk>0);
 function ruoTempi(e,dt){e.t+=dt;e.cd-=dt;e.touchCd-=dt;e.flash-=dt;e.flinch-=dt;e.landT-=dt;e.castT-=dt;e.immT-=dt;if(e.slowT>0)e.slowT-=dt;}
 // torna true se per questo fotogramma il nemico l'ha già mosso il suo ruolo
-function ruoloMuovi(e,dt){const r=e.ruolo;
+function ruoloMuovi(e,dt){const r=e.ruolo,P=ondBers(e);
   if(r==='spalle'){if(e.salto){const S_=e.salto;ruoTempi(e,dt);S_.t+=dt;if(!ruoLibero(e)){e.salto=null;return false;}
       if(!S_.via){e.vx=approach(e.vx,0,40*dt);e.vy+=GRAV*dt;moveBody(e,dt);if(S_.t>.38){S_.via=true;S_.t=0;const lato=e.x<P.x?1:-1,x=clamp(P.x+lato*2.1,-HALF+1.2,GATE_X-1.4);e.vy=15.5;e.vx=clamp((x-e.x)/.72,-15,15);e.onGround=false;sfx('jump');burst(e.x,e.y+.1,0xb9ad98,8,4,1);}}
       else{e.vy+=GRAV*dt;moveBody(e,dt);if(e.onGround&&S_.t>.2){e.salto=null;e.vx=0;e.face=P.x>=e.x?1:-1;e.landT=.2;e.state='move';e.t=0;e.cd=Math.min(e.cd,.30);e.saltoCd=rand(4,5.5);sfx('land');}}
@@ -23218,15 +23222,25 @@ const _ueOnd=updEnemy;updEnemy=function(e,dt){if(!e||e.net||e.dead||e.pvp!=null|
     // non si ammucchiano: chi sta dietro tiene un passo di distanza da chi ha davanti
     for(const o of G.enemies)if(o!==e&&!o.dead&&!o.fly&&Math.abs(o.y-e.y)<1){const d=(o.x-e.x)*e.face;if(d>0&&d<1.5){e.vx*=.2;break;}}
     // chi sta in alto scende quando resta l'ultimo (o dopo un po'): non bisogna andarlo a cercare
-    if(e.y>1&&!e.scende&&(e.giuT=(e.giuT||0)+dt*(G.queue.length||G.enemies.some(o=>o!==e&&!o.dead)?1:4))>12){const q=G.solids.find(q=>e.x>q.x1-.6&&e.x<q.x2+.6&&Math.abs(q.y2-e.y)<.4);e.posto=null;e.scende=q?(P.x<(q.x1+q.x2)/2?-1:1):P.x<e.x?-1:1;}
+    if(e.y>1&&!e.scende&&(e.giuT=(e.giuT||0)+dt*(G.queue.length||G.enemies.some(o=>o!==e&&!o.dead)?1:4))>12){const P=ondBers(e),q=G.solids.find(q=>e.x>q.x1-.6&&e.x<q.x2+.6&&Math.abs(q.y2-e.y)<.4);e.posto=null;e.scende=q?(P.x<(q.x1+q.x2)/2?-1:1):P.x<e.x?-1:1;}
     if(e.posto&&Math.abs(e.y-e.posto.y2)<.4){const q=e.posto;if(e.x<q.x1+.6&&e.vx<0||e.x>q.x2-.6&&e.vx>0)e.vx=0;e.x=clamp(e.x,q.x1+.5,q.x2-.5);}}
   return r;};
 // lo scudo: i colpi da davanti rimbalzano, il terzo lo spacca
+const scudoFerma=(e,dir,unb)=>e.scudoG&&!e.dead&&!(e.spawnT>0)&&(e.state==='move'||e.state==='wind')&&!(e.stunT>0)&&!e.lancio&&e.face===-dir&&!unb&&vivo();
+function scudoSuona(e){e.flash=.05;popNum(e.x,e.y+e.h+.3,'Parato','info');sfx('block');burst(e.x+e.face*.6,e.y+1.2,0xffe2a0,7,5,1);}
+function scudoPara(e,dir){e.blockN++;e.vx=dir*2.2;e.kbT=.1;scudoSuona(e);if(e.blockN>=3){scudoVia(e);e.warn=0;e.state='move';e.t=0;e.stunT=1.6;popNum(e.x,e.y+e.h+.8,'Scudo spezzato!','crit');shake(.15);}}
 const _heOnd=hitEnemy;hitEnemy=function(e,base,dir,o){
-  if(e&&e.ruolo==='scudo'&&!e.dead&&!(e.spawnT>0)&&base>0&&(e.state==='move'||e.state==='wind')&&!(e.stunT>0)&&!e.lancio&&e.face===-dir&&!(o&&(o.unblockable||o.env))&&!G.inAbil&&vivo()){
-    e.blockN++;e.flash=.05;e.vx=dir*2.2;e.kbT=.1;popNum(e.x,e.y+e.h+.3,'Parato','info');sfx('block');burst(e.x+e.face*.6,e.y+1.2,0xffe2a0,7,5,1);if(o&&o.melee)G.hitstop=Math.max(G.hitstop,.04);
-    if(e.blockN>=3){scudoVia(e);e.warn=0;e.state='move';e.t=0;e.stunT=1.6;popNum(e.x,e.y+e.h+.8,'Scudo spezzato!','crit');shake(.15);}return true;}
+  if(e&&base>0&&!(o&&o.env)&&!G.inAbil&&scudoFerma(e,dir,o&&o.unblockable)){if(o&&o.melee)G.hitstop=Math.max(G.hitstop,.04);
+    if(e.net){scudoSuona(e);MP.send({t:'hit',f:G.floor,id:e.id,d:1,dir,kb:2});}else scudoPara(e,dir);return true;}
   return _heOnd.apply(this,arguments);};
+/* ---------- co-op ---------- */
+// i colpi degli ospiti: lo scudo lo decide chi ospita
+const _rhOnd=mpRemoteHit;mpRemoteHit=function(m){if(G.scene==='tower'&&m.f===G.floor){const e=G.enemies.find(x=>x.id===m.id&&!x.dead);if(e&&!m.stun&&scudoFerma(e,m.dir,m.unb)){scudoPara(e,m.dir);return;}}return _rhOnd.apply(this,arguments);};
+// chi ha lo scudo (1), chi cura (2) e chi sta curando (3)
+const _msOnd=mpSnap;mpSnap=function(){const s=_msOnd.apply(this,arguments),V=G.enemies.filter(e=>!e.dead);s.l.forEach((r,i)=>{const e=V[i];r[32]=!e?0:e.scudoG?1:e.croce?(e.cura?3:2):0;});return s;};
+const _elOnd=eqLeggi;eqLeggi=function(e,a){const r=_elOnd.apply(this,arguments),c=a[32]|0;try{if(c===1&&!e.scudoG)ruoloDai(e,'scudo');else if(c!==1&&e.scudoG)scudoVia(e);if(c>1&&!e.croce)ruoloDai(e,'cura');if(e.croce)e.cura=c===3?{a:null}:null;}catch(x){}return r;};
+// una parata riuscita (stordimento lungo) fa cadere anche lo scudo, da qualunque giocatore arrivi
+const _csOnd=cbStordisci;cbStordisci=function(e,s){if(s>1.05&&e.scudoG&&!e.net)scudoVia(e);return _csOnd.apply(this,arguments);};
 const _keOnd=killEnemy;killEnemy=function(e){if(e&&!e.dead){if(e.scudoG)scudoVia(e);if(e.croce){if(e.croce.parent)e.croce.parent.remove(e.croce);e.croce=null;}}return _keOnd.apply(this,arguments);};
 const _seOnd=syncEnemy;syncEnemy=function(e){const r=_seOnd.apply(this,arguments);if(e.scudoG)scudoMetti(e);if(e.croce){const c=e.cura?1.35+Math.sin(G.time*16)*.15:1;e.croce.scale.setScalar(c);e.croce.position.y=2.75+Math.sin(G.time*3+e.seed)*.05;}return r;};
 
@@ -23243,13 +23257,15 @@ Object.assign(CN_I,{scudo:'<path d="M12 2 20 5v7c0 5-4 8.500-8 10-4-1.500-8-5-8-
   curatore:['cura','Stregone verde','Cura i compagni. Colpiscilo per primo: la cura si interrompe.'],spalle:['salto','Occhio alle spalle','Alcune guardie ti saltano dietro: quando vedi il «!» girati o schiva.'],
   agguato:['salto','Agguato!','A volte arrivano dal soffitto: guarda anche in alto.'],botte:['botte','La botte rotola','Colpiscila: travolge tutti quelli che trova davanti.'],farina:['farina','Sacco di farina','Colpiscilo: chi è nella nuvola resta accecato e non attacca.'],
   bombarda:['bombarda','La bombarda è carica','Colpiscila: la palla attraversa la stanza e travolge tutti.'],libreria:['libreria','Libreria pericolante','Colpiscila e spostati: cade in avanti su chi ha davanti.'],
-  spore:['farina','Funghi soporiferi','Colpiscili: le spore addormentano chi è nella nuvola.'],candelabro:['cande','Candelabro','Buttalo giù: lascia a terra una striscia di fuoco.']};
+  spore:['farina','Funghi soporiferi','Colpiscili: le spore addormentano chi è nella nuvola.'],candelabro:['cande','Candelabro','Buttalo giù: lascia a terra una striscia di fuoco.'],
+  crogiolo:['colata','Il crogiolo','Colpiscilo saltando: versa metallo fuso su chi c\'è sotto.'],cristalli:['farina','Cristalli di gelo','Colpiscili: chi è vicino resta congelato.'],
+  meteorite:['stella','Meteorite','Colpiscilo: una pioggia di stelle cade sui nemici.'],colonna:['muro','Colonna incrinata','Colpiscila: cade dalla parte opposta e schiaccia chi trova.'],parafulmine:['abil','Parafulmine','Colpiscilo: il fulmine prende tutti i nemici intorno.']};
  for(const k in inizio){const [i,t,x]=inizio[k];GU_T[k]={d:'inizio',i,t,x:()=>x};}
  GU_T.parata={d:'inizio',i:'parata',t:'Nuova mossa: la parata',x:()=>tkT('Levetta <b>giù</b> + <b>Schivata</b> mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.',`<b>Giù</b> + ${kl('dash')} mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.`),se:()=>mosseOn()&&G.floor>=2&&!PRY.fatte,tasto:'dash'};
  GU_T.lancio={d:'inizio',i:'botte',t:'Scaraventali!',x:()=>'Colpisci un nemico <b>stordito</b>: vola via e travolge gli altri.',se:()=>mosseOn()&&G.floor>=3&&PRY.fatte>0};
- GU_HZ.botte='botte';GU_HZ.farina='farina';for(const k of ['bombarda','libreria','spore','candelabro'])GU_HZ[k]=k;}
+ GU_HZ.botte='botte';GU_HZ.farina='farina';for(const k of ['bombarda','libreria','spore','candelabro'])GU_HZ[k]=k;for(const k of ['crogiolo','cristalli','meteorite','colonna','parafulmine'])GU_HZ[k]=k;}
 /* =========================================================
-   PIÙ SCELTE NEL COMBATTIMENTO (da soli, in tutti i piani)
+   PIÙ SCELTE NEL COMBATTIMENTO (in tutti i piani, da soli e in co-op)
    - Parata: giù + schivata, nell'attimo in cui arriva il colpo. Respinge anche frecce e magie, stordisce chi attacca e prepara il contrattacco.
      Più rischiosa della schivata: se sbagli il tempo resti fermo un attimo.
    - Scaraventata: un colpo su un nemico stordito lo lancia contro gli altri, contro il muro o contro gli oggetti della stanza.
@@ -23270,7 +23286,7 @@ function parataOk(fx){const e=cbDa(fx);PRY.t=0;PRY.rec=0;PRY.cd=.12;PRY.pose=.28
   if(p){p.dead=true;const s=p.src&&!p.src.dead?p.src:e&&!e.dead?e:null,x=P.x+P.face*.9,y=P.y+1.3,a=s?Math.atan2(s.y+s.h*.55-y,s.x-x):P.face>0?0:Math.PI;pProj({x,y,vx:Math.cos(a)*20,vy:Math.sin(a)*20,kind:p.kind==='arrow'?'arrow':'bolt',col:0xffe27a,sz:1.1,w:.7,h:.6,dmg:weaponDamage()*1.6,life:1.4,homing:3,kb:8});return;}
   if(!e||e.dead)return;if(eqTipo(e))eqTogli(e,e.type==='boss'?34:45);if(e.type!=='boss'&&Math.abs(e.x-P.x)<5){if(e.scudoG)scudoVia(e);cbStordisci(e,1.7);}}
 const _hpPry=hurtPlayer;hurtPlayer=function(d,fx){
-  if(PRY.t>0&&!(MP.redir>=0)&&!COMP.redir&&!MP.ghost&&!P.dead&&G.state==='play'&&!(P.invul>0)&&!(P.dashT>0)&&!G.hurtDa&&mosseOn()){const z=CB.rosso;cbDa(fx);const rosso=CB.rosso;CB.rosso=z;
+  if(PRY.t>0&&!(MP.redir>=0)&&!COMP.redir&&!MP.ghost&&!P.dead&&G.state==='play'&&!(P.invul>0)&&!(P.dashT>0)&&!G.hurtDa&&mosseOn()){const z=CB.rosso,da_=cbDa(fx);const rosso=CB.rosso||!!(da_&&cbArea(da_));CB.rosso=z;
     if(!rosso){parataOk(fx);return;}popNum(P.x,P.y+2.6,'Non si para!','info');}
   return _hpPry.apply(this,arguments);};
 // posa: arma di traverso davanti al petto
@@ -23278,7 +23294,8 @@ const _uhPry=updHeroVisual;updHeroVisual=function(){const r=_uhPry.apply(this,ar
 
 /* ---------- scaraventata ---------- */
 const lancGrosso=e=>e.type==='boss'||e.type==='brute'||e.type==='minotaur'||e.champ||e.thief||e.giga;
-function lancia(e,dir,forte){if(e.scudoG)scudoVia(e);Object.assign(e,{lancio:{dir,t:0,d:forte?.62:.36,v:forte?21:15,dmg:weaponDamage()*(forte?1.5:.8),forte,hit:new Set([e])},stunT:0,hitstun:0,kbT:0,warn:0,salto:null,cura:null,state:e.fly?'hover':'move',vx:dir*(forte?21:15),vy:forte?5.5:4,onGround:false,posto:null});
+function lancia(e,dir,forte,dan){if(e.net){MP.send({t:'lan',f:G.floor,id:e.id,dir,q:forte?1:0,d:Math.round(weaponDamage())});e.stunT=0;if(forte){popNum(e.x,e.y+e.h+.8,'Scaraventato!','crit');sfx('heavy');}return;}
+  dan=dan||weaponDamage();if(e.scudoG)scudoVia(e);Object.assign(e,{lancio:{dir,t:0,d:forte?.62:.36,v:forte?21:15,dmg:dan*(forte?1.5:.8),forte,hit:new Set([e])},stunT:0,hitstun:0,kbT:0,warn:0,salto:null,cura:null,state:e.fly?'hover':'move',vx:dir*(forte?21:15),vy:forte?5.5:4,onGround:false,posto:null});
   if(forte){popNum(e.x,e.y+e.h+.8,'Scaraventato!','crit');sfx('heavy');shake(.15);}}
 function lancioMuovi(e,dt){const L=e.lancio;ruoTempi(e,dt);L.t+=dt;e.vx=L.dir*L.v*(1-.35*L.t/L.d);e.vy+=GRAV*.42*dt;const x0=e.x;
   if(e.fly){e.x=clamp(e.x+e.vx*dt,-HALF+1,GATE_X-1);e.y=Math.max(.4,e.y+e.vy*dt);}else moveBody(e,dt);
@@ -23294,13 +23311,18 @@ const _hePry=hitEnemy;hitEnemy=function(e,base,dir,o){const o_=o||{},st=e&&e.stu
     if(st&&e.stunT>0)lancia(e,dir,true);
     else if(o_.melee&&P.atk&&P.atk.fin&&!e.elite&&!e.scudoG&&G.enemies.some(x=>x!==e&&!x.dead&&!(x.spawnT>0)&&Math.abs(x.y-e.y)<1.5&&(x.x-e.x)*dir>.4&&(x.x-e.x)*dir<4.5))lancia(e,dir,false);}
   return r;};
+// in co-op il volo lo calcola chi ospita: l'ospite dice solo chi ha lanciato, da che parte e con che forza
+const _mmPry=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='lan')return _mmPry.apply(this,arguments);if(!MP.host||G.scene!=='tower'||m.f!==G.floor||!mosseOn())return;const e=G.enemies.find(x=>x.id===m.id&&!x.dead);
+  if(!e||e.lancio||lancGrosso(e)||m.q&&!(e.stunT>0)||m.dir!==1&&m.dir!==-1)return;lancia(e,m.dir,!!m.q,clamp(+m.d||1,1,weaponDamage()*4));};
 /* =========================================================
-   STANZE CHE SI USANO (piani 1-50): nelle Cantine piattaforme e oggetti sono messi a mano, pensati insieme alle ondate; dall'11 in su si
+   STANZE CHE SI USANO (piani 1-100): nelle Cantine piattaforme e oggetti sono messi a mano, pensati insieme alle ondate; dall'11 in su si
    dispongono da soli, sempre uguali per lo stesso piano, e ogni zona ha il suo oggetto. Oggetti nuovi oltre a barili, lampadari e spuntoni:
    - botte: colpita rotola, cade dalle piattaforme e travolge chi trova; al muro si sfascia
    - farina: colpito il sacco, chi è nella nuvola resta accecato
    - bombarda (Armeria): spara una palla che attraversa la stanza · libreria (Biblioteca): cade in avanti
    - spore (Serra): addormentano · candelabro (Cripta): caduto, lascia una striscia di fuoco
+   - crogiolo (Fucina): versa metallo fuso · cristalli (Ghiaccio): congelano · meteorite (Osservatorio): pioggia di stelle
+   - colonna (Sala del trono): cade e schiaccia · parafulmine (Vetta): il fulmine prende tutti intorno
    ========================================================= */
 // p: piattaforme [centro, altezza, larghezza] · h: oggetti [tipo, x, altezza]
 const VIV_S=[null,
@@ -23312,21 +23334,21 @@ const VIV_S=[null,
  {p:[[-13,3,5],[-6,5.6,6],[3,3,6],[14,3,5]],h:[['botte',-6,5.6],['spuntoni',8.5],['lampadario',-19]]},
  {p:[[-16,3,7],[9,3,8]],h:[['farina',-5],['spuntoni',1.5],['barile',18],['barile',-22]]},
  {p:[[-19,3,5],[-10,5.6,6],[0,3,6],[9,5.6,6],[17,3,5]],h:[['botte',9,5.6],['spuntoni',-14],['barile',5],['farina',-24]]},null];
-/* dall'11 al 50: la stanza si compone da sola, con un caso tutto suo per piano (resta uguale ogni volta che ci torni) */
+/* dall'11 al 100: la stanza si compone da sola, con un caso tutto suo per piano (resta uguale ogni volta che ci torni) */
 const VIV_T=[[[-11,3,6],[7,3,7]],[[-15,3,6],[-8,5.6,6],[8,3,7]],[[-3,3,9]],[[-17,3,6],[-6,3,6],[6,3,6]],[[-13,3,5],[-6,5.6,6],[2,3,6],[14,3,5]],[[-18,3,6],[-1,3,7],[6,5.6,6],[13,3,5]],[[-14,3,7],[10,3,7]],[[-19,3,5],[-10,5.6,6],[0,3,6],[9,5.6,6],[17,3,5]]];
-const VIV_Z=['farina','bombarda','libreria','spore','candelabro'],VIV_K=new Set(['botte','farina','spore','bombarda','libreria','candelabro']),VIV_C={};
+const VIV_Z=['farina','bombarda','libreria','spore','candelabro','crogiolo','cristalli','meteorite','colonna','parafulmine'],VIV_K=new Set(['botte',...VIV_Z]),VIV_C={};
 function vivStanza(f){if(f<=10)return VIV_S[f];if(f>OND.FINO||isBossFloor(f)||isSafeFloor(f))return null;if(VIV_C[f])return VIV_C[f];
   return VIV_C[f]=withSeed(70001+f*37,()=>{const zi=zoneIndex(f),mio=VIV_Z[zi],p=VIV_T[(f*3+zi)%VIV_T.length],h=[],libero=(x,d)=>x>-HALF+5&&x<GATE_X-5&&h.every(q=>Math.abs(q[1]-x)>d),sotto=x=>p.some(([c,,w])=>Math.abs(c-x)<w/2+1.3);
     const metti=(k,ok)=>{for(let i=0;i<60;i++){const x=Math.round(rand(-HALF+5,GATE_X-5)*2)/2;if(libero(x,4)&&(!ok||ok(x))){h.push([k,x]);return true;}}return false;};
-    metti(mio,x=>mio!=='libreria'||!sotto(x));
+    const alto=/^(libreria|crogiolo|colonna|parafulmine)$/.test(mio),okM=x=>(!alto||!sotto(x))&&(mio!=='crogiolo'||Math.abs(x-MX(CNT.NX))>3.4);metti(mio,okM);
     if(Math.random()<.65){const q=pick(p);if(libero(q[0],3.4))h.push(['botte',q[0],q[1]]);}
-    metti('spuntoni');if(Math.random()<.55)metti('lampadario',x=>!sotto(x)&&Math.abs(x-MX(CNT.NX))>3.4);metti('barile');if(f>25&&Math.random()<.6)metti(Math.random()<.5?mio:'barile',x=>mio!=='libreria'||!sotto(x));
+    metti('spuntoni');if(Math.random()<.55)metti('lampadario',x=>!sotto(x)&&Math.abs(x-MX(CNT.NX))>3.4);metti('barile');if(f>25&&Math.random()<.6)metti(Math.random()<.5?mio:'barile',okM);
     return {p,h};});}
 /* un filo di luce ai piedi degli oggetti che si possono usare: non si confondono con l'arredo */
 const VLU={};function vivLuce(h,dt){if(h.state!==0){if(h.lu){h.lu.visible=false;}return;}if(!h.lu){if(!VLU.g){VLU.g=new THREE.RingGeometry(.80,1,40);VLU.m=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending});VLU.g.userData.keep=VLU.m.userData.keep=true;}
     const l=h.lu=new THREE.Mesh(VLU.g,VLU.m);l.rotation.x=-Math.PI/2;l.userData.skipOl=true;l.position.set(h.x,(h.base||0)+.05,h.k==='libreria'?-1.9:h.g.position.z);l.scale.set(h.k==='libreria'?1.7:1.15,.62,1);levelGroup.add(l);}
   VLU.m.opacity=.38+.22*Math.sin(G.time*3);}
-const _blViv=buildLevel;buildLevel=function(f){const S_=vivStanza(f);if(!S_||G.tutorial||G.pvp||G.horde||MP.live()||SPEC.on||(FERRO&&T2.on))return _blViv.apply(this,arguments);
+const _blViv=buildLevel;buildLevel=function(f){const S_=vivStanza(f);if(!S_||G.tutorial||G.pvp||G.horde||SPEC.on||(FERRO&&T2.on))return _blViv.apply(this,arguments);
   const era=PRESETS.slice(),mio=S_.p.map(([x,y,w])=>[t2X(x),y,w]);for(let i=0;i<PRESETS.length;i++)PRESETS[i]=mio;try{return _blViv.apply(this,arguments);}finally{for(let i=0;i<era.length;i++)PRESETS[i]=era[i];}};
 const _phViv=planHazards;planHazards=function(f){const L=_phViv.apply(this,arguments),S_=vivStanza(f);if(!S_||!vivo())return L;
   const via=[];if(AVV.q&&AVV.q.x!=null&&G.event)via.push(AVV.q.x);if(merchant)via.push(merchant.x);
@@ -23347,14 +23369,16 @@ function botteTick(h,dt){if(h.state!==1)return;h.t+=dt;h.vy+=GRAV*dt;const s=Mat
   for(const o of G.haz)if(o!==h&&o.k==='barile'&&o.state===0&&h.y<1.4&&Math.abs(o.x-h.x)<1.1){hzTrigger(o,null,h.by,true);botteRompi(h);return;}
   if(h.x<-HALF+1.1||h.x>GATE_X-1.2||h.t>5)botteRompi(h);}
 /* ---------- la farina ---------- */
-function farinaCrea(x,sp){const g=new THREE.Group();g.position.set(x,0,-.55);levelGroup.add(g);arr(g,sp?'z_serra.fungoni':'cantine.farina',{k:sp?.92:1.05});return {k:sp?'spore':'farina',x,g,state:0,t:0,ciechi:new Set()};}
+// le nuvole: colore degli sbuffi, colore della nuvola, scritta, quanto fermano
+const VNU={farina:{m:'cantine.farina',k:1.05,c:[0xfff6e4,0xe4d6bc],a:0xfff2d8,n:0xffffff,t:'Accecato',s:2.2},spore:{m:'z_serra.fungoni',k:.92,c:[0xb8f07a,0x7ac04a],a:0xb8f07a,n:0x9ade5a,t:'Addormentato',s:2.8},cristalli:{m:'z_ghiaccio.cristalli',k:.85,c:[0xe8f8ff,0x8fdcff],a:0xa8e4ff,n:0x9adcff,t:'Congelato',s:2.4,gelo:1}};
+function farinaCrea(x,k){const V=VNU[k||'farina'];const g=new THREE.Group();g.position.set(x,0,-.55);levelGroup.add(g);arr(g,V.m,{k:V.k});return {k:k||'farina',x,g,state:0,t:0,ciechi:new Set()};}
 function farinaScoppia(h,by){h.state=1;h.t=2.6;h.by=by;levelGroup.remove(h.g);sfx('boom');shake(.18);const x=h.x;if(!SCB.pronto&&CV_PAL.scoppio)scPrepara();
-  for(let i=0;i<5;i++)burst(x+rand(-1,1),rand(.6,2.2),h.k==='spore'?(i%2?0xb8f07a:0x7ac04a):i%2?0xfff6e4:0xe4d6bc,12,6,3,-.02);fxRing(x,.2,.1,h.k==='spore'?0xb8f07a:0xfff2d8,4.2,.55);farinaNube(h);}
+  for(let i=0;i<5;i++)burst(x+rand(-1,1),rand(.6,2.2),VNU[h.k].c[i%2],12,6,3,-.02);fxRing(x,.2,.1,VNU[h.k].a,4.2,.55);farinaNube(h);}
 const FAR={g:null,m:null};
 function farinaNube(h){if(!FAR.m){const [c,q]=cv(64,64),a=q.createRadialGradient(32,32,3,32,32,31);a.addColorStop(0,'rgba(255,248,232,.95)');a.addColorStop(.6,'rgba(244,232,208,.6)');a.addColorStop(1,'rgba(240,226,200,0)');q.fillStyle=a;q.fillRect(0,0,64,64);FAR.m=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:.8,depthWrite:false});FAR.m.userData.keep=true;FAR.m.map.userData={keep:true};FAR.g=new THREE.PlaneGeometry(3.2,3.2);FAR.g.userData.keep=true;}
-  const n=h.nu=new THREE.Group();n.position.set(h.x,0,0);levelGroup.add(n);n.userData.m=FAR.m.clone();if(h.k==='spore')n.userData.m.color.setHex(0x9ade5a);n.userData.m.userData={keep:false};for(let i=0;i<7;i++){const q=new THREE.Mesh(FAR.g,n.userData.m);q.position.set(rand(-2.5,2.5),rand(.7,2.5),rand(.3,.9));q.scale.setScalar(rand(.7,1.15));q.userData.skipOl=true;q.renderOrder=6;n.add(q);}}
+  const n=h.nu=new THREE.Group();n.position.set(h.x,0,0);levelGroup.add(n);n.userData.m=FAR.m.clone();n.userData.m.color.setHex(VNU[h.k].n);n.userData.m.userData={keep:false};for(let i=0;i<7;i++){const q=new THREE.Mesh(FAR.g,n.userData.m);q.position.set(rand(-2.5,2.5),rand(.7,2.5),rand(.3,.9));q.scale.setScalar(rand(.7,1.15));q.userData.skipOl=true;q.renderOrder=6;n.add(q);}}
 function farinaTick(h,dt){if(h.state!==1)return;h.t-=dt;const u=h.t/2.6;if(h.nu){h.nu.userData.m.opacity=.72*Math.min(1,u*1.6);h.nu.scale.set(1+(1-u)*.35,1+(1-u)*.2,1);h.nu.children.forEach((q,i)=>{q.rotation.z+=dt*(i%2?.3:-.25);});}
-  if(h.t>1)hzDamage(h.x,1.2,3.3,e=>{if(h.ciechi.has(e))return;h.ciechi.add(e);if(e.type==='boss')return;e.cura=e.salto=null;const sp=h.k==='spore';cbStordisci(e,sp?2.8:2.2);popNum(e.x,e.y+e.h+.5,sp?'Addormentato':'Accecato','info');},h.by);
+  if(h.t>1)hzDamage(h.x,1.2,3.3,e=>{if(h.ciechi.has(e))return;h.ciechi.add(e);if(e.type==='boss')return;e.cura=e.salto=null;const V=VNU[h.k];cbStordisci(e,V.s);if(V.gelo){e.slowT=Math.max(e.slowT,5);hzHit(e,Math.max(weaponDamage(),e.maxHp*.12),Math.sign(e.x-h.x)||1,{kb:0,ky:0,hs:.05});}popNum(e.x,e.y+e.h+.5,V.t,'info');},h.by);
   if(h.t<=0){h.state=2;if(h.nu){levelGroup.remove(h.nu);h.nu=null;}}}
 /* ---------- Armeria: la bombarda ---------- */
 function bombCrea(x){const g=new THREE.Group(),d=x<-2?1:-1;g.position.set(x,0,-.55);g.rotation.y=d>0?0:Math.PI;levelGroup.add(g);arr(g,'z_armeria.bombarda',{k:.95});return {k:'bombarda',x,g,d,state:0,t:0,hit:new Set()};}
@@ -23378,15 +23402,45 @@ function canCade(h,d,by){h.state=1;h.t=0;h.d=d;h.by=by;sfx('hit');}
 function canTick(h,dt){if(h.state===0){if(Math.random()<dt*5)burst(h.x+rand(-.6,.6),2.1,0xffc35a,1,.4,.6,-.2);return;}if(h.state===1){h.t+=dt;const u=Math.min(1,h.t/.32);h.g.rotation.z=-h.d*u*u*1.5;if(u<1)return;h.state=2;h.t=4;h.fx=h.x+h.d*2.4;shake(.2);sfx('slam');sfx('fuse');burst(h.x+h.d*2,.3,0xffa03a,26,7,4,.2);return;}
   if(h.state!==2)return;h.t-=dt;if(h.t<=0){h.state=3;levelGroup.remove(h.g);return;}for(let i=0;i<2;i++)if(Math.random()<.75)burst(h.fx+rand(-2.4,2.4),.15,Math.random()<.5?0xff7a2e:0xffc35a,1,.8,3.2,-.35);
   hzDamage(h.fx,.5,2.4,e=>{if(e.y>.9||(h.hit.get(e)||0)>G.time)return;h.hit.set(e,G.time+.6);hzHit(e,e.type==='boss'?weaponDamage()*.7:Math.max(weaponDamage()*.7,e.maxHp*.07),Math.sign(e.x-P.x)||1,{kb:1,ky:0,hs:.05,effect:'fuoco'});},h.by);}
+/* ---------- Fucina: il crogiolo appeso ---------- */
+const vivPozza=(h,x,r,k,dt)=>{for(let i=0;i<2;i++)if(Math.random()<.75)burst(x+rand(-r,r),.15,Math.random()<.5?0xff7a2e:0xffc35a,1,.8,3.2,-.35);hzDamage(x,.5,r,e=>{if(e.y>.9||(h.hit.get(e)||0)>G.time)return;h.hit.set(e,G.time+.6);hzHit(e,e.type==='boss'?weaponDamage()*.7:Math.max(weaponDamage()*.7,e.maxHp*k),Math.sign(e.x-P.x)||1,{kb:1,ky:0,hs:.05,effect:'fuoco'});},h.by);};
+function croCrea(x){const g=new THREE.Group(),y=5.9,r=new THREE.Group();g.position.set(x,y,-.3);levelGroup.add(g);g.add(r);mesh(new THREE.CylinderGeometry(.04,.04,CEIL-y,6),hzMats().iron,0,(CEIL-y)/2+.5,0,g,true);r.position.y=-1.15;arr(r,'z_fucina.crogiolo',{k:.95,p:[0,1.15,0]});return {k:'crogiolo',x,y:y-.6,g,r,state:0,t:0,hit:new Map()};}
+function croVersa(h,d,by){h.state=1;h.t=0;h.d=d;h.by=by;sfx('hit');sfx('fuse');}
+function croTick(h,dt){if(h.state===0){h.g.rotation.z=Math.sin(G.time*1.2+h.x)*.03;return;}if(h.state!==1)return;h.t+=dt;h.r.rotation.z=-h.d*Math.min(1,h.t/.35)*1.15*(h.t>1.3?Math.max(0,1-(h.t-1.3)*1.6):1);
+  if(h.t<.3)return;if(h.t<1.2){for(let i=0;i<3;i++)burst(h.x+h.d*.5+rand(-.25,.25),rand(.4,h.y),i%2?0xff7a2e:0xffd27a,1,.6,-3,.6);if(!h.gi&&h.t>.55){h.gi=1;shake(.3);sfx('slam');hzDamage(h.x+h.d*.5,1.2,1.9,e=>hzHit(e,e.type==='boss'?weaponDamage()*3:Math.max(weaponDamage()*3,e.maxHp*.32),e.x>=h.x?1:-1,{kb:5,ky:5,stun:.7,effect:'fuoco'}),h.by);if(!P.dead&&Math.abs(P.x-h.x-h.d*.5)<1.5&&P.y<2.6){G.hurtDa='colata';hurtPlayer(Math.round(S.maxHp*.12),h.x);G.hurtDa=null;}}}
+  if(h.t>.55&&h.t<4.6)vivPozza(h,h.x+h.d*.5,2.3,.06,dt);else if(h.t>=4.6)h.state=2;}
+/* ---------- Osservatorio: il meteorite chiama le stelle ---------- */
+function metCrea(x){const g=new THREE.Group();g.position.set(x,0,-.55);levelGroup.add(g);arr(g,'z_osserva.meteorite',{k:.95});return {k:'meteorite',x,g,state:0,t:0,L:[],n:0};}
+function metChiama(h,d,by){h.state=1;h.t=.35;h.by=by;h.n=7;sfx('orb');shake(.2);burst(h.x,1,0xc8b0ff,26,7,4,.1);fxRing(h.x,.8,0,0xc8b0ff,3,.5,true);}
+function metTick(h,dt){if(h.state!==1)return;h.t-=dt;
+  if(h.n>0&&h.t<=0){h.t=.17;h.n--;const F=foes().filter(e=>Math.abs(e.x-h.x)<14),e=F.length?F[(h.n*3)%F.length]:null,x=e?e.x+(e.vx||0)*.3:h.x+(h.n-3)*2.2,m=new THREE.Mesh(boltGeo,new THREE.MeshBasicMaterial({color:h.n%2?0xfff0c0:0xc8b0ff}));m.scale.setScalar(1.7);levelGroup.add(m);h.L.push({m,x:x-3,y:CEIL,tx:x});sfx('swing');}
+  for(const s of h.L){const y0=s.y;s.y-=30*dt;s.x+=(s.tx-s.x)*Math.min(1,dt*8);s.m.position.set(s.x,s.y,0);burst(s.x,s.y+.4,0xfff0c0,2,.8,1.5,0);let su=0;for(const q of G.solids)if(s.x>q.x1&&s.x<q.x2&&q.y2<=y0&&q.y2>su&&!foes().some(e=>e.y<q.y2-1&&Math.abs(e.x-s.tx)<1))su=q.y2;
+    if(s.y<=su+.3){s.via=true;levelGroup.remove(s.m);s.m.material.dispose();shake(.12);sfx('boom');burst(s.x,su+.4,0xfff0c0,16,7,3,.3);fxRing(s.x,su+.1,0,0xc8b0ff,1.8,.35);hzDamage(s.x,su+.8,1.3,e=>hzHit(e,e.type==='boss'?weaponDamage()*1.4:Math.max(weaponDamage()*1.4,e.maxHp*.16),e.x>=s.x?1:-1,{kb:4,ky:6,stun:.35}),h.by);}}
+  h.L=h.L.filter(s=>!s.via);if(h.n<=0&&!h.L.length){h.state=2;h.g.scale.setScalar(.85);}}
+/* ---------- Sala del trono: la colonna che crolla ---------- */
+function colCrea(x){const g=new THREE.Group();g.position.set(x,0,-1.0);levelGroup.add(g);arr(g,'z_trono.colonnona',{k:.9});g.rotation.z=.03;return {k:'colonna',x,g,state:0,t:0};}
+function colCade(h,d,by){h.state=1;h.t=0;h.d=d;h.by=by;h.g.rotation.z=0;sfx('hit');burst(h.x,.5,0xd8c4b0,14,4,2,.3);}
+function colTick(h,dt){if(h.state!==1&&h.state!==2)return;h.t+=dt;if(h.state===1){if(h.t<.30){h.g.rotation.z=Math.sin(h.t*44)*.02;return;}const u=Math.min(1,(h.t-.30)/.5);h.g.rotation.z=-h.d*u*u*1.52;if(u<1)return;
+    h.state=2;h.t=0;shake(.6);sfx('slam');sfx('boom');for(let i=0;i<5;i++)burst(h.x+h.d*(1+i*1.05),.4,i%2?0xd8c4b0:0xa07c4a,9,6,3,.5);const cx=h.x+h.d*3;
+    hzDamage(cx,.9,2.7,e=>{if(e.scudoG)scudoVia(e);hzHit(e,e.type==='boss'?weaponDamage()*4:Math.max(weaponDamage()*4,e.maxHp*.5),h.d,{kb:5,ky:4,stun:1.6});},h.by);
+    if(!P.dead&&Math.abs(P.x-cx)<2.5&&P.y<1.6){G.hurtDa='lampadario';hurtPlayer(Math.round(S.maxHp*.12),h.x);G.hurtDa=null;}return;}
+  if(h.t>2){h.g.position.y-=dt*.8;if(h.t>3.2){h.state=3;levelGroup.remove(h.g);}}}
+/* ---------- Vetta: il parafulmine ---------- */
+function parCrea(x){const g=new THREE.Group();g.position.set(x,0,-.6);levelGroup.add(g);arr(g,'z_vetta.parafulmine',{k:.95});return {k:'parafulmine',x,g,state:0,t:0,car:0};}
+function parScocca(h,d,by){h.state=1;h.t=.4;h.by=by;sfx('orb');}
+function parTick(h,dt){if(h.state===0){if(Math.random()<dt*3)burst(h.x+rand(-.3,.3),3+rand(-.4,.4),0x9adcff,1,1.5,.5,0);return;}if(h.state!==1)return;h.t-=dt;burst(h.x+rand(-.5,.5),3,0xc8f0ff,2,3,1,0);if(h.t>0)return;h.state=2;shake(.4);sfx('zap');sfx('boom');lightning(h.x,CEIL,h.x,3);
+  let n=0;hzDamage(h.x,1.5,8,e=>{if(n++>8)return;lightning(h.x,3,e.x,e.y+e.h*.6);burst(e.x,e.y+e.h*.6,0xc8f0ff,10,5,2);hzHit(e,e.type==='boss'?weaponDamage()*2.5:Math.max(weaponDamage()*2.5,e.maxHp*.30),e.x>=h.x?1:-1,{kb:4,ky:4,stun:1.1});},h.by);}
 /* ---------- nel giro degli oggetti ---------- */
-const hzCrea=(k,x,rw)=>k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):k==='botte'?botteCrea(x,rw):k==='farina'?farinaCrea(x):k==='spore'?farinaCrea(x,1):k==='bombarda'?bombCrea(x):k==='libreria'?libCrea(x):k==='candelabro'?canCrea(x):buildWallHz(x,rw);
+const hzCrea=(k,x,rw)=>k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):k==='botte'?botteCrea(x,rw):VNU[k]?farinaCrea(x,k):k==='crogiolo'?croCrea(x):k==='meteorite'?metCrea(x):k==='colonna'?colCrea(x):k==='parafulmine'?parCrea(x):k==='bombarda'?bombCrea(x):k==='libreria'?libCrea(x):k==='candelabro'?canCrea(x):buildWallHz(x,rw);
 const _hhViv=hzHitCheck;hzHitCheck=function(){const H=G.haz,mie=H.filter(h=>VIV_K.has(h.k));if(!mie.length)return _hhViv.apply(this,arguments);
   G.haz=H.filter(h=>!mie.includes(h));try{_hhViv.apply(this,arguments);}finally{G.haz=H;}
-  const A=P.atk,act=A&&!A.noHit&&A.t>=A.wind&&A.t<=A.wind+A.act+.05;for(const h of mie){if(h.state!==0)continue;const hy=h.k==='botte'?h.y:.8;
+  const A=P.atk,act=A&&!A.noHit&&A.t>=A.wind&&A.t<=A.wind+A.act+.05;for(const h of mie){if(h.state!==0)continue;const hy=h.k==='botte'||h.k==='crogiolo'?h.y:h.k==='parafulmine'?1.2:.8;
     if(act){const dx=(h.x-P.x)*P.face;if(dx>-.7&&dx<2.8&&Math.abs(hy-(P.y+1.1))<1.7){hzTrigger(h,P.face,MP.myPid,false);continue;}}
     for(const p of G.projs)if(!p.dead&&p.owner==='p'&&Math.abs(p.x-h.x)<.8+(p.w||.5)/2&&Math.abs(p.y-hy)<1){hzTrigger(h,Math.sign(p.vx)||1,MP.myPid,false);if(!p.pierce)p.dead=true;break;}}};
-const _htrViv=hzTrigger;hzTrigger=function(h,a,by,remote){if(h.k==='botte'){if(h.state===0){let d=a===1||a===-1?a:0;if(!d){const L=G.enemies.find(e=>e.lancio);d=L?L.lancio.dir:P.face;}botteVia(h,d,by);}return;}if(h.k==='farina'||h.k==='spore'){if(h.state===0)farinaScoppia(h,by);return;}if(h.k==='bombarda'){if(h.state===0)bombSpara(h,by);return;}if(h.k==='libreria'){if(h.state===0)libCade(h,by);return;}if(h.k==='candelabro'){if(h.state===0)canCade(h,a===1||a===-1?a:P.face,by);return;}return _htrViv.apply(this,arguments);};
-const _htViv=hzTick;hzTick=function(dt){const r=_htViv.apply(this,arguments);if(G.haz&&G.scene==='tower'){const H=G.haz;for(const h of H)if(h.k==='botte')botteTick(h,dt);else if(h.k==='farina'||h.k==='spore')farinaTick(h,dt);else if(h.k==='bombarda')bombTick(h,dt);else if(h.k==='libreria')libTick(h,dt);else if(h.k==='candelabro')canTick(h,dt);
+const _htrViv=hzTrigger;hzTrigger=function(h,a,by,remote){if(!VIV_K.has(h.k))return _htrViv.apply(this,arguments);if(h.state!==0)return;
+  if(a!==1&&a!==-1){const L=G.enemies.find(e=>e.lancio&&Math.abs(e.x-h.x)<1.6);a=L?L.lancio.dir:P.face;}if(!remote)hzSend(h.i,a);   // in co-op lo sanno tutti
+  if(h.k==='botte'){botteVia(h,a,by);return;}if(h.k==='crogiolo'||h.k==='meteorite'||h.k==='colonna'||h.k==='parafulmine'){({crogiolo:croVersa,meteorite:metChiama,colonna:colCade,parafulmine:parScocca})[h.k](h,a,by);return;}if(VNU[h.k]){if(h.state===0)farinaScoppia(h,by);return;}if(h.k==='bombarda'){if(h.state===0)bombSpara(h,by);return;}if(h.k==='libreria'){if(h.state===0)libCade(h,by);return;}if(h.k==='candelabro'){if(h.state===0)canCade(h,a===1||a===-1?a:P.face,by);return;}return _htrViv.apply(this,arguments);};
+const _htViv=hzTick;hzTick=function(dt){const r=_htViv.apply(this,arguments);if(G.haz&&G.scene==='tower'){const H=G.haz;for(const h of H)if(h.k==='botte')botteTick(h,dt);else if(VNU[h.k])farinaTick(h,dt);else if(h.k==='crogiolo')croTick(h,dt);else if(h.k==='meteorite')metTick(h,dt);else if(h.k==='colonna')colTick(h,dt);else if(h.k==='parafulmine')parTick(h,dt);else if(h.k==='bombarda')bombTick(h,dt);else if(h.k==='libreria')libTick(h,dt);else if(h.k==='candelabro')canTick(h,dt);
     for(const h of H)if(VIV_K.has(h.k))vivLuce(h,dt);}return r;};
 const _sfViv=startFloor;startFloor=function(){const r=_sfViv.apply(this,arguments);if(vivo())for(const h of G.haz||[])if(VIV_K.has(h.k))ntip(h.k);return r;};
 requestAnimationFrame(frame);
