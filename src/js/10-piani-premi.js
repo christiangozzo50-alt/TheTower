@@ -112,8 +112,8 @@ function collectItem(it,quiet){if(it.done)return;it.done=true;const o=it.o;invAd
   scene.remove(it.g);disposeObj(it.g);}
 function collectAllItems(){const n=G.items.filter(i=>!i.done).length;for(const it of G.items)collectItem(it,true);G.items=[];if(n)toast(n>1?`Raccolti ${n} oggetti`:'Oggetto raccolto','Li trovi nell\'armadio del seminterrato');}
 function showPick(o){const R=RARITY[o.rarity],el=$('pickMsg');el.style.setProperty('--rc',R.css);$('pickPic').style.setProperty('--rc',R.css);$('pickPic').style.setProperty('--rcg',R.glow);
-  $('pickPic').innerHTML=itemPic(o,o.slot?GEAR[o.slot].icon:WTYPES[o.type].icon);$('pickName').textContent=o.name;$('pickSub').textContent=`${R.name} · nell'armadio: indossalo dal seminterrato`;
-  el.classList.add('show');clearTimeout(showPick.tm);showPick.tm=setTimeout(()=>el.classList.remove('show'),2600);}
+  $('pickPic').innerHTML=itemPic(o,o.slot?GEAR[o.slot].icon:WTYPES[o.type].icon);$('pickName').textContent=o.name;$('pickSub').textContent=`${R.name}: è nell'armadio`;
+  el.classList.add('show');clearTimeout(showPick.tm);showPick.tm=setTimeout(()=>el.classList.remove('show'),2000);}
 function updItems(dt){
   for(const it of G.items){if(it.done)continue;it.t+=dt;
     if(!it.landed){const py=it.y;it.vy-=30*dt;it.x=clamp(it.x+it.vx*dt,-HALF+1.5,GATE_X-1.2);it.y+=it.vy*dt;
@@ -483,9 +483,21 @@ function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),m
 function rollRarity(f,minR){const p=rarProb(f,minR,novice());let r=Math.random();for(let i=6;i>=0;i--){if(p[i]>0&&(r-=p[i])<0)return i;}return Math.min(minR||0,2,maxRarity(f));}
 // un po' meglio del normale (mercante, élite, guardiani furiosi)
 function rarPiu(f,min){return rollRarity(f,(min||0)+1);}
+// rarità dei potenziamenti: 0 comune, 1 non comune, 2 raro, 3 epico, 4 leggendario (le evoluzioni sono a parte: 5)
+const UPR={jump:1,steal:1,crit:1,armor:1,reach:1,cdr:1,contrac:1,collera:1,
+  colosso:2,apertura:2,stordente:2,slancio:2,dallalto:2,spine:2,rubini:2,ardente:2,barriera:2,anime:2,gelo:2,scia:2,
+  catena:3,cadaveri:3,turbine:3,famiglio:3,ecolama:3,aura:3,lame:3,ghiaccio:3,esecuz:4,meteore:4,respiro:4},
+  RUP=[.36,.30,.22,.10,.02];   // probabilità di ogni carta offerta, divisa fra i potenziamenti di quella rarità
+const upRar=o=>!o?0:o.evo?5:UPR[o.id]||0;
+// chi ha già preso un potenziamento ritrova più spesso il suo livello dopo; se non escono mai carte epiche, la fortuna cresce
+// la compagna di una carta che hai già: insieme al massimo diventano un'evoluzione
+const upCoppia=u=>EVOS.some(v=>v.need.includes(u.id)&&v.need.some(q=>q!==u.id&&q!=='hp'&&(G.lv[q]||0)>0));
+function upPeso(u,list){const r=upRar(u);let n=0;for(const x of list)if(upRar(x)===r)n++;
+  const k=u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):(G.lv[u.id]||0)>0&&u.max<99&&r>0?2.5:upCoppia(u)?1.9:1;return RUP[r]/n*k*(r>2?1+.25*Math.min(6,G.upSfo||0):1);}
 function rollUpgrades(n){
-  const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>u.id==='heal'?(P.hp>=S.maxHp*0.95?0.08:P.hp<S.maxHp*0.5?2.2:0.5):1,out=[];   // a vita piena la Pozione non serve: non esce quasi mai
+  const list=UPG.filter(u=>(G.lv[u.id]||0)<u.max),weight=u=>upPeso(u,list),out=[];   // a vita piena la Pozione non serve: non esce quasi mai
   while(out.length<n&&list.length){let r=Math.random()*list.reduce((s,u)=>s+weight(u),0);for(let i=0;i<list.length;i++){if((r-=weight(list[i]))<0){out.push(list.splice(i,1)[0]);break;}}}
+  G.upSfo=out.some(u=>upRar(u)>2)?0:(G.upSfo||0)+1;
   return out;
 }
 let offered=[];
@@ -495,7 +507,6 @@ function openUpgrade(){
   $('upEyebrow').textContent=`${G.kills} nemici sconfitti`;
   $('upNext').textContent=`Il prossimo tra ${G.upNeed} nemici. I potenziamenti valgono fino alla fine della scalata.`;
   offered=rollUpgrades(3);$('cards').innerHTML=offered.map(cardHTML).join('');$('upgrade').hidden=false;sfx('lvl');
-  setTimeout(()=>{const c=$('card0');if(c&&!isTouch)c.focus();},60);
 }
 function cardHTML(o,i){
   if(o.weapon){const w=o.weapon,R=RARITY[w.rarity],T=WTYPES[w.type],cur=G.weapon.dmg;

@@ -85,15 +85,22 @@ function dlyOpen(){if(dlyEl&&!dlyEl.hidden)return;const s=dlyNext();
   if(!dlyEl){dlyEl=document.createElement('section');dlyEl.className='screen';dlyEl.id='daily';dlyEl.hidden=true;dlyEl.setAttribute('role','dialog');dlyEl.setAttribute('aria-label','Bonus giornaliero');document.body.appendChild(dlyEl);
     dlyEl.addEventListener('click',e=>{if(e.target.closest('#dlyGet'))dlyClaim();});}
   dlyEl.innerHTML=`<div class="panel"><div class="eyebrow">Bonus giornaliero</div><h2 style="margin:0">Giorno ${s} di 7</h2>
-    <div class="dly-row">${DAILY_PRIZE.map((p,i)=>`<div class="dly${i+1<s?' got':''}${i+1===s?' now':''}"><small>Giorno ${i+1}</small><b>${p} ◆</b>${i===6?'<small>+ Cassa dell\'eroe</small>':''}${i+1<s?'<em>✓</em>':''}</div>`).join('')}</div>
+    <div class="dly-row">${DAILY_PRIZE.map((p,i)=>{const o=i+1===s,t=o?'button':'div';return `<${t} class="dly${i+1<s?' got':''}${o?' now':''}"${o?` id="dlyGet" aria-label="Giorno ${s}: riscuoti ${p} rubini"`:''}><small>Giorno ${i+1}</small><b>${p} ◆</b>${i===6?'<small>+ Cassa dell\'eroe</small>':''}${i+1<s?'<em>✓</em>':''}${o?'<i class="dly-a a1"></i><i class="dly-a a2"></i><span class="dly-tocca">◆</span>':''}</${t}>`;}).join('')}</div>
     <p class="ig-lead" style="margin:0">Entra ogni giorno: il premio cresce, e a volte c'è anche una cassa del negozio. Se salti un giorno si riparte dal primo.</p>
-    <div class="row"><button id="dlyGet">Riscuoti ${DAILY_PRIZE[s-1]} rubini</button></div></div>`;
+    <p class="dly-inv" id="dlyInv">${isTouch?'Tocca':'Premi'} il giorno ${s} per aprirlo</p></div>`;
   G.state='daily';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);dlyEl.hidden=false;sfx('chest');
   setTimeout(()=>{const b=$('dlyGet');if(b)b.focus();},50);}
-function dlyClaim(){const d=dayNo();if(DLY.last!==d){const s=dlyNext();DLY.last=d;DLY.streak=s;saveDly();addCoins(DAILY_PRIZE[s-1]);sfx('lvl');
-    const cr=(s===7||Math.random()<DAILY_CRATE_P)?dlyCrate(s):null;
-    toast(`+${DAILY_PRIZE[s-1]} rubini${cr?' e '+cr.n:''}`,s===7?'Settimana completa!':`Bonus del giorno ${s}`);
-    if(cr)setTimeout(()=>{try{openCrate(cr);}catch(e){console.warn('cassa bonus',e);}},400);}
+// premi sul giorno: i rubini sono già tuoi, le ante si aprono, il numero sale e la finestra si chiude da sola (un altro tocco la chiude subito)
+let dlyT=0,dlyCr=null;
+function dlyClaim(){const d=dayNo(),b=$('dlyGet');if(DLY.last!==d){const s=dlyNext(),p=DAILY_PRIZE[s-1];DLY.last=d;DLY.streak=s;saveDly();addCoins(p);
+    dlyCr=(s===7||Math.random()<DAILY_CRATE_P)?dlyCrate(s):null;
+    if(b&&dlyEl&&!dlyEl.hidden){b.classList.add('apre');sfx('chestBurst');sfx('lvl');const n=b.querySelector('b'),t0=performance.now();
+      const giro=()=>{const u=Math.min(1,(performance.now()-t0-180)/620);if(n&&n.isConnected)n.textContent=`${Math.round(p*Math.max(0,1-Math.pow(1-Math.max(0,u),2)))} ◆`;if(u<1)requestAnimationFrame(giro);};giro();
+      for(let i=0;i<14;i++){const g=document.createElement('span');g.className='dly-g';g.textContent='◆';const a=-Math.PI/2+(Math.random()-.5)*2.6,v=50+Math.random()*90;g.style.cssText=`--gx:${Math.cos(a)*v}px;--gy:${Math.sin(a)*v}px;animation-delay:${120+i*22}ms`;b.appendChild(g);}
+      $('dlyInv').textContent=`+${p} rubini${dlyCr?' e '+dlyCr.n:''}`;$('dlyInv').classList.add('si');clearTimeout(dlyT);dlyT=setTimeout(dlyChiudi,1700);return;}
+    toast(`+${p} rubini${dlyCr?' e '+dlyCr.n:''}`,s===7?'Settimana completa!':`Bonus del giorno ${s}`);}
+  dlyChiudi();}
+function dlyChiudi(){clearTimeout(dlyT);const cr=dlyCr;dlyCr=null;if(cr)setTimeout(()=>{try{openCrate(cr);}catch(e){console.warn('cassa bonus',e);}},250);
   if(dlyEl)dlyEl.hidden=true;if(G.state==='daily'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}
   const n=troToClaim().length;if(n)setTimeout(()=>toast('Missioni completate',`${n} da riscuotere in Missioni e classifica`),900);}
 // si apre appena sei nel seminterrato senza altre finestre aperte
@@ -105,6 +112,17 @@ const _padBackD=padBack;padBack=function(){if(G.state==='daily'){dlyClaim();retu
 .dly-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:100%}
 .dly{position:relative;display:grid;gap:4px;padding:10px 4px;background:rgba(22,25,32,.85);border:1px solid var(--edge);font-size:12px;color:var(--ink-2)}
 .dly b{color:var(--ink);font-size:14px}.dly.got{opacity:.5}.dly.now{border-color:var(--xp);box-shadow:0 0 0 1px var(--xp),0 0 18px rgba(127,224,138,.25)}.dly.now b{color:var(--xp)}
+.dly.now{overflow:visible;cursor:pointer;font:inherit;font-size:12px;color:var(--ink-2);animation:dly-chiama 1.5s ease-in-out infinite}
+@keyframes dly-chiama{50%{transform:translateY(-4px) scale(1.05);box-shadow:0 0 0 2px var(--xp),0 6px 26px rgba(127,224,138,.5)}}
+.dly.now.apre{animation:dly-boom .5s ease-out both}@keyframes dly-boom{30%{transform:scale(1.22);filter:brightness(1.8)}100%{transform:scale(1.1)}}
+.dly-a{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(180deg,#8a5a2c,#5d3a1b);border:2px solid #d9a441;transition:transform .34s cubic-bezier(.3,0,.6,1.2),opacity .34s}
+.dly-a.a1{left:0;transform-origin:0 50%}.dly-a.a2{right:0;transform-origin:100% 50%}
+.dly-tocca{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2a1808;border:2px solid #ffd27a;color:#ff6a7d;font-size:15px;line-height:1;transition:opacity .15s}
+.apre .dly-a.a1{transform:perspective(200px) rotateY(-105deg);opacity:0}.apre .dly-a.a2{transform:perspective(200px) rotateY(105deg);opacity:0}.apre .dly-tocca{opacity:0}
+.dly-g{position:absolute;left:50%;top:45%;color:#ff6a7d;font-size:15px;pointer-events:none;opacity:0;animation:dly-g .8s cubic-bezier(.1,.6,.5,1) both}
+@keyframes dly-g{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--gx)),calc(-50% + var(--gy) + 46px)) scale(1.1)}}
+.dly-inv{margin:0;font-weight:700;letter-spacing:.05em;color:var(--xp)}.dly-inv.si{font-size:20px}
+@media (prefers-reduced-motion:reduce){.dly.now,.dly-g{animation:none!important}}
 .dly em{position:absolute;top:2px;right:5px;font-style:normal;color:var(--xp)}
 .tro .tro-claim{justify-self:start;margin-top:3px}
 @media (max-width:520px){.dly-row{grid-template-columns:repeat(4,minmax(0,1fr))}}`;document.head.appendChild(st);}

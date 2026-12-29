@@ -110,6 +110,12 @@ Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli
 - Co-op: chi ha creato la partita raduna tutti ('rad'/'radok', al massimo 7 secondi) e poi si parte insieme.
 - Mercante errante: `merchMeglio` (file 16) cerca oggetti un po' migliori dei tuoi (`MERCH_K`); il prezzo segue il miglioramento.
 
+## Potenziamenti: rarità e rune
+- Ogni potenziamento ha la sua rarità fissa (`UPR` in `src/js/10-piani-premi.js`, 0 comune … 4 leggendario; le evoluzioni sono 5) e ogni rarità la sua probabilità (`RUP`). `upPeso` aiuta un po' chi ha già il primo livello o la carta compagna di un'evoluzione, e chi non vede carte epiche da più scelte.
+- `src/js/98q-rune.js`: le lastre cadono, la luce incide le rune dalla meno alla più rara; il primo tocco durante l'animazione la finisce e basta, quello dopo sceglie. La carta scelta vola nell'eroe mentre il gioco è già ripartito.
+- `src/js/98p-tavole.js` è generato: lastre disegnate con `modelli/oggetti/tavole_rune.py` (Blender) e ridotte a 164×200 puntini.
+- Oggetto trovato che non migliora quello in uso: solo un'etichetta sotto il numero del piano (`#pickMsg`). Bonus giornaliero: si riscuote premendo sul giorno (`dlyClaim`).
+
 ## Sigillo del Santuario e porte
 - `src/js/98e-sigillo.js`: il sigillo che cade dal guardiano (probabilità `WARP_DROP`, file 20) e la sua scheda.
 - `src/js/98f-porte.js`: `postoLibero` sceglie dove aprire la porta d'ingresso, `sgombra` toglie gli arredi rimasti davanti, `postoMercante` tiene il mercante lontano dal cancello.
