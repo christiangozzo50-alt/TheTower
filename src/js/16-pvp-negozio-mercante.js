@@ -431,8 +431,17 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{o
 // prezzi del mercante errante: in linea con le casse del seminterrato (Epica dalla cassa = 8000 rubini), un po' più bassi perché li trovi in scalata.
 // Pagando con la vita si dà una parte della vita MASSIMA che cresce con la rarità (prima era il 30% della vita attuale: a vita bassa costava quasi niente)
 const MERCH_GEM=[120,260,700,5500,25000],MERCH_HP=[0.12,0.18,0.3,0.6,0.85];
-function merchOffers(){const f=G.floor,fm=1+f/100,r1=rarPiu(f),r2=rarPiu(f);
-  return [{kind:'w',o:makeWeapon(G.cls.weapon,r1,f),pct:MERCH_HP[r1],gem:Math.round(MERCH_GEM[r1]*fm)},{kind:'g',o:makeGear(pick(Object.keys(GEAR)),r2,f),pct:MERCH_HP[r2]*0.9,gem:Math.round(MERCH_GEM[r2]*0.85*fm)},{kind:'u',pct:0.2,gem:Math.round((150+5*f))}];}
+/* offerte su misura: sempre un po' meglio di quello che indossi (armi +5-20% di danno, armatura +2-9% di resistenza e forza insieme).
+   Il prezzo parte dalla rarità e segue il miglioramento: metà se cambia poco, fino a una volta e mezza se cambia tanto. Se non c'è niente di meglio per un posto, si prova il prossimo. */
+const MERCH_K={w:[1.05,1.20,.12],g:[1.02,1.09,.05]};
+function merchMeglio(slot){const f=G.floor,b=TORRE===2?100:0,arma=slot==='weapon',K=MERCH_K[arma?'w':'g'],c=arma?G.weapon:G.gear[slot],forza=megForza(G.gear),cr=c?Math.min(4,c.rarity):0,top=Math.min(4,Math.max(cr,maxRarity(f))),L=[];
+  const quanto=o=>arma?o.dmg/Math.max(1,G.weapon.dmg):megForza(Object.assign({},G.gear,{[slot]:o}))/forza;
+  if(!c){const o=makeGear(slot,Math.min(2,rarPiu(f)),f);return {o,k:quanto(o)};}
+  for(let r=Math.max(0,cr-1);r<=Math.min(4,top+(cr===top?1:0));r++)for(let q=1;q<=100;q+=3){const o=arma?makeWeapon(G.cls.weapon,r,b+q):makeGear(slot,r,b+q),k=quanto(o);if(k>=K[0]&&k<=K[1])L.push({o,k,r});}
+  if(!L.length)return null;const R=[...new Set(L.map(x=>x.r))],r=Math.random()<.6&&R.includes(cr)?cr:pick(R);return pick(L.filter(x=>x.r===r));}
+function merchOffers(){const f=G.floor,fm=1+f/100,L=[],metti=(kind,m,kg)=>{const K=MERCH_K[kind],r=Math.min(4,m.o.rarity),p=clamp((m.k-1)/K[2],.5,1.5);L.push({kind,o:m.o,pct:Math.min(.85,MERCH_HP[r]*kg*(.6+.4*p)),gem:Math.round(MERCH_GEM[r]*fm*(kind==='g'?.85:1)*p/5)*5});};
+  const w=merchMeglio('weapon');if(w)metti('w',w,1);const S_=Object.keys(GEAR).sort(()=>Math.random()-.5);for(const s of S_){const g=merchMeglio(s);if(!g)continue;metti('g',g,.9);if(L.length>1)break;}
+  L.push({kind:'u',pct:.2,gem:Math.round(150+5*f)});return L;}
 const merchHp=of=>Math.max(1,Math.round(S.maxHp*of.pct));
 const MB_SLOT={elmo:'Elmo',guanti:'Guanti',corazza:'Corazza'};
 function merchCard(of,i){const hc=merchHp(of),pay=`<div class="mbx-pay"><button class="sh-buy mb-hp" data-i="${i}" data-pay="hp" ${P.hp-hc<1?'disabled':''} aria-label="Paga ${hc} vita"><i class="hp-i" aria-hidden="true"></i><span>${hc}</span></button><button class="sh-buy" data-i="${i}" data-pay="gem" ${rubDisp()<of.gem?'disabled':''} aria-label="Paga ${of.gem} rubini"><i class="cn" aria-hidden="true"></i><span>${fmtC(of.gem)}</span></button></div>`;

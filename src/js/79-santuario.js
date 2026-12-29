@@ -116,7 +116,7 @@ buildSafeRoom=function(){const T=santOra();saVia();SA.tema=T.id;SA.T=T;saPrepara
   if(cellarWD){const w=cellarWD.clone();w.position.set(WD_X,0,-2.3);g.add(w);}const fl=SA.fuoco=new THREE.PointLight(T.luce,1.2,13,1.5);fl.position.set(SA_FUOCO,1.9,.5);safeG.add(fl);
   hemi.color.setHex(T.hemi[0]);hemi.intensity=T.hemi[1];sun.intensity=T.sun;scene.background.setHex(T.bg);scene.fog.color.setHex(T.bg);roomLight.color.setHex(T.room[0]);roomLight.intensity=T.room[1];for(const t of towerTorches)if(t.light){t.light.color.setHex(T.torce);t.base=.95;}
   const pr=()=>{const q=prog(G.cls.id);return q.pts?`${q.pts} punti da spendere`:'Nessun punto da spendere';};
-  G.safeInter=[{x:SAFE_PED_X,y:3.2,name:'Piedistallo',sub:pr,act:()=>openSafePed()},{x:WD_X,y:3.3,name:'Armadio',sub:()=>'Cambia equipaggiamento',act:()=>openWardrobe()},{x:BED_X,y:2.5,name:T.id==='giardino'?'Amaca':T.id==='campo'?'Giaciglio':'Letto',sub:()=>'Riposa e salva: riparti da qui la prossima volta (non se muori)',act:()=>restBed()},
+  G.safeInter=[{x:SAFE_PED_X,y:3.2,name:'Piedistallo',sub:pr,act:()=>openSafePed()},{x:WD_X,y:3.3,name:'Armadio',sub:()=>'Cambia equipaggiamento',act:()=>openWardrobe()},{x:BED_X,y:2.5,name:T.id==='giardino'?'Amaca':T.id==='campo'?'Giaciglio':'Letto',sub:()=>'Riposa: vita piena e mosse pronte',act:()=>restBed()},
     ...SA_SEDILI.map(s=>({x:s.x,y:2.2,name:T.sedia,sub:()=>T.notte?'Siediti accanto alla fontana':'Siediti accanto al fuoco',act:()=>saSiedi(s)})),{x:SA_GATTO,y:1.25,name:'Gatto',sub:()=>'Accarezzalo',act:()=>saCarezza()}];
   G.safeInter.forEach(i=>{i.safe=1;});};
 // nella stanza nuova vince il punto più vicino, non il primo della lista

@@ -4,35 +4,36 @@
    spettatore, armature in stile classe e piccoli ritocchi
    ========================================================= */
 
-/* ---------- salvataggio al letto (si perde se muori) ---------- */
+/* ---------- salvataggio della scalata: a ogni santuario, da solo (98o). Resta anche se muori; si azzera cominciando una scalata nuova ----------
+   Due posti separati, così una scalata in co-op non cancella quella che stai facendo da solo. */
+const svPosto=co=>(co==null?!!(G.runCoop||MP.live()):co)?'runsavec':'runsave';
 function saveRun(){if(G.tutorial||G.pvp)return;
-  store.set('runsave',{v:1,f:G.floor,cls:G.cls.id,weapon:G.weapon,gear:G.gear,lv:G.lv,kills:G.kills,runTime:G.runTime,runXp:G.runXp,upKills:G.upKills,upNeed:G.upNeed,t:Date.now()});}
-const getSave=()=>{const s=store.get('runsave',null);return s&&s.v===1&&s.f>1?s:null;};
-const clearSave=()=>store.set('runsave',null);
+  store.set(svPosto(),{v:1,ck:1,f:G.floor,cls:G.cls.id,weapon:G.weapon,gear:G.gear,lv:G.lv,kills:G.kills,runTime:G.runTime,runXp:G.runXp,upKills:G.upKills,upNeed:G.upNeed,t:Date.now()});}
+const getSave=co=>{const s=store.get(svPosto(co==null?MP.live():co),null);return s&&s.v===1&&s.f>1?s:null;};
+const clearSave=co=>store.set(svPosto(co),null);
 function resumeRun(sv){
   const i=CLASSES.findIndex(c=>c.id===sv.cls);if(i>=0&&G.cls.id!==sv.cls)setClass(i);
   RESUMING=true;_startRun();RESUMING=false;
-  for(const k in G.gear)gearMod(G.gear[k],-1);G.gear=sv.gear||G.gear;for(const k in G.gear)fixGearStats(G.gear[k]);G.weapon=sv.weapon||G.weapon;fixVamp(G.weapon);resetStats();
+  // coi salvataggi nuovi si riparte con quello che indossi adesso (l'armadio è già aggiornato); i vecchi portano il loro equipaggiamento
+  if(!sv.ck){for(const k in G.gear)gearMod(G.gear[k],-1);G.gear=sv.gear||G.gear;for(const k in G.gear)fixGearStats(G.gear[k]);G.weapon=sv.weapon||G.weapon;fixVamp(G.weapon);resetStats();}
   G.lv=sv.lv||{};for(const u of UPG){if(u.id==='heal')continue;const n=Math.min(u.max,G.lv[u.id]||0);G.lv[u.id]=n;for(let k=0;k<n;k++)u.apply();}
   attachWeapon();refreshGearVisual();
   Object.assign(G,{kills:sv.kills||0,runTime:sv.runTime||0,runXp:sv.runXp||0,upKills:sv.upKills||0,upNeed:sv.upNeed||14});
   P.hp=S.maxHp;P.stam=S.stamMax;setupAbilUi();startFloor(sv.f);
   toast('Bentornato nel Santuario',`Riprendi dal piano ${PN(sv.f)}`);}
 let RESUMING=false;
-const _pdSave=playerDie;
-playerDie=function(){if(!G.pvp&&!G.tutorial)clearSave();return _pdSave();};
 
 /* ---------- conferma prima di salire la torre ---------- */
 function openClimbAsk(){if(G.state!=='cellar')return;G.state='climbask';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);
   const sv=getSave(),solo=!MP.live();
   $('caResume').hidden=!(sv&&solo);$('caNew').textContent=sv&&solo?'Nuova scalata':'Inizia la scalata';
   $('caText').innerHTML=MP.live()?(MP.host?`Partite tutti insieme (${MP.count()} giocatori).`:'La scalata parte quando chi ha creato la partita è pronto.')
-    :sv?`Hai un salvataggio al <b>piano ${PN(sv.f)}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Se muori ricominci dal piano ${PN(TORRE===2?101:1)}.`;
+    :sv?`Hai un salvataggio al <b>piano ${PN(sv.f)}</b> (${(CLASSES.find(c=>c.id===sv.cls)||{}).name||''}). Una nuova scalata lo cancella.`:`Sali come <b>${G.cls.name}</b>. Ogni santuario salva la scalata: se muori riparti da lì.`;
   if(sv&&solo)$('caResume').textContent=`Riprendi dal piano ${PN(sv.f)}`;
   $('climbAsk').hidden=false;setTimeout(()=>{const b=sv&&solo?$('caResume'):$('caNew');if(b&&(PAD.on||!isTouch))b.focus();},60);}
 function closeClimbAsk(){$('climbAsk').hidden=true;if(G.state==='climbask'){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();}}
 $('caCancel').onclick=()=>{sfx('ui');closeClimbAsk();};
-$('caNew').onclick=()=>{sfx('ui');$('climbAsk').hidden=true;if(!MP.live())clearSave();G.state='menu';partiDa(()=>{startRun();G.fadeTarget=0;});};
+$('caNew').onclick=()=>{sfx('ui');$('climbAsk').hidden=true;if(MP.live()&&!MP.host){G.state='cellar';$('touch').hidden=!isTouch;canvas.focus();MP.send({t:'reqStart'});toast('Pronto!','La scalata parte quando chi ha creato la partita sale la scala');return;}G.state='menu';partiDa(()=>{startRun();G.fadeTarget=0;});};
 $('caResume').onclick=()=>{const sv=getSave();if(!sv)return;sfx('ui');$('climbAsk').hidden=true;G.state='menu';fadeThen(()=>{resumeRun(sv);G.fadeTarget=0;});};
 {const st=INTER.find(i=>i.id==='stairs');if(st){st.act=openClimbAsk;st.sub=()=>'Freccia su per salire';}}
 let upWas=false;

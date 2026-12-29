@@ -13,7 +13,7 @@ const t2Aperta=()=>T2.pronta&&((STATS.wins||0)>0||(STATS.best||0)>100);
 /* ---------- due armadi, due salvataggi ---------- */
 const TOR={inv:{1:INV_COPIA(),2:Object.assign({items:[],eq:{}},store.get('inv2',{}))}};
 function INV_COPIA(){return {items:INV.items,eq:INV.eq};}
-{const g=store.get,s=store.set;store.get=function(k,d){return g.call(store,k==='runsave'&&TORRE===2?'runsave2':k,d);};store.set=function(k,v){return s.call(store,TORRE===2&&(k==='runsave'||k==='inv')?k+'2':k,v);};}
+{const g=store.get,s=store.set,due=k=>TORRE===2&&(k==='runsave'||k==='runsavec');store.get=function(k,d){return g.call(store,due(k)?k+'2':k,d);};store.set=function(k,v){return s.call(store,due(k)||TORRE===2&&k==='inv'?k+'2':k,v);};}
 function torreMetti(n){n=n===2?2:1;if(n===TORRE)return false;TOR.inv[TORRE]=INV_COPIA();TORRE=n;TOP_FLOOR=n===2?200:100;const i=TOR.inv[n];INV.items=i.items;INV.eq=i.eq;for(const k in ARMA_BASE)delete ARMA_BASE[k];
   if(n===2){t2Carica();if(!store.get('fe-kit',false)){store.set('fe-kit',true);feKit(G.cls);}}
   wrSel=null;wrTry=null;fgSel=null;return true;}

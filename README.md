@@ -104,8 +104,14 @@ Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del gioc
 Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.
 Ogni giocatore pubblica in `players/<nome>.rg` quello che ha già, così non gli si regalano doppioni; un doppione che arriva lo stesso diventa rubini.
 
+## Santuari: checkpoint, benedizioni, raduno
+- `src/js/98o-santuario-checkpoint.js`. Arrivando a un santuario la scalata si salva da sola: `runsave` (da soli) e `runsavec` (co-op). Se muori riparti da lì coi potenziamenti di quando sei arrivato; una scalata nuova lo cancella.
+- Benedizioni (`BEN_L`): un Sigillo all'altare, tre a scelta, fino al santuario dopo. L'altare è `modelli/oggetti/sigillo.py` → `eroi/c_sigillo-4.bin`.
+- Co-op: chi ha creato la partita raduna tutti ('rad'/'radok', al massimo 7 secondi) e poi si parte insieme.
+- Mercante errante: `merchMeglio` (file 16) cerca oggetti un po' migliori dei tuoi (`MERCH_K`); il prezzo segue il miglioramento.
+
 ## Sigillo del Santuario e porte
-- `src/js/98e-sigillo.js`: il sigillo che cade dal guardiano (probabilità `WARP_DROP`, file 20), la scheda, e il mercante del piano 13 (`SGM_GEM` rubini o `SGM_HP` della vita massima).
+- `src/js/98e-sigillo.js`: il sigillo che cade dal guardiano (probabilità `WARP_DROP`, file 20) e la sua scheda.
 - `src/js/98f-porte.js`: `postoLibero` sceglie dove aprire la porta d'ingresso, `sgombra` toglie gli arredi rimasti davanti, `postoMercante` tiene il mercante lontano dal cancello.
 - Colpo in basso (file 08): `QPL` è la quota della piattaforma su cui atterri; `inQuota` esclude chi sta sotto.
 - `src/js/98g-cancello.js`: il muro con la finestrella davanti alla scala d'uscita.

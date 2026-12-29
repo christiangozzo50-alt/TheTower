@@ -167,20 +167,19 @@ const _ucPa=updCamera;updCamera=function(dt){if(!PAR.on||G.scene!=='cellar')retu
 /* ---------- cominciare e finire ---------- */
 // il mazzo: tutte e quattordici mescolate; finite, si rimescola senza ripetere subito l'ultima
 function paPesca(){let m=store.get('partenze',null);if(!Array.isArray(m))m=[];m=m.filter(k=>PA[k]);const u=PAR.ultima;if(!m.length){m=Object.keys(PA);for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]];}if(m[m.length-1]===u)m.unshift(m.pop());}const k=m.pop();store.set('partenze',m);return PAR.ultima=k;}
-function paInizia(k,ospite){paPulisci();const S=PA[k],ms=MP.live()?[...MP.players.values()].filter(R=>!R.hub&&R.hero&&R.sc==='cellar'&&!R.dead):[],n=1+ms.length;
+function paInizia(k,ospite){paPulisci();G.fadeCb=null;G.fadeTarget=0;const S=PA[k],ms=MP.live()?[...MP.players.values()].filter(R=>!R.hub&&R.hero&&R.sc==='cellar'&&!R.dead):[],n=1+ms.length;
   Object.assign(PAR,{on:k,t:0,T:S.T+(S.fila?(n-1)*.3:0),fine:false,ospite:!!ospite,att:8,cx:PA_X-(S.fila?-.4:(n-1)*1.45)});G.state='partenza';clearInput();document.body.classList.add('in-part');
   ['prompt','bUse','touch','cellarHud','climbAsk'].forEach(id=>$(id).hidden=true);setHint('',0);P.dead=false;P.landT=0;
   const X=i=>S.fila?PA_X:PA_X-i*2.9;PAR.L.push(paCrea(k,PA,hero,X(0),true));ms.forEach((R,i)=>{const I=paCrea(k,PA,R.hero,X(i+1),false,S.fila?(i+1)*.3:0);I.pl=R;PAR.L.push(I);});
   for(const I of PAR.L){if(S.fa)S.fa(I);paCalcola(I,0);}if(Math.abs(P.x-PA_X)>3){burst(PA_X,1,0xe8e0f0,24,4,2,-.1);}}
 function paFine(){PAR.fine=true;if(PAR.ospite){fadeThen(()=>{});return;}   // chi è ospite aspetta al buio il via di chi ha creato la partita
-  const w=PAR.warp;fadeThen(()=>{PAR.via=true;G.warpOk=w;try{startRun();}finally{G.warpOk=false;PAR.via=false;}G.fadeTarget=0;});}
+  fadeThen(()=>{PAR.via=true;try{startRun();}finally{PAR.via=false;}G.fadeTarget=0;});}
 function paAnnulla(){paPulisci();PAR.on=null;enterCellar();G.fadeTarget=0;toast('Partenza annullata','Chi ha creato la partita non è partito');}
 const paServe=()=>G.scene==='cellar'&&!PAR.via&&!RESUMING&&!G.hordeNext&&!G.pvp&&!MP.netStart&&!SPEC.on&&hero&&(!MP.live()||MP.host);
-const paChiede=()=>WARP.n>0&&!G.warpOk;      // prima viene la domanda del Sigillo, poi la scenetta
 const _srPa=startRun;startRun=function(){
-  if(paServe()&&!paChiede()){let k;try{k=paPesca();PAR.warp=G.warpOk;paInizia(k);if(MP.live())MP.bcast({t:'part',k});return;}catch(e){console.warn('partenza',e);paPulisci();PAR.on=null;}}
+  if(paServe()){let k;try{k=paPesca();paInizia(k);if(MP.live())MP.bcast({t:'part',k});return;}catch(e){console.warn('partenza',e);paPulisci();PAR.on=null;}}
   const k=PAR.on;paPulisci();PAR.on=null;PAR.arr=null;const era=G.scene,r=_srPa.apply(this,arguments);if(k&&era==='cellar'&&G.scene==='tower'&&G.state==='enter')try{paArriva(k);}catch(e){paErrore(e);}return r;};
-const _mmPa=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='part')return _mmPa.apply(this,arguments);if(MP.host||!Object.prototype.hasOwnProperty.call(PA,m.k)||G.scene!=='cellar'||!['cellar','climbask','menu'].includes(G.state))return;try{paInizia(m.k,true);}catch(e){console.warn('partenza',e);paPulisci();PAR.on=null;G.state='cellar';}};
+const _mmPa=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='part')return _mmPa.apply(this,arguments);if(MP.host||!Object.prototype.hasOwnProperty.call(PA,m.k)||G.scene!=='cellar'||!['cellar','climbask','menu','raduno'].includes(G.state))return;try{paInizia(m.k,true);}catch(e){console.warn('partenza',e);paPulisci();PAR.on=null;G.state='cellar';}};
 const _ecPa=enterCellar;enterCellar=function(){paPulisci();PAR.on=PAR.arr=null;return _ecPa.apply(this,arguments);};
 // chi preme «Inizia» non passa più dal nero: la scenetta comincia lì dov'è
 function partiDa(cb){if(G.scene==='cellar'&&!G.hordeNext&&(!MP.live()||MP.host))cb();else fadeThen(cb);}

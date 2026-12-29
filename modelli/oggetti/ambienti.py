@@ -659,3 +659,4 @@ from zone_a import Z_ARMERIA,PAL_Z_ARMERIA,Z_BIBLIOTECA,PAL_Z_BIBLIOTECA,Z_SERRA
 from zone_b import Z_CRIPTA,PAL_Z_CRIPTA,Z_FUCINA,PAL_Z_FUCINA,Z_GHIACCIO,PAL_Z_GHIACCIO   # piani 41-70
 from zone_c import Z_OSSERVA,PAL_Z_OSSERVA,Z_TRONO,PAL_Z_TRONO,Z_VETTA,PAL_Z_VETTA   # piani 71-100
 from feste import FESTE,PAL_FESTE   # feste del calendario
+from sigillo import SIGILLO,PAL_SIGILLO   # l'altare del Sigillo, nei santuari

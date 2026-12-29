@@ -260,15 +260,9 @@ function askRevive(die){P.hp=0;P.atk=null;P.vx=0;G.state='ask';showMeds(false);
   const back=()=>{G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();canvas.focus();};
   askOpen({icon:'sh-stone',ey:'Pietra della rinascita',t:'Stai per cadere',d:`Vuoi usare una pietra e rinascere sul posto con metà vita? Ne hai ${STONES.n}.`,yes:'Rinasci',no:'Lascia perdere',time:MP.live()?8:0,
     onYes(){back();STONES.n--;saveStones();G.runRevived=true;startRebirth();},onNo(){back();die();}});}
-/* ---------- sigillo del santuario: ogni tanto dai guardiani, fa partire dal primo santuario ---------- */
-var WARP=Object.assign({n:0},store.get('warp',{})),WARP_F=13;const WARP_DROP=0.06,saveWarp=()=>store.set('warp',WARP);
-G.warpTo=0;G.warpOk=false;
-const _srW=startRun;startRun=function(){
-  if(WARP.n>0&&!(TORRE===2&&T2.piani<WARP_F+100)&&!G.warpOk&&!RESUMING&&!G.hordeNext&&!G.pvp&&(!MP.live()||MP.host)&&!MP.netStart){
-    const go=y=>{if(y){WARP.n--;saveWarp();G.warpTo=WARP_F;}else G.warpTo=0;G.warpOk=true;G.state='menu';partiDa(()=>{try{startRun();}finally{G.warpOk=false;}G.fadeTarget=0;});};
-    G.state='ask';askOpen({icon:'sh-seal',ey:'Sigillo del Santuario',t:`Partire dal piano ${PN(WARP_F+(TORRE===2?100:0))}?`,d:`Il sigillo ti porta subito al primo santuario: scegli 3 potenziamenti, e un mercante te ne vende altri 3. Si consuma. Ne hai ${WARP.n}.`,yes:`Vai al piano ${PN(WARP_F+(TORRE===2?100:0))}`,no:`Parti dal piano ${PN(TORRE===2?101:1)}`,onYes(){go(true);},onNo(){go(false);}});return;}
-  return _srW.apply(this,arguments);};
-const _upW=update;update=function(dt){_upW(dt);if(G.warpPick>0&&G.state==='play'&&!P.dead){G.warpPick-=dt;if(G.warpPick<=0){const k=4-G.warpN;G.warpN--;G.warpPick=G.warpN>0?0.45:0;openUpgrade();for(const o of offered)G.sigVisti.add(o.id);$('upEyebrow').textContent=`Sigillo del Santuario · scelta ${k} di 3`;$('upNext').textContent='I potenziamenti valgono fino alla fine della scalata.';if(!G.warpN)G.sigDetto=true;}}};
+/* ---------- sigillo del santuario: ogni tanto dai guardiani; all'altare diventa una benedizione (98o) ---------- */
+var WARP=Object.assign({n:0},store.get('warp',{}));const WARP_DROP=0.06,saveWarp=()=>store.set('warp',WARP);
+G.warpTo=0;
 const _keW=killEnemy;killEnemy=function(e){const was=e&&e.dead,r=_keW.apply(this,arguments);
   if(e&&!was&&e.dead&&e.type==='boss'&&G.scene==='tower'&&!G.horde&&!G.pvp&&!G.tutorial&&G.floor>=15&&Math.random()<WARP_DROP){WARP.n++;saveWarp();sigCade(e);}      // è già tuo: cade a terra per farsi vedere (file 98e)
   return r;};

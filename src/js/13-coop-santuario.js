@@ -176,7 +176,7 @@ function sampleAt(buf,t){if(!buf||!buf.length)return null;const n=buf.length;
   const l=buf[n-1],ex=Math.min(0.18,(t-l.t)/1000);   // oltre l'ultimo dato: si prosegue per poco nella stessa direzione
   return {x:l.x+(l.vx||0)*ex,y:Math.max(0,l.y+(l.vy||0)*ex),z:l.z};}
 const RKEYS=['x','y','z','vx','vy','face','onGround','dead','flipT','stretchT','landT','dashT','hurtT','invul','shieldT','rageT','bearT','dragon','chargeT','spinT','throwT','skidT','climbTurn','atk','walkT','lastStep'];
-const mpVisible=R=>(R.hub?HUB.on&&G.safe:MP.live())&&R.hero&&R.sc===G.scene&&(G.scene==='cellar'||R.fl===G.floor)&&!['intro','waking','cine'].includes(G.state)&&!['intro','waking','cine','select'].includes(R.st)&&!(R.st==='climb'&&R.tz<-3.5);
+const mpVisible=R=>!SALA.on&&(R.hub?HUB.on&&G.safe:MP.live())&&R.hero&&R.sc===G.scene&&(G.scene==='cellar'||R.fl===G.floor)&&!['intro','waking','cine'].includes(G.state)&&!['intro','waking','cine','select'].includes(R.st)&&!(R.st==='climb'&&R.tz<-3.5);
 const TAGCOL=['#ffd27a','#7ff0e4','#ff9ad5','#a8ff7a'];
 function mpDrawRemote(dt){
   const box=$('mpMate');let anyMate=false;
@@ -300,7 +300,11 @@ startFloor=function(f){
 };
 
 /* ---------- salire tutti insieme ---------- */
-function mpWait(on){const w=$('mpWait');if(w)w.hidden=!on;}
+// a chi si aspetta si dà un nome
+function mpWaitTesto(){const w=$('mpWait');if(!w)return;const L=[];if(MP.live())for(const R of MP.players.values())if(R.sc==='tower'&&!R.ready&&!R.dead)L.push(R.name||'il compagno');
+  const q=[...MP.players.values()].filter(R=>R.ready).map(R=>R.name).filter(Boolean);w.querySelector('b').textContent=L.length?`Aspetti ${L.join(' e ')}…`:'Si sale…';w.querySelector('span').textContent=q.length?`${q.join(' e ')} ${q.length>1?'sono':'è'} già qui`:'Salite insieme al piano successivo';}
+function mpWait(on){const w=$('mpWait');if(!w)return;if(on)mpWaitTesto();w.hidden=!on;}
+setInterval(()=>{if(MP.ready&&!$('mpWait').hidden)mpWaitTesto();},250);
 const mpInTower=()=>[...MP.players.values()].some(R=>R.sc==='tower');
 const _nextFloor=nextFloor;
 nextFloor=function(){
@@ -502,10 +506,10 @@ function restBed(){if(G.state!=='play')return;G.state='rest';clearInput();['prom
     $('restMsg').hidden=false;sfx('ui');
     setTimeout(()=>{$('restMsg').hidden=true;G.fadeTarget=0;G.state='play';$('touch').hidden=!isTouch;showMeds(true);clearInput();sfx('lvl');
       popNum(P.x,P.y+2.4,'Riposato!','heal');burst(P.x,P.y+1,0x7fe08a,24,4,3,0.3);
-      saveRun();toast('Ti sei riposato · partita salvata','Riaprendo il gioco riparti da qui. Se muori il salvataggio si perde');},1700);});}
+      saveRun();toast('Ti sei riposato','Vita piena e mosse pronte. Se cadi riparti da questo santuario');},1700);});}
 const _buildSafeRoom=buildSafeRoom;
 buildSafeRoom=function(){_buildSafeRoom();try{buildRestBed();}catch(e){console.warn(e);}
-  G.safeInter.push({x:BED_X,y:2.3,name:'Letto',sub:()=>'Riposa e salva: riparti da qui la prossima volta (non se muori)',act:()=>restBed()});};
+  G.safeInter.push({x:BED_X,y:2.3,name:'Letto',sub:()=>'Riposa: vita piena e mosse pronte',act:()=>restBed()});};
 
 /* ---------- niente zoom accidentale su telefono (doppio tocco / pizzico) ---------- */
 (function(){
