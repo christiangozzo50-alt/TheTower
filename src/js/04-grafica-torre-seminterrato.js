@@ -2,8 +2,8 @@
    GRAFICA: renderer, scena, luci
    ========================================================= */
 const canvas=$('game');
-let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}
+let renderer;   // niente antialias sullo schermo: la scena passa prima nell'immagine piccola a pixel, lì non cambiava nulla e costava
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,stencil:false,powerPreference:'high-performance'});}
 catch(e){$('opRecord').textContent='Il tuo dispositivo non supporta la grafica 3D (WebGL).';$('opPlay').hidden=true;return;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

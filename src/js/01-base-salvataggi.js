@@ -91,7 +91,8 @@ let isTouch=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 })();
 // trasforma la scena vettoriale in pixel art: livelli fermi pre-rasterizzati, parti animate ridisegnate ogni frame, poi posterizzazione con dithering
 function opPixel(){
-  const svgEl=$('opScene'),cv=$('opCanvas'),cx=cv.getContext('2d');let T0=performance.now();
+  const svgEl=$('opScene'),cv=$('opCanvas'),RL={willReadFrequently:true},cx=cv.getContext('2d',RL);   // i pixel si rileggono a ogni fotogramma: meglio tenerli in memoria che chiederli ogni volta alla scheda grafica
+  let T0=performance.now();
   const defs=svgEl.querySelector('defs').outerHTML,ser=new XMLSerializer();
   const items=[];let cur=[];const flush=()=>{if(cur.length){items.push({k:'layer',parts:[cur.join('')],T:[0,0]});cur=[];}};
   const bb=el=>{try{return el.getBBox();}catch(e){return {x:0,y:0,width:0,height:0};}};
@@ -114,18 +115,21 @@ function opPixel(){
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`${head}<g transform="translate(${it.T[0]},${it.T[1]})">${h}</g></svg>`);return im;});}
   function size(){if(pending)return;const px=clamp(schermoH()/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(schermoH()/px);cv.width=W;cv.height=H;
     s=Math.max(W/1600,H/940);ox=(W-1600*s)/2;oy=(H-940*s)/2;
-    for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}return c;});}
+    for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',RL);try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}c._r=pieno(g);return c;});}
+  // il riquadro davvero disegnato di ogni pezzo (più un margine): si ridisegna solo quello, il resto è vuoto
+  function pieno(g){try{const d=new Uint32Array(g.getImageData(0,0,W,H).data.buffer);let x0=W,y0=H,x1=-1,y1=-1;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(d[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}
+    if(x1<0)return null;x0=Math.max(0,x0-3);y0=Math.max(0,y0-3);return [x0,y0,Math.min(W,x1+4)-x0,Math.min(H,y1+4)-y0];}catch(e){return [0,0,W,H];}}
   addEventListener('resize',()=>{if(!$('opener').hidden)size();});
   // livelli di colore per canale con matrice di Bayer 4x4
   const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],LV=9;lut=new Uint8Array(256*16);
   for(let b=0;b<16;b++)for(let v=0;v<256;v++){const q=Math.floor(Math.sqrt(v/255)*(LV-1)+0.5+((BAY[b]+0.5)/16-0.5)*0.7);lut[b*256+v]=Math.round(Math.pow(Math.min(q,LV-1)/(LV-1),2)*255);}
   // disegna un pezzo pre-rasterizzato con una trasformazione affine nelle coordinate della scena
   const M0x=()=>ox,M0y=()=>oy+40*s;
-  function aff(c,T,a,b,cc,d,e,f,al){const mx=M0x(),my=M0y(),qx=mx+s*T[0],qy=my+s*T[1];
-    cx.globalAlpha=al==null?1:al;cx.setTransform(a,b,cc,d,mx+s*e-(a*qx+cc*qy),my+s*f-(b*qx+d*qy));cx.drawImage(c,0,0);cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;}
+  function aff(c,T,a,b,cc,d,e,f,al){const r=c._r;if(!r)return;const mx=M0x(),my=M0y(),qx=mx+s*T[0],qy=my+s*T[1];
+    cx.globalAlpha=al==null?1:al;cx.setTransform(a,b,cc,d,mx+s*e-(a*qx+cc*qy),my+s*f-(b*qx+d*qy));cx.drawImage(c,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3]);cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;}
   const tri=(x)=>{const m=((x%2)+2)%2;return m<1?m:2-m;},ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
   function boltA(u){const k=((u%1)+1)%1*100;if(k<1)return k;if(k<2)return 1-0.85*(k-1);if(k<3.2)return 0.15+0.85*(k-2)/1.2;if(k<5.5)return 1-(k-3.2)/2.3;return 0;}
-  function frame(){if($('opener').hidden)return;requestAnimationFrame(frame);if(!W)return;const tt=(performance.now()-T0)/1000;
+  function frame(){if($('opener').hidden)return;requestAnimationFrame(frame);if(!W||!$('nameGate').hidden||!$('installGate').hidden)return;const tt=(performance.now()-T0)/1000;
     cx.fillStyle='#07060d';cx.fillRect(0,0,W,H);
     for(const it of items){const c=it.cnv;
       if(it.k==='star'){const a=0.15+0.85*(0.5+0.5*Math.cos((tt+it.d)/3*TAU));cx.globalAlpha=a;cx.fillStyle='#f3ead7';const sz=it.r>1.5?2:1;cx.fillRect(Math.round(ox+it.x*s),Math.round(M0y()+it.y*s),sz,sz);cx.globalAlpha=1;continue;}

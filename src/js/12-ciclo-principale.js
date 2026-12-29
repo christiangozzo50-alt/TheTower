@@ -175,7 +175,12 @@ function pollPad(){const gp=padGet();
   if(edge('b',B(1)))padBack();
   if(edge('st',P_('pause'))&&G.state==='pause')resume();}
 let last=performance.now(),lastHud=0;
+/* Quando una schermata piena copre tutto (titolo, nome e password, "installa l'app", "gira il telefono") la stanza dietro non si vede: non si disegna.
+   Un fotogramma ogni tanto sì, così forme e materiali si preparano lì sotto e non quando la schermata si toglie. */
+const COP={n:0,el:['nameGate','installGate','rotate'].map(id=>$(id)),op:$('opener')};
+function coperto(){const o=COP.op;if(!(COP.el.some(e=>e&&!e.hidden)||(!o.hidden&&!o.classList.contains('cineview')&&!o.classList.contains('go')))){COP.n=0;return false;}return ++COP.n%30!==1;}
 function frame(now){
+  MISURE.w=innerWidth;MISURE.h=schermoH();
   requestAnimationFrame(frame);
   chestArrowTick();schatTick();WFX.t.value=(now*0.001)%628.3185;WFX.b.value=lerp(WFX.b.value,P.atk?1:0,0.2);WFX.px.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
   let rdt=Math.min(0.033,(now-last)/1000);last=now;{const L_=window.__LAB;if(L_&&L_.on){rdt=L_.step?1/60:L_.pause?0:rdt*L_.ts;L_.step=false;}}PAD.rep-=rdt;try{pollPad();}catch(e){}PAD.latch={};xrayTick(rdt);if(G.deathSlow>0)G.deathSlow-=rdt;
@@ -214,6 +219,6 @@ function frame(now){
       G.fadeTarget=0;}}
   updCamera(rdt);
   if(G.scene==='tower'&&now-lastHud>50){updHud();lastHud=now;}
-  pixRender();
+  if(!coperto())pixRender();
 }
 

@@ -68,7 +68,7 @@ CANT.lastre=()=>{const [c,g]=cv(512,512);g.fillStyle='#1d1813';g.fillRect(0,0,51
   // pulviscolo d'oro e scintille del forno
   CFX.points(C,{n:40,col:0xffc070,size:.05,op:.75,v:.28,add:true,src:[-11.7,-11.9,-11.5,-5,4,11,-15],z0:-2.0,z1:3.2});
   // il topolino: ogni tanto attraversa di corsa la cantina
-  {const g=new THREE.Group();g.visible=false;C.add(g);arr(g,'cantina.topo',{});CANT.topo.g=g;const T=CANT.topo;cellarAnims.push((dt,t)=>{if(CANT.stile!=='pietra')return;T.t-=dt;if(!g.visible){if(T.t<0&&G.state==='cellar'){T.v=pick([-1,1]);T.x=clamp(P.x-T.v*rand(5,9),-CH+1,CH-1);T.z=rand(1.9,3.1);T.d=rand(1.6,2.6);T.f=0;g.visible=true;SEM.mob.add(g);}else return;}
+  {const g=new THREE.Group();g.visible=false;C.add(g);arr(g,'cantina.topo',{});CANT.topo.g=g;SEM.mob.add(g);const T=CANT.topo;cellarAnims.push((dt,t)=>{if(CANT.stile!=='pietra')return;T.t-=dt;if(!g.visible){if(T.t<0&&G.state==='cellar'){T.v=pick([-1,1]);T.x=clamp(P.x-T.v*rand(5,9),-CH+1,CH-1);T.z=rand(1.9,3.1);T.d=rand(1.6,2.6);T.f=0;g.visible=true;SEM.mob.add(g);}else return;}
       T.f+=dt;const fermo=T.f>.9&&T.f<1.5;if(!fermo)T.x+=T.v*dt*5.2;g.position.set(T.x,fermo?0:Math.abs(Math.sin(t*26))*.03,T.z);g.rotation.y=T.v>0?0:Math.PI;g.rotation.z=fermo?.35:Math.sin(t*26)*.08;if(T.f>T.d+.6||Math.abs(T.x)>CH-.6){g.visible=false;T.t=rand(14,30);}});}
 })();
 /* ---------- cambio d'abito ---------- */

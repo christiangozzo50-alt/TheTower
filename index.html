@@ -1989,7 +1989,8 @@ let isTouch=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 })();
 // trasforma la scena vettoriale in pixel art: livelli fermi pre-rasterizzati, parti animate ridisegnate ogni frame, poi posterizzazione con dithering
 function opPixel(){
-  const svgEl=$('opScene'),cv=$('opCanvas'),cx=cv.getContext('2d');let T0=performance.now();
+  const svgEl=$('opScene'),cv=$('opCanvas'),RL={willReadFrequently:true},cx=cv.getContext('2d',RL);   // i pixel si rileggono a ogni fotogramma: meglio tenerli in memoria che chiederli ogni volta alla scheda grafica
+  let T0=performance.now();
   const defs=svgEl.querySelector('defs').outerHTML,ser=new XMLSerializer();
   const items=[];let cur=[];const flush=()=>{if(cur.length){items.push({k:'layer',parts:[cur.join('')],T:[0,0]});cur=[];}};
   const bb=el=>{try{return el.getBBox();}catch(e){return {x:0,y:0,width:0,height:0};}};
@@ -2012,18 +2013,21 @@ function opPixel(){
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`${head}<g transform="translate(${it.T[0]},${it.T[1]})">${h}</g></svg>`);return im;});}
   function size(){if(pending)return;const px=clamp(schermoH()/230,1.6,4.5);W=Math.ceil(innerWidth/px);H=Math.ceil(schermoH()/px);cv.width=W;cv.height=H;
     s=Math.max(W/1600,H/940);ox=(W-1600*s)/2;oy=(H-940*s)/2;
-    for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}return c;});}
+    for(const it of items)if(it.img)it.cnv=it.img.map(im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',RL);try{g.drawImage(im,ox,oy,1600*s,940*s);}catch(e){}c._r=pieno(g);return c;});}
+  // il riquadro davvero disegnato di ogni pezzo (più un margine): si ridisegna solo quello, il resto è vuoto
+  function pieno(g){try{const d=new Uint32Array(g.getImageData(0,0,W,H).data.buffer);let x0=W,y0=H,x1=-1,y1=-1;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(d[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}
+    if(x1<0)return null;x0=Math.max(0,x0-3);y0=Math.max(0,y0-3);return [x0,y0,Math.min(W,x1+4)-x0,Math.min(H,y1+4)-y0];}catch(e){return [0,0,W,H];}}
   addEventListener('resize',()=>{if(!$('opener').hidden)size();});
   // livelli di colore per canale con matrice di Bayer 4x4
   const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],LV=9;lut=new Uint8Array(256*16);
   for(let b=0;b<16;b++)for(let v=0;v<256;v++){const q=Math.floor(Math.sqrt(v/255)*(LV-1)+0.5+((BAY[b]+0.5)/16-0.5)*0.7);lut[b*256+v]=Math.round(Math.pow(Math.min(q,LV-1)/(LV-1),2)*255);}
   // disegna un pezzo pre-rasterizzato con una trasformazione affine nelle coordinate della scena
   const M0x=()=>ox,M0y=()=>oy+40*s;
-  function aff(c,T,a,b,cc,d,e,f,al){const mx=M0x(),my=M0y(),qx=mx+s*T[0],qy=my+s*T[1];
-    cx.globalAlpha=al==null?1:al;cx.setTransform(a,b,cc,d,mx+s*e-(a*qx+cc*qy),my+s*f-(b*qx+d*qy));cx.drawImage(c,0,0);cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;}
+  function aff(c,T,a,b,cc,d,e,f,al){const r=c._r;if(!r)return;const mx=M0x(),my=M0y(),qx=mx+s*T[0],qy=my+s*T[1];
+    cx.globalAlpha=al==null?1:al;cx.setTransform(a,b,cc,d,mx+s*e-(a*qx+cc*qy),my+s*f-(b*qx+d*qy));cx.drawImage(c,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3]);cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;}
   const tri=(x)=>{const m=((x%2)+2)%2;return m<1?m:2-m;},ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
   function boltA(u){const k=((u%1)+1)%1*100;if(k<1)return k;if(k<2)return 1-0.85*(k-1);if(k<3.2)return 0.15+0.85*(k-2)/1.2;if(k<5.5)return 1-(k-3.2)/2.3;return 0;}
-  function frame(){if($('opener').hidden)return;requestAnimationFrame(frame);if(!W)return;const tt=(performance.now()-T0)/1000;
+  function frame(){if($('opener').hidden)return;requestAnimationFrame(frame);if(!W||!$('nameGate').hidden||!$('installGate').hidden)return;const tt=(performance.now()-T0)/1000;
     cx.fillStyle='#07060d';cx.fillRect(0,0,W,H);
     for(const it of items){const c=it.cnv;
       if(it.k==='star'){const a=0.15+0.85*(0.5+0.5*Math.cos((tt+it.d)/3*TAU));cx.globalAlpha=a;cx.fillStyle='#f3ead7';const sz=it.r>1.5?2:1;cx.fillRect(Math.round(ox+it.x*s),Math.round(M0y()+it.y*s),sz,sz);cx.globalAlpha=1;continue;}
@@ -2676,8 +2680,8 @@ Object.assign(UNLOCK,{ninja:{t:'floor',n:40}});
    GRAFICA: renderer, scena, luci
    ========================================================= */
 const canvas=$('game');
-let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}
+let renderer;   // niente antialias sullo schermo: la scena passa prima nell'immagine piccola a pixel, lì non cambiava nulla e costava
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,stencil:false,powerPreference:'high-performance'});}
 catch(e){$('opRecord').textContent='Il tuo dispositivo non supporta la grafica 3D (WebGL).';$('opPlay').hidden=true;return;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -5626,7 +5630,9 @@ function fxSlash(x,y,z,col,r,ry,rz,dur){const m=new THREE.Mesh(fxArcGeo,fxM(col)
 const nums=[];for(let i=0;i<32;i++){const el=document.createElement('div');el.className='dmg';$('fx').appendChild(el);nums.push({el,life:0,x:0,y:0});}
 let numIdx=0;const vtmp=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),vA=new THREE.Vector3(),vB=new THREE.Vector3();
 function popNum(x,y,text,cls){const n=nums[numIdx];numIdx=(numIdx+1)%nums.length;n.el.textContent=text;n.el.className='dmg '+(cls||'');n.life=0.8;n.x=x+rand(-0.3,0.3);n.y=y;}
-function toScreen(x,y,z){vtmp.set(x,y,z||0).project(camera);return [(vtmp.x+1)/2*innerWidth,(1-vtmp.y)/2*schermoH()];}
+// misure dello schermo lette una volta per fotogramma: chiederle al browser a metà lavoro gli fa rifare i conti della pagina
+const MISURE={w:innerWidth,h:schermoH()};addEventListener('resize',()=>{MISURE.w=innerWidth;MISURE.h=schermoH();});
+function toScreen(x,y,z){vtmp.set(x,y,z||0).project(camera);return [(vtmp.x+1)/2*MISURE.w,(1-vtmp.y)/2*MISURE.h];}
 function updNums(dt){for(const n of nums){if(n.life<=0)continue;n.life-=dt;n.y+=dt*1.8;const [sx,sy]=toScreen(n.x,n.y,0);
   const sc=n.life>0.65?1+(n.life-0.65)*3:1;n.el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-50%) scale(${sc})`;n.el.style.opacity=n.life<=0?0:Math.min(1,n.life*3);}}
 const shake=v=>{camShake.v=Math.max(camShake.v,v);if(v>=0.18)padRumble(v);};
@@ -8553,7 +8559,12 @@ function pollPad(){const gp=padGet();
   if(edge('b',B(1)))padBack();
   if(edge('st',P_('pause'))&&G.state==='pause')resume();}
 let last=performance.now(),lastHud=0;
+/* Quando una schermata piena copre tutto (titolo, nome e password, "installa l'app", "gira il telefono") la stanza dietro non si vede: non si disegna.
+   Un fotogramma ogni tanto sì, così forme e materiali si preparano lì sotto e non quando la schermata si toglie. */
+const COP={n:0,el:['nameGate','installGate','rotate'].map(id=>$(id)),op:$('opener')};
+function coperto(){const o=COP.op;if(!(COP.el.some(e=>e&&!e.hidden)||(!o.hidden&&!o.classList.contains('cineview')&&!o.classList.contains('go')))){COP.n=0;return false;}return ++COP.n%30!==1;}
 function frame(now){
+  MISURE.w=innerWidth;MISURE.h=schermoH();
   requestAnimationFrame(frame);
   chestArrowTick();schatTick();WFX.t.value=(now*0.001)%628.3185;WFX.b.value=lerp(WFX.b.value,P.atk?1:0,0.2);WFX.px.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
   let rdt=Math.min(0.033,(now-last)/1000);last=now;{const L_=window.__LAB;if(L_&&L_.on){rdt=L_.step?1/60:L_.pause?0:rdt*L_.ts;L_.step=false;}}PAD.rep-=rdt;try{pollPad();}catch(e){}PAD.latch={};xrayTick(rdt);if(G.deathSlow>0)G.deathSlow-=rdt;
@@ -8592,7 +8603,7 @@ function frame(now){
       G.fadeTarget=0;}}
   updCamera(rdt);
   if(G.scene==='tower'&&now-lastHud>50){updHud();lastHud=now;}
-  pixRender();
+  if(!coperto())pixRender();
 }
 
 /* =========================================================
@@ -16835,29 +16846,41 @@ const semM=toon(0xffffff,{vertexColors:true});semM.userData.keep=true;{const p=T
 scene.add(SEM.g);SEM.g.matrixAutoUpdate=false;
 // gli ingranaggi girano, ma tutti interi: denti, mozzo e fori sono un pezzo solo
 if(SEM.on){RBL.on=true;try{for(const g of CFX.ingr)paintBatch(g,new Set(),semM);}finally{RBL.on=false;}}
-function semFirma(){let n=0,v=0;(function w(o){n++;if(!o.visible)return;v++;for(const c of o.children)w(c);})(cellarG);return n+'|'+v;}
+// ciò che si muove da solo (SEM.mob) non fa parte dei blocchi: se compare o sparisce non c'è niente da rifare
+function semFirma(){let n=0,v=0;(function w(o){if(SEM.mob.has(o))return;n++;if(!o.visible)return;v++;for(const c of o.children)w(c);})(cellarG);return n+'|'+v;}
 function semVia(){if(!SEM.L.length)return;for(const o of SEM.L)o.o.layers.mask=o.k;SEM.L=[];for(const m of SEM.g.children)m.geometry.dispose();SEM.g.clear();}
 const semM4=new THREE.Matrix4(),semC=new THREE.Color();
 // unisce una lista di pezzi {o} in una forma sola; col: con i colori nei vertici
-function semUnisci(L,col){const P_=[];let n=0,ni=0;for(const o of L){const g=rbLite(o.geometry),I=g.index,tot=I?I.count:g.attributes.position.count,a=Math.min(tot,g.drawRange.start),c=Math.min(tot-a,g.drawRange.count);const M=new Map(),ix=new Uint32Array(c);for(let i=0;i<c;i++){const v=I?I.getX(a+i):a+i;let k=M.get(v);if(k==null)M.set(v,k=M.size);ix[i]=k;}
-    P_.push({o,g,M,ix});n+=M.size;ni+=c;}
+// (a tappe: tra una yield e l'altra il gioco può disegnare)
+function* semUnisci(L,col){const P_=[];let n=0,ni=0;for(const o of L){const g=rbLite(o.geometry),I=g.index,tot=I?I.count:g.attributes.position.count,a=Math.min(tot,g.drawRange.start),c=Math.min(tot-a,g.drawRange.count);const M=new Map(),ix=new Uint32Array(c);for(let i=0;i<c;i++){const v=I?I.getX(a+i):a+i;let k=M.get(v);if(k==null)M.set(v,k=M.size);ix[i]=k;}
+    P_.push({o,g,M,ix});n+=M.size;ni+=c;yield;}
   const pos=new Float32Array(n*3),nor=new Int8Array(n*4),cl=col?new Uint16Array(n*4):null,idx=n>65535?new Uint32Array(ni):new Uint16Array(ni),v=new THREE.Vector3(),nm=new THREE.Matrix3(),H=THREE.DataUtils.toHalfFloat;let b=0,q=0;
   for(const {o,g,M,ix} of P_){const p=g.attributes.position,N=g.attributes.normal,C=g.attributes.color,m=o.material,mw=o.matrixWorld,f=mw.determinant()<0;nm.getNormalMatrix(mw);let h0,h1,h2,h3;if(col&&!C){h0=H(m.color.r);h1=H(m.color.g);h2=H(m.color.b);h3=H(m.userData.mt||0);}
     for(const [w,k] of M){const i=b+k;v.fromBufferAttribute(p,w).applyMatrix4(mw);pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z;if(N){v.fromBufferAttribute(N,w).applyMatrix3(nm).normalize();nor[i*4]=Math.round(v.x*127);nor[i*4+1]=Math.round(v.y*127);nor[i*4+2]=Math.round(v.z*127);}
       if(col){if(C){const A=C.array;cl[i*4]=A[w*4];cl[i*4+1]=A[w*4+1];cl[i*4+2]=A[w*4+2];cl[i*4+3]=A[w*4+3];}else{cl[i*4]=h0;cl[i*4+1]=h1;cl[i*4+2]=h2;cl[i*4+3]=h3;}}}
-    for(let i=0;i<ix.length;i+=3){idx[q++]=b+ix[i];idx[q++]=b+ix[i+(f?2:1)];idx[q++]=b+ix[i+(f?1:2)];}b+=M.size;}
+    for(let i=0;i<ix.length;i+=3){idx[q++]=b+ix[i];idx[q++]=b+ix[i+(f?2:1)];idx[q++]=b+ix[i+(f?1:2)];}b+=M.size;yield;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,4,true));if(col)g.setAttribute('color',new THREE.Float16BufferAttribute(cl,4));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeBoundingSphere();return g;}
 const semLiv=()=>!LOD.vicino&&renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(1,camera.position.z-1))<=LOD.px?1:0;
 // tutti i pezzi visibili che si possono unire
 function semPezzi(f){const via=new Set();for(const w of wdDoors)via.add(w.g);for(const i of INTER)if(i.ring)via.add(i.ring);for(const g of GENTE)via.add(g.R.root);
   (function w(o){if(!o.visible||via.has(o)||SEM.mob.has(o))return;if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&o.layers.mask===1&&!Array.isArray(o.material)&&!o.renderOrder&&o.geometry.attributes.position)f(o);for(const c of o.children)w(c);})(cellarG);}
-function semFai(){semVia();cellarG.updateMatrixWorld();const by=new Map();SEM.lv=semLiv();lodMetti(SEM.lv);
+function semFai(){semVia();SEM.job=null;cellarG.updateMatrixWorld();const by=new Map();SEM.lv=semLiv();lodMetti(SEM.lv);
   semPezzi(o=>{const p=SEM.prima&&SEM.prima.get(o),e=o.matrixWorld.elements;if(p)for(let i=0;i<16;i++)if(Math.abs(p[i]-e[i])>1e-5){SEM.mob.add(o);return;}
     const m=o.material,vera=m===avMat()&&!!o.geometry.userData.n;if(m!==OUT&&!vera&&!plainM(m))return;const k=(m===OUT?'c':vera?'v':'s')+(m===OUT?'':(o.castShadow?1:0)+(o.receiveShadow?1:0))+'|'+Math.floor((e[12]+60)/14);let l=by.get(k);if(!l)by.set(k,l={m,vera,L:[]});l.L.push(o);});
-  RBL.on=SEM.lv===1;try{for(const {m,vera,L} of by.values()){if(L.length<3)continue;const q=new THREE.Mesh(semUnisci(L,m!==OUT),m===OUT?OUT:vera?avMat():semM);if(m!==OUT){q.castShadow=L[0].castShadow;q.receiveShadow=L[0].receiveShadow;}SEM.g.add(q);
-    for(const o of L){SEM.L.push({o,k:o.layers.mask,e:o.matrixWorld.elements.slice(),m:o.material,g:o.geometry});o.layers.mask=0;}}}finally{RBL.on=false;}SEM.prima=null;SEM.firma=semFirma();}
+  SEM.prima=null;SEM.job={g:semLavoro([...by.values()]),f:semFirma(),lv:SEM.lv};}
+// il lavoro vero, poco per fotogramma: prima si faceva tutto in una volta e sul telefono il gioco si fermava per un attimo.
+// Finché non è finito si vedono i pezzi originali, poi si scambia tutto insieme
+function* semLavoro(gruppi){const F=[];
+  for(const {m,vera,L} of gruppi){if(L.length<3)continue;const S_=L.map(o=>({o,k:o.layers.mask,e:o.matrixWorld.elements.slice(),m:o.material,g:o.geometry})),q=new THREE.Mesh(yield* semUnisci(L,m!==OUT),m===OUT?OUT:vera?avMat():semM);if(m!==OUT){q.castShadow=L[0].castShadow;q.receiveShadow=L[0].receiveShadow;}F.push([q,S_]);yield;}
+  return F;}
+const semFermo=x=>{const a=x.o.matrixWorld.elements,b=x.e;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-4)return false;return true;};
+function semPasso(){const J=SEM.job,t=performance.now();let r;RBL.on=J.lv===1;try{do r=J.g.next();while(!r.done&&performance.now()-t<2);}finally{RBL.on=false;}if(!r.done)return;
+  SEM.job=null;let ok=semFirma()===J.f&&semLiv()===J.lv;for(const [,S_] of r.value)for(const x of S_){if(!semFermo(x)){SEM.mob.add(x.o);ok=false;}else if(x.o.material!==x.m||x.o.geometry!==x.g||x.o.layers.mask!==x.k)ok=false;}
+  if(!ok){for(const [q] of r.value)q.geometry.dispose();SEM.att=0;return;}
+  for(const [q,S_] of r.value){SEM.g.add(q);for(const x of S_){SEM.L.push(x);x.o.layers.mask=0;}}SEM.firma=semFirma();}
 // a ogni fotogramma: i blocchi si vedono solo nel seminterrato; ogni tanto si controlla che sia ancora tutto fermo
 function semTick(){const vis=SEM.on&&cellarG.visible;SEM.g.visible=vis;if(!vis||SALA.on)return;
+  if(SEM.job)return semPasso();
   if(!SEM.L.length){const f=semFirma();if(f!==SEM.firma){SEM.firma=f;SEM.att=0;}if(++SEM.att===2){cellarG.updateMatrixWorld();SEM.prima=new Map();semPezzi(o=>SEM.prima.set(o,o.matrixWorld.elements.slice()));}else if(SEM.att>SEM.ritardo){semFai();SEM.ritardo=Math.min(240,SEM.ritardo*2);SEM.quiete=0;}return;}
   if(++SEM.quiete>1200){SEM.ritardo=20;SEM.quiete=0;}if(++SEM.t%6)return;let rifai=semFirma()!==SEM.firma||semLiv()!==SEM.lv;
   for(const x of SEM.L){const a=x.o.matrixWorld.elements,b=x.e;let d=false;for(let i=0;i<16&&!d;i++)d=Math.abs(a[i]-b[i])>1e-4;if(d)SEM.mob.add(x.o);if(d||x.o.material!==x.m||x.o.geometry!==x.g)rifai=true;}
@@ -19112,7 +19135,7 @@ CANT.lastre=()=>{const [c,g]=cv(512,512);g.fillStyle='#1d1813';g.fillRect(0,0,51
   // pulviscolo d'oro e scintille del forno
   CFX.points(C,{n:40,col:0xffc070,size:.05,op:.75,v:.28,add:true,src:[-11.7,-11.9,-11.5,-5,4,11,-15],z0:-2.0,z1:3.2});
   // il topolino: ogni tanto attraversa di corsa la cantina
-  {const g=new THREE.Group();g.visible=false;C.add(g);arr(g,'cantina.topo',{});CANT.topo.g=g;const T=CANT.topo;cellarAnims.push((dt,t)=>{if(CANT.stile!=='pietra')return;T.t-=dt;if(!g.visible){if(T.t<0&&G.state==='cellar'){T.v=pick([-1,1]);T.x=clamp(P.x-T.v*rand(5,9),-CH+1,CH-1);T.z=rand(1.9,3.1);T.d=rand(1.6,2.6);T.f=0;g.visible=true;SEM.mob.add(g);}else return;}
+  {const g=new THREE.Group();g.visible=false;C.add(g);arr(g,'cantina.topo',{});CANT.topo.g=g;SEM.mob.add(g);const T=CANT.topo;cellarAnims.push((dt,t)=>{if(CANT.stile!=='pietra')return;T.t-=dt;if(!g.visible){if(T.t<0&&G.state==='cellar'){T.v=pick([-1,1]);T.x=clamp(P.x-T.v*rand(5,9),-CH+1,CH-1);T.z=rand(1.9,3.1);T.d=rand(1.6,2.6);T.f=0;g.visible=true;SEM.mob.add(g);}else return;}
       T.f+=dt;const fermo=T.f>.9&&T.f<1.5;if(!fermo)T.x+=T.v*dt*5.2;g.position.set(T.x,fermo?0:Math.abs(Math.sin(t*26))*.03,T.z);g.rotation.y=T.v>0?0:Math.PI;g.rotation.z=fermo?.35:Math.sin(t*26)*.08;if(T.f>T.d+.6||Math.abs(T.x)>CH-.6){g.visible=false;T.t=rand(14,30);}});}
 })();
 /* ---------- cambio d'abito ---------- */
@@ -23064,6 +23087,26 @@ CMPD.negromante={taglio:1.15,fasi:[1.15,.40,.60,.85],
   fatti:[[.03,()=>{sfx('bones');cmScuote(.3);fxSpikes(cmX,cmY,cmZ,0x5a6a58,10,1.1,.5,1.3);}],[.45,()=>{sfx('bones');cmScuote(.25);}],[.88,()=>{sfx('bones');cmScuote(.25);}],[1.36,()=>sfx('gate')],[1.62,()=>{sfx('land');fxRing(cmX,cmY+.05,cmZ,0x8dff6e,2.6,.7);}],[2.05,()=>sfx('swing')],[2.35,()=>sfx('swing')],[2.8,()=>{sfx('roar');}]]};
 // durante il filmato l'orso cammina e si alza coi tempi della scena
 const _opCm=orsoPosa;orsoPosa=function(B,g,dt,v,A){return CMP.film&&CMP.orsoV!=null?_opCm(B,g,dt,CMP.orsoV,CMP.orsoA):_opCm.apply(this,arguments);};
+/* =========================================================
+   DISEGNI DOPPI TOLTI: meno lavoro per fotogramma, stessa identica immagine
+   ========================================================= */
+/* Le lastre trasparenti visibili da due lati (raggi, nebbia, anelli, fiamme) three.js le disegna due volte, prima il retro e poi il davanti,
+   cambiando programma grafico ogni volta. Una forma piatta però si vede sempre da un lato solo: basta un disegno. Le forme curve restano come prima. */
+const DDP=new WeakMap();
+function ddPiatta(g){const p=g&&g.attributes.position;if(!p||p.count>400||p.version>3||g.morphAttributes.position)return false;const c=DDP.get(g);if(c&&c.v===p.version&&c.p===p)return c.s;let s=false;
+  if(!p.isInterleavedBufferAttribute)for(const k of ['getZ','getY','getX']){const a=p[k](0);let i=1;for(;i<p.count;i++)if(Math.abs(p[k](i)-a)>1e-6)break;if(i>=p.count){s=true;break;}}
+  DDP.set(g,{v:p.version,p,s});return s;}
+THREE.MeshBasicMaterial.prototype.onBeforeRender=function(r,s,c,g,o){if(this.transparent&&this.side===THREE.DoubleSide)this.forceSinglePass=!o.isSkinnedMesh&&(!o.isInstancedMesh||this.blending===THREE.AdditiveBlending)&&ddPiatta(g);};
+for(const m of [flmM,rayM,fogM])m.forceSinglePass=true;
+/* Il contorno scuro è un materiale solo per tutto: passando da un personaggio (con le ossa) a un oggetto (senza) il programma si ricercava ogni volta.
+   Un gemello per ciascun tipo e non si cambia più. */
+{const gem=()=>{const m=OUT.clone();m.userData.keep=true;return m;},sk=gem(),is=gem(),f=renderer.renderBufferDirect;
+  renderer.renderBufferDirect=function(c,s,g,m,o,gr){f.call(renderer,c,s,g,m===OUT?(o.isSkinnedMesh?sk:o.isInstancedMesh?is:m):m,o,gr);};}
+/* La sala dell'armadio e quella delle classi si costruivano al primo tocco, e il telefono restava fermo un attimo con la schermata a metà.
+   Ora si costruiscono nel buio tra il titolo e la cantina. */
+const _diSale=dismissIntro;dismissIntro=function(){
+  if(store.get('intro-seen',false))for(const [k,f] of [['armeria',slArmeria],['altare',slAltare]])if(!SALA.set[k])try{SALA.set[k]=f();}catch(e){console.warn('sala',e);}
+  return _diSale.apply(this,arguments);};
 requestAnimationFrame(frame);
 })();
 </script>
