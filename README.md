@@ -146,6 +146,9 @@ Le mosse speciali stanno in `modelli/animazioni/speciali.py` (clip `s_<mossa>`, 
 Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici in `ANK_N`, guardiani in `ANK_G`/`ANK_GN`.
 Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py`, maghi in `maghi.py`, mostri in `nemici.py` (i file `e_<nome>.py` li richiamano). `piedi.py` controlla appoggi, incroci ed equilibrio. `#animazioni-prima` le spegne.
 
+### Comparse al piedistallo
+`modelli/animazioni/comparse.py` (clip `entra` e `posa1..3`, cotte in `eroi/anim_p_<eroe>-1.bin`) e `src/js/98v-comparse.js` (percorso, inquadrature, effetti, sagome degli eroi bloccati). Per aggiungere un eroe: una funzione in `comparse.py` col suo nome in `NOMI`, e una voce in `CMPD`. Chi non ce l'ha sta fermo nella sua posa di riposo.
+
 ### Animazioni dei mostri piccoli
 
 `src/js/74c-mostri.js` muove melma, pipistrello, folletto, spettro, ragno, fungo, gargoyle, scorpione, salamandra e occhio: una voce per tipo in `MOV_M`, molle con `moM`, passo delle zampe con `moZampe`. Gli snodi in più (ali, ginocchia, code, tentacoli) stanno in `CV_SN` dentro `57-creature-vere.js`; la misura dei pipistrelli è `CV_PIP`. `#mostri-prima` nell'indirizzo riporta i movimenti vecchi.
