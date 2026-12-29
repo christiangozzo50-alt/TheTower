@@ -46,7 +46,7 @@ const _rpSpt=relayPut;relayPut=function(b){if(b&&RL.ui&&RL.ui.length)b.ui=RL.ui.
 const _hpSpt=hurtPlayer;hurtPlayer=function(){const h0=P.hp,r=_hpSpt.apply(this,arguments);if(P.hp<h0&&fxRec())fxPush(['H']);return r;};
 // trappole e oggetti del piano
 const _pmSpt=specPropsMsg;specPropsMsg=function(){const m=_pmSpt.apply(this,arguments);
-  m.hz=(G.haz||[]).map(h=>[h.i,h.k,f2(h.x),h.rw||'',h.state||0]);return m;};
+  m.hz=(G.haz||[]).map(h=>[h.i,h.k,f2(h.x),h.k==='botte'?h.base:h.rw||'',h.state||0]);return m;};
 
 /* ---------- chi guarda ---------- */
 FXF.H=()=>{const h=$('hurt');if(!h)return;h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .45s';h.style.opacity=0;});};
@@ -88,10 +88,11 @@ const _ucSpt=updCamera;updCamera=function(dt){_ucSpt(dt);const R=SPEC.on&&SPEC.R
 // trappole e oggetti del piano: stessi posti, stessi stati; si muovono da soli ma non fanno male a nessuno
 const _spSpt=specProps;specProps=function(m){_spSpt.apply(this,arguments);if(!SPEC.built||G.state!=='spec'||m.f!==G.floor||!Array.isArray(m.hz))return;
   if(SPT.hzFl!==G.floor){SPT.hzFl=G.floor;for(const h of G.haz||[])if(h.g&&h.g.parent)h.g.parent.remove(h.g);G.haz=[];
-    for(const [i,k,x,rw] of m.hz){try{const h=k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):buildWallHz(x,rw);h.i=i;G.haz.push(h);}catch(e){}}}
+    for(const [i,k,x,rw] of m.hz){try{const h=hzCrea(k,x,rw);h.i=i;G.haz.push(h);}catch(e){}}}
   for(const [i,k,x,rw,st] of m.hz){const h=G.haz.find(q=>q.i===i);if(!h||(h.state||0)===st)continue;
     try{if(k==='barile'){if(st===1&&h.state===0){h.state=1;h.t=99;try{scMiccia(h);}catch(e){}}else if(st>=2)sptBarile(h);}
       else if(k==='lampadario'){if(st===1&&h.state===0){h.state=1;h.vy=0;}else if(st>=2&&h.state<2)sptLampadario(h);}
+      else if((k==='botte'||k==='farina')&&h.state===0&&st===1)hzTrigger(h,x<0?1:-1,null,true);
       else if(k==='muro'&&h.state===0&&st>=1){h.state=st;if(h.slab){h.g.remove(h.slab);burst(h.x,1.5,0x8a8279,36,8,3,0.6,-2.7);}}}catch(e){}}};
 function sptBarile(h){if(h.state===2)return;h.state=2;levelGroup.remove(h.g);try{scScoppio(h);}catch(e){}}
 function sptLampadario(h){h.state=2;h.g.position.y=0.15;h.g.rotation.z=0.12;h.t=4;}

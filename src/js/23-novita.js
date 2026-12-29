@@ -157,7 +157,7 @@ startFloor=function(f){G.haz=[];G.finT=0;G.finCam=null;G.stDone=false;G.stT0=nul
   _sfNov(f);
   try{if(G.scene!=='tower'||G.tutorial||G.pvp)return;G.stT0=G.time;G.stN=G.queue.length;G.boss0=isBossFloor(f);
     const plan=MP.live()?withSeed(MP.seed*577+f*1543,()=>planHazards(f)):planHazards(f);
-    plan.forEach(([k,x,rw],i)=>{const h=k==='barile'?buildBarrelHz(x):k==='lampadario'?buildChandHz(x):k==='spuntoni'?buildSpikeHz(x):buildWallHz(x,rw);h.i=i;G.haz.push(h);});
+    plan.forEach(([k,x,rw],i)=>{const h=hzCrea(k,x,rw);h.i=i;G.haz.push(h);});
     const has=k=>G.haz.some(h=>h.k===k);
     if(has('barile'))ntip('barile3','Barili esplosivi','Colpisci un barile rosso e allontanati: dopo un secondo salta in aria e travolge chi è nel cerchio. Anche te!');
     if(has('lampadario'))ntip('lampadario','Lampadari','Salta e colpisci il lampadario: cade e schiaccia i nemici che ci sono sotto.');
