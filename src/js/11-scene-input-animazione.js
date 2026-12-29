@@ -174,7 +174,7 @@ function renderSelect(){
     $('selOk').disabled=true;$('selOk').textContent='Bloccata';const fb=$('fragUnlock');if(fb)fb.onclick=()=>{UNL.frag[c.id]-=need;unlockClass(c.id,'Sbloccata con i frammenti');setClass(G.clsIdx);renderSelect();};return;}
   $('selOk').disabled=false;$('selOk').textContent='Conferma';
   const c=G.cls,pr=prog(c.id),st=classStats(c,pr),T=WTYPES[c.weapon],need=xpNeed(pr.lv),lock2=pr.lv<LV_ABIL2,lock3=pr.lv<LV_ABIL3;
-  const rows=[['Vita',st.maxHp,200,st.maxHp],['Danno',T.dmg*(1+st.lvDmg),40,Math.round(T.dmg*(1+st.lvDmg))],['Attacchi al secondo',st.atkSpd/T.cd,6,(st.atkSpd/T.cd).toFixed(1).replace('.',',')],
+  const rows=[['Vita',st.maxHp,600,st.maxHp],['Danno',T.dmg*(1+st.lvDmg)*st.rar,100,Math.round(T.dmg*(1+st.lvDmg)*st.rar)],['Attacchi al secondo',st.atkSpd/T.cd,6,(st.atkSpd/T.cd).toFixed(1).replace('.',',')],
     ['Velocità',st.speed,12,st.speed.toFixed(1).replace('.',',')],['Portata',T.hit[1]*st.reach,4,(T.hit[1]*st.reach).toFixed(1).replace('.',',')+' m'],
     ['Armatura',st.armor,0.6,statPt(st.armor)],['Critico',st.crit,0.5,statPt(st.crit)],['Stamina',st.stamMax,200,st.stamMax],['Salti in aria',c.jumps,2,c.jumps]];
   const tab=G.selTab,tb=(k,l)=>`<button data-tab="${k}" aria-selected="${tab===k}">${l}${k==='pt'&&pr.pts?' ('+pr.pts+')':''}</button>`;

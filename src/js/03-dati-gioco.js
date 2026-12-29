@@ -362,7 +362,7 @@ function unlockReq(c){const u=UNLOCK[c.id];if(!u)return {txt:'',p:1};
   if(u.t==='win'){const w=(STATS.wins||0)>0;return {txt:'Conquista la torre sconfiggendo il Drago e uccidi 15.000 nemici in totale',p:(Math.min(1,UNL.kills/u.k)+(w?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · drago ${w?'sconfitto':'da sconfiggere'}`};}
   return {txt:'',p:1};}
 function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const c=CLASSES.find(c=>c.id===id);if(!c)return;
-  const RC=clsRar(c),el=$('unlockFx');el.style.setProperty('--rc',RC.css);$('unlockName').textContent=c.name;$('unlockRar').textContent=RC.name;$('unlockWhy').textContent=why||'';
+  const RC=clsRar(c),el=$('unlockFx');el.style.setProperty('--rc',RC.css);$('unlockName').textContent=c.name;$('unlockRar').textContent=RC.name+(rarTxt(c)?' · '+rarTxt(c):'');$('unlockWhy').textContent=why||'';
   $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('lvl');
   clearTimeout(unlockClass.tm);unlockClass.tm=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.hidden=true,400);},3000);}
 function checkUnlocks(){for(const c of CLASSES){const u=UNLOCK[c.id];if(!u||UNL.u[c.id])continue;
@@ -373,8 +373,12 @@ const fragNeed=c=>(c.tier||0)>=2?20:10;
 function addFragment(f){const locked=CLASSES.filter(c=>!UNL.u[c.id]&&UNLOCK[c.id]&&(c.tier||0)<3);if(!locked.length)return;
   const c=pick(locked);UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();if(UNL.frag[c.id]===fragNeed(c))toast(`${c.name}: frammenti completi!`,'Sbloccala al piedistallo nel seminterrato');popNum(P.x,P.y+2.6,`Frammento: ${c.name} ${Math.min(fragNeed(c),UNL.frag[c.id])}/${fragNeed(c)}`,'xp');sfx('pick');}
 for(const c of CLASSES){const u=UNLOCK[c.id];if(u&&((u.t==='floor'&&UNL.best>=u.n)||(u.t==='feat'&&UNL.kills>=u.k&&UNL.nohit75)||(u.t==='win'&&UNL.kills>=u.k&&(STATS.wins||0)>0)))UNL.u[c.id]=true;}
-function classStats(cls,pr){const tr=cls.tier||0,s={maxHp:Math.round(cls.hp*(1+0.1*tr)),lvDmg:0.08*tr,atkSpd:1,speed:cls.speed,armor:cls.armor,crit:cls.crit,stamMax:100,reach:1};
-  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);return s;}
+// più un eroe è raro, più è forte: danno e vita si moltiplicano dopo i punti di livello, così il vantaggio resta anche al massimo.
+// Nel PvP vale 1 per tutti. Gli eroi della Torre di Ferro tengono la loro formula: lì la difficoltà è tarata su di loro.
+const RAR_F=[1,1.2,1.45,1.75],rarFor=c=>G.pvp||c.ferro?1:RAR_F[c.tier||0]||1;
+const rarTxt=c=>!c.ferro&&c.tier?`+${Math.round((RAR_F[c.tier]-1)*100)}% danno e vita`:'';
+function classStats(cls,pr){const tr=cls.ferro&&!G.pvp?cls.tier||0:0,s={rar:rarFor(cls),maxHp:Math.round(cls.hp*(1+0.1*tr)),lvDmg:0.08*tr,atkSpd:1,speed:cls.speed,armor:cls.armor,crit:cls.crit,stamMax:100,reach:1};
+  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);s.maxHp=Math.round(s.maxHp*s.rar);return s;}
 const S={};   // statistiche dell'eroe in questa scalata
 function resetStats(){const c=G.cls;Object.assign(S,classStats(c,prog(c.id)),{dmgMul:1,jump:17,extraJumps:c.jumps,lifesteal:0,lsUp:0,wave:0,cdMul:1,stamRegen:46});
   if(G.gear)for(const k in G.gear)gearMod(G.gear[k],1);}

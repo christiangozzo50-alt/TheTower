@@ -2583,7 +2583,7 @@ function unlockReq(c){const u=UNLOCK[c.id];if(!u)return {txt:'',p:1};
   if(u.t==='win'){const w=(STATS.wins||0)>0;return {txt:'Conquista la torre sconfiggendo il Drago e uccidi 15.000 nemici in totale',p:(Math.min(1,UNL.kills/u.k)+(w?1:0))/2,num:`${Math.min(UNL.kills,u.k)}/${u.k} · drago ${w?'sconfitto':'da sconfiggere'}`};}
   return {txt:'',p:1};}
 function unlockClass(id,why){if(UNL.u[id])return;UNL.u[id]=true;saveUnl();const c=CLASSES.find(c=>c.id===id);if(!c)return;
-  const RC=clsRar(c),el=$('unlockFx');el.style.setProperty('--rc',RC.css);$('unlockName').textContent=c.name;$('unlockRar').textContent=RC.name;$('unlockWhy').textContent=why||'';
+  const RC=clsRar(c),el=$('unlockFx');el.style.setProperty('--rc',RC.css);$('unlockName').textContent=c.name;$('unlockRar').textContent=RC.name+(rarTxt(c)?' · '+rarTxt(c):'');$('unlockWhy').textContent=why||'';
   $('unlockIco').innerHTML=svg(WTYPES[c.weapon].icon);el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('lvl');
   clearTimeout(unlockClass.tm);unlockClass.tm=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.hidden=true,400);},3000);}
 function checkUnlocks(){for(const c of CLASSES){const u=UNLOCK[c.id];if(!u||UNL.u[c.id])continue;
@@ -2594,8 +2594,12 @@ const fragNeed=c=>(c.tier||0)>=2?20:10;
 function addFragment(f){const locked=CLASSES.filter(c=>!UNL.u[c.id]&&UNLOCK[c.id]&&(c.tier||0)<3);if(!locked.length)return;
   const c=pick(locked);UNL.frag[c.id]=(UNL.frag[c.id]||0)+1;saveUnl();if(UNL.frag[c.id]===fragNeed(c))toast(`${c.name}: frammenti completi!`,'Sbloccala al piedistallo nel seminterrato');popNum(P.x,P.y+2.6,`Frammento: ${c.name} ${Math.min(fragNeed(c),UNL.frag[c.id])}/${fragNeed(c)}`,'xp');sfx('pick');}
 for(const c of CLASSES){const u=UNLOCK[c.id];if(u&&((u.t==='floor'&&UNL.best>=u.n)||(u.t==='feat'&&UNL.kills>=u.k&&UNL.nohit75)||(u.t==='win'&&UNL.kills>=u.k&&(STATS.wins||0)>0)))UNL.u[c.id]=true;}
-function classStats(cls,pr){const tr=cls.tier||0,s={maxHp:Math.round(cls.hp*(1+0.1*tr)),lvDmg:0.08*tr,atkSpd:1,speed:cls.speed,armor:cls.armor,crit:cls.crit,stamMax:100,reach:1};
-  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);return s;}
+// più un eroe è raro, più è forte: danno e vita si moltiplicano dopo i punti di livello, così il vantaggio resta anche al massimo.
+// Nel PvP vale 1 per tutti. Gli eroi della Torre di Ferro tengono la loro formula: lì la difficoltà è tarata su di loro.
+const RAR_F=[1,1.2,1.45,1.75],rarFor=c=>G.pvp||c.ferro?1:RAR_F[c.tier||0]||1;
+const rarTxt=c=>!c.ferro&&c.tier?`+${Math.round((RAR_F[c.tier]-1)*100)}% danno e vita`:'';
+function classStats(cls,pr){const tr=cls.ferro&&!G.pvp?cls.tier||0:0,s={rar:rarFor(cls),maxHp:Math.round(cls.hp*(1+0.1*tr)),lvDmg:0.08*tr,atkSpd:1,speed:cls.speed,armor:cls.armor,crit:cls.crit,stamMax:100,reach:1};
+  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);s.maxHp=Math.round(s.maxHp*s.rar);return s;}
 const S={};   // statistiche dell'eroe in questa scalata
 function resetStats(){const c=G.cls;Object.assign(S,classStats(c,prog(c.id)),{dmgMul:1,jump:17,extraJumps:c.jumps,lifesteal:0,lsUp:0,wave:0,cdMul:1,stamRegen:46});
   if(G.gear)for(const k in G.gear)gearMod(G.gear[k],1);}
@@ -5669,7 +5673,7 @@ function attachWeapon(){
 }
 const weaponScale=()=>1+(S.reach*(G.weapon&&G.weapon.bonusReach?1.15:1)-1)*0.85;
 function refreshWeaponScale(){if(!hero||!G.weapon)return;const sc=weaponScale();for(const a of hero.arms)a.wr.scale.setScalar(sc);}
-const weaponDamage=()=>G.weapon.dmg*S.dmgMul*(1+S.lvDmg)*(G.inAbil?1+0.15*(G.cls.tier||0):1)*(P.rageT>0?1.3:1)*(P.bearT>0?1.35:1);
+const weaponDamage=()=>G.weapon.dmg*S.dmgMul*(1+S.lvDmg)*(S.rar||1)*(G.inAbil&&!G.pvp?1+0.15*(G.cls.tier||0):1)*(P.rageT>0?1.3:1)*(P.bearT>0?1.35:1);
 
 /* =========================================================
    FISICA COMUNE
@@ -7636,7 +7640,7 @@ function renderSelect(){
     $('selOk').disabled=true;$('selOk').textContent='Bloccata';const fb=$('fragUnlock');if(fb)fb.onclick=()=>{UNL.frag[c.id]-=need;unlockClass(c.id,'Sbloccata con i frammenti');setClass(G.clsIdx);renderSelect();};return;}
   $('selOk').disabled=false;$('selOk').textContent='Conferma';
   const c=G.cls,pr=prog(c.id),st=classStats(c,pr),T=WTYPES[c.weapon],need=xpNeed(pr.lv),lock2=pr.lv<LV_ABIL2,lock3=pr.lv<LV_ABIL3;
-  const rows=[['Vita',st.maxHp,200,st.maxHp],['Danno',T.dmg*(1+st.lvDmg),40,Math.round(T.dmg*(1+st.lvDmg))],['Attacchi al secondo',st.atkSpd/T.cd,6,(st.atkSpd/T.cd).toFixed(1).replace('.',',')],
+  const rows=[['Vita',st.maxHp,600,st.maxHp],['Danno',T.dmg*(1+st.lvDmg)*st.rar,100,Math.round(T.dmg*(1+st.lvDmg)*st.rar)],['Attacchi al secondo',st.atkSpd/T.cd,6,(st.atkSpd/T.cd).toFixed(1).replace('.',',')],
     ['Velocità',st.speed,12,st.speed.toFixed(1).replace('.',',')],['Portata',T.hit[1]*st.reach,4,(T.hit[1]*st.reach).toFixed(1).replace('.',',')+' m'],
     ['Armatura',st.armor,0.6,statPt(st.armor)],['Critico',st.crit,0.5,statPt(st.crit)],['Stamina',st.stamMax,200,st.stamMax],['Salti in aria',c.jumps,2,c.jumps]];
   const tab=G.selTab,tb=(k,l)=>`<button data-tab="${k}" aria-selected="${tab===k}">${l}${k==='pt'&&pr.pts?' ('+pr.pts+')':''}</button>`;
@@ -12061,6 +12065,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>Eroi rari più forti</b>: nelle scalate i Rari hanno +20% di danno e vita, gli Epici +45%, i Leggendari +75%. Nel PvP partono tutti alla pari.</li>
 <li><b>Skin della bottega rifatte</b>: per tutti gli eroi ogni skin ora ha un nome e pezzi suoi, non solo un altro colore. Corone di ghiaccio, corna di cervo, ali d'angelo, tentacoli, soli neri, spade sospese… più è rara, più ne ha. Chi ne aveva già una la ritrova rifatta.</li>
 <li><b>Primi piani più morbidi</b>: dal piano 3 al 12 i nemici fanno meno male e trovi più bende.</li>
 <li><b>Ultimi livelli più rapidi</b>: dal 70 all'80 serve un terzo di esperienza in meno.</li>
@@ -16358,7 +16363,7 @@ const colCls=c=>c.fx||CLS_COL[c.id]||0x7ff0e4;
 const _osSala=openSelect;openSelect=function(){_osSala();salaApri('altare',PED_X,PED_Z,colCls(G.cls));slColosso(G.cls);};
 const _scSala=setClass;setClass=function(i){_scSala.apply(this,arguments);if(SALA.on==='altare'){salaLampo(colCls(G.cls),true);slColosso(G.cls);}};
 const _csSala=closeSelect;closeSelect=function(){const r=_csSala.apply(this,arguments);if(G.state!=='select'&&SALA.on){SALA.col=null;salaChiudi();}return r;};
-const _rsSala=renderSelect;renderSelect=function(){_rsSala.apply(this,arguments);let n=$('selNome');if(!n){n=document.createElement('div');n.id='selNome';$('classes').appendChild(n);}const c=G.cls,R=clsRar(c),ro=typeof ROLES!=='undefined'&&ROLES[roleOf(c)];n.style.setProperty('--rc','#'+colCls(c).toString(16).padStart(6,'0'));n.innerHTML=`<b>${esc(c.name)}</b><span style="color:${R.css}">${R.name}</span><span>${esc(c.wname)}${ro?' · '+esc(ro.name):''}</span>`;};
+const _rsSala=renderSelect;renderSelect=function(){_rsSala.apply(this,arguments);let n=$('selNome');if(!n){n=document.createElement('div');n.id='selNome';$('classes').appendChild(n);}const c=G.cls,R=clsRar(c),ro=typeof ROLES!=='undefined'&&ROLES[roleOf(c)];n.style.setProperty('--rc','#'+colCls(c).toString(16).padStart(6,'0'));n.innerHTML=`<b>${esc(c.name)}</b><span style="color:${R.css}">${R.name}${rarTxt(c)?' · '+rarTxt(c):''}</span><span>${esc(c.wname)}${ro?' · '+esc(ro.name):''}</span>`;};
 /* =========================================================
    L'ORSO DEL DRUIDO, IL MERCANTE, IL FABBRO E L'ARREDO
    Forme scolpite: eroi/c_orso, eroi/c_arredo, eroi/n_mercante, eroi/n_fabbro (programma: modelli/eroi/arredo.py).
@@ -16524,7 +16529,7 @@ function boTutto(){const T=shTab,out=[],paga=(attr,p,t)=>`<button class="wr-go" 
     {const full=STONES.n>=STONE_MAX,p=priceOf('o:stone');out.push({id:'o:stone',img:boPic('stone',...BO_M.stone),n:'Pietra della rinascita',css:'#ff6a80',hex:0xff4a64,r:'Resta finché non la usi',p:full?0:p,cnt:STONES.n+'/'+STONE_MAX,d:'Quando muori puoi scegliere se usarla: rinasci sul posto con metà vita. Una volta per scalata.',x:`<span class="bo-hai">Ne hai <b>${STONES.n}</b> su ${STONE_MAX}</span>${full?'':manca(p)}`,act:full?`<button class="wr-go" disabled><b>Ne hai già ${STONE_MAX}</b></button>`:paga('data-buy="o:stone"',p),mod:()=>boModello(...BO_M.stone),h:1.0,k:1.2});}
     out.push({id:'o:seal',img:boPic('seal',...BO_M.seal),n:'Sigillo del Santuario',css:'#7fd0ff',hex:0x7fd0ff,r:'Solo dai guardiani',p:0,cnt:String(WARP.n),d:`Portalo all'altare di un santuario: scegli una benedizione forte fra tre, e dura fino al santuario dopo. Lo lasciano cadere i guardiani dal piano 15.`,x:`<span class="bo-hai">Ne hai <b>${WARP.n}</b></span>`,act:'<button class="wr-go" disabled><b>Non in vendita</b></button>',mod:()=>boModello(...BO_M.seal),h:1.05,k:1.3});}
   else for(const c of CLASSES.filter(c=>!isUnlocked(c)&&UNLOCK[c.id]&&c.tier<3).sort((a,b)=>a.tier-b.tier)){const need=fragNeed(c),n=Math.min(need,UNL.frag[c.id]||0),k='o:frag:'+c.id,p=priceOf(k),hx=c.fx||0x7fd0ff;
-      out.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:n>=need?0:p,cnt:n+'/'+need,d:`Con ${need} frammenti sblocchi ${esc(c.name)}. Si trovano anche nei forzieri, più spesso in quelli dei guardiani.`,x:`<div class="bo-fr"><i style="width:${n/need*100}%"></i><b>${n} / ${need}</b></div>${n>=need?'':manca(p)}`,act:n>=need?'<button class="wr-go" disabled><b>Completo</b></button>':paga(`data-buy="${k}"`,p,'Un frammento'),mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
+      out.push({id:k,img:heroThumb(c),n:c.name,css:boCol(hx),hex:hx,r:`${clsRar(c).name} · ${c.wname}`,p:n>=need?0:p,cnt:n+'/'+need,d:`${rarTxt(c)?`Eroe ${clsRar(c).name}: ${rarTxt(c)} nelle scalate. `:''}Con ${need} frammenti sblocchi ${esc(c.name)}. Si trovano anche nei forzieri, più spesso in quelli dei guardiani.`,x:`<div class="bo-fr"><i style="width:${n/need*100}%"></i><b>${n} / ${need}</b></div>${n>=need?'':manca(p)}`,act:n>=need?'<button class="wr-go" disabled><b>Completo</b></button>':paga(`data-buy="${k}"`,p,'Un frammento'),mod:()=>boEroe(c,hx),ev:evNome(c.id,SKINPICK[c.id]||0),h:1.0,k:1.18,sk:1});}
   return out;}
 // l'eroe ancora da sbloccare, in ombra, con i suoi frammenti che gli girano intorno
 function boEroe(c,hx){const R=buildSkin(c,SKINPICK[c.id]||0);poseShop(R,c);const g=R.root;const o=new THREE.Group();o.position.y=1.1;g.add(o);for(let i=0;i<5;i++){const a=i/5*TAU,q=arr(o,'merce.frammento',{p:[Math.cos(a)*1.05,Math.sin(i*2.1)*.35-.2,Math.sin(a)*1.05],k:.26,col:{gemma:hx}});q.rotation.y=a;}g.userData.orb=o;return g;}

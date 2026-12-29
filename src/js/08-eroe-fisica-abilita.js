@@ -48,7 +48,7 @@ function attachWeapon(){
 }
 const weaponScale=()=>1+(S.reach*(G.weapon&&G.weapon.bonusReach?1.15:1)-1)*0.85;
 function refreshWeaponScale(){if(!hero||!G.weapon)return;const sc=weaponScale();for(const a of hero.arms)a.wr.scale.setScalar(sc);}
-const weaponDamage=()=>G.weapon.dmg*S.dmgMul*(1+S.lvDmg)*(G.inAbil?1+0.15*(G.cls.tier||0):1)*(P.rageT>0?1.3:1)*(P.bearT>0?1.35:1);
+const weaponDamage=()=>G.weapon.dmg*S.dmgMul*(1+S.lvDmg)*(S.rar||1)*(G.inAbil&&!G.pvp?1+0.15*(G.cls.tier||0):1)*(P.rageT>0?1.3:1)*(P.bearT>0?1.35:1);
 
 /* =========================================================
    FISICA COMUNE
