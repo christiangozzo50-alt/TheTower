@@ -22003,7 +22003,7 @@ const _apCn=avvPosto;avvPosto=function(){const x=_apCn.apply(this,arguments);if(
 /* =====================================================================
    FESTE DEL CALENDARIO
    Si accendono e si spengono da sole con la data del telefono o del computer. Una festa cambia quattro cose:
-   addobbi (stanze e seminterrato), nemici (cappelli e un personaggio della festa), una regola di gioco, premi che dopo non si prendono più.
+   addobbi (stanze e seminterrato), nemici (un personaggio della festa), una regola di gioco, premi che dopo non si prendono più.
    Per aggiungerne una: una voce in FESTE, i suoi pezzi in modelli/oggetti/feste.py → eroi/c_feste, i premi in FST_PREMI.
    Per provarla fuori stagione: #festa=capodanno nell'indirizzo; #festa=no le spegne.
    Capodanno (29 dicembre - 6 gennaio): lenticchie d'oro, bancarella dell'Anno Nuovo, l'Anno Vecchio che non vuole andarsene, razzi nei barili.
@@ -22054,13 +22054,6 @@ function fstRazziTick(dt){for(let i=FST.ra.length-1;i>=0;i--){const r=FST.ra[i];
     r.x+=r.vx*dt;r.y+=r.vy*dt;const an=Math.atan2(-r.vx,r.vy);r.a+=(Math.atan2(Math.sin(an-r.a),Math.cos(an-r.a)))*Math.min(1,dt*14);r.g.position.set(r.x,r.y,.1);r.g.rotation.set(0,r.t*7,0);r.g.rotation.order='ZYX';r.g.rotation.z=r.a;if(Math.random()<dt*60)burst(r.x-Math.sin(-r.a)*.5,r.y-Math.cos(r.a)*.5,Math.random()<.5?0xffb45a:0xffe08a,1,.8,-.5,.15);
     if(e&&bd<1.0||r.y>CEIL-1.2||r.y<.15||r.t>3){scene.remove(r.g);FST.ra.splice(i,1);fstBotto(r.x,r.y,1.05);if(Math.abs(r.x-P.x)<9)shake(.14);for(const q of G.enemies)if(!q.dead&&!(q.spawnT>0)&&q.pvp==null&&!q.net&&Math.hypot(q.x-r.x,q.y+q.h*.5-r.y)<2.5+q.w*.4)hzHit(q,weaponDamage()*(q.type==='boss'?1.2:1.7),q.x>=r.x?1:-1,{kb:5,ky:5,stun:.5});}}}
 const _blFst=barrelLoot;barrelLoot=function(bx){const r=_blFst.apply(this,arguments);if(fstOn()&&G.scene==='tower'&&!G.pvp&&!G.tutorial&&Math.random()<.35)fstRazzo(bx);return r;};
-/* ---------- cappelli ai nemici ---------- */
-const FST_TESTA={slime:1.05,bat:.55,spider:.8,scorpion:.9,salamander:.9,fungus:1.1,eye:1.1,imp:.9};
-function fstCappello(e,n){const p=e&&e.parts;if(!p||p.fstC||!CV_PAL.feste)return;const te=p.head||(p.rig&&p.rig.head),g=p.fstC=new THREE.Group(),b=new THREE.Box3(),R=p.root;R.updateMatrixWorld(true);
-  if(te){const q=new THREE.Box3();te.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry&&o.visible){o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(q.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));}});const s=R.scale.x||1,w=te.getWorldPosition(new THREE.Vector3()),y=b.isEmpty()?.30:(b.max.y-w.y)/s;g.position.set(0,clamp(y-.09,.12,.60),0);te.add(g);}
-  else{g.position.y=(TYPES[e.type]||{h:1}).h*.92;R.add(g);}
-  g.rotation.z=rand(-.22,.22);arr(g,'feste.'+(n||pick(['cappello1','cappello1','cappello2','cappello3'])),{k:(FST_TESTA[e.type]||1)*(e.type==='boss'?1.5:1),col:n?null:pick([null,{stoffa:0x3fa8d8},{stoffa:0x8a4ad0},{stoffa:0x3aa85a}])});}
-const _seFst=spawnEnemy;spawnEnemy=function(type,o){const e=_seFst.apply(this,arguments);if(e&&fstOn()&&G.scene==='tower'&&!G.pvp&&G.state!=='cine'&&type!=='boss'&&Math.random()<.55)try{fstCappello(e);}catch(x){console.warn('cappello',type,x);}return e;};
 /* ---------- lenticchie d'oro: cadono, rimbalzano e ti raggiungono ---------- */
 FST.le=[];FST.leM=null;const fstO=new THREE.Object3D();
 function fstLenti(x,y,n){if(!CV_PAL.feste){fstPiu(n);return;}if(!FST.leM){const D=avPezzo('feste.lenticchia');FST.leM=new THREE.InstancedMesh(avGeo(D,arrP('feste.lenticchia'),'a'),avMat(),48);FST.leM.count=0;FST.leM.frustumCulled=false;FST.leM.userData.skipOl=true;scene.add(FST.leM);}
