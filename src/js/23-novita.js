@@ -275,6 +275,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
+<li><b>Classifica</b>: ogni giocatore appare con l'equipaggiamento e la skin che aveva nel momento del record. Tocca un nome per vederlo da vicino.</li>
 <li><b>Sala dei trofei</b>: missioni al tabellone, mostri del bestiario dal vivo sulla pedana e podio con i primi tre in classifica.</li>
 <li><b>Officina</b>: le impostazioni sono sul banco da lavoro, ognuna col suo attrezzo.</li>
 <li><b>Prima di salire</b>: se nell'armadio hai di meglio, il gioco te lo dice e ti ci porta.</li>

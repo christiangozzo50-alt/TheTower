@@ -9697,8 +9697,8 @@ async function fbPost(path,body,method){const r=await fbReq(path,method||'POST',
   if(!r.ok)throw new Error(r.status);return r.json();}
 function submitRun(){if(!fbOn()||G.tutorial||G.pvp)return;const mode=G.horde?'orda':(MP.live()||G.runCoop)?'coop':'solo',   // una scalata nata in co-op resta co-op anche se i compagni escono
   f=G.horde?G.wave-1:G.floor;if(f<2)return;
-  const path='scores/'+mode,k=encodeURIComponent(nameKey(MP.name())),row={n:MP.name(),c:G.cls.name,f,t:Date.now()};
-  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;return fbPut(path+'/'+k,row);}).catch(()=>{});}
+  const path='scores/'+mode,k=encodeURIComponent(nameKey(MP.name())),row={n:MP.name(),c:G.cls.name,f,t:Date.now()},ab=rcAbito(f);   // com'è vestito adesso: file 78b
+  fbGet(path+'/'+k).then(o=>{if(o&&o.f>=f)return;rcTieni(mode,ab);return fbPut(path+'/'+k,row).then(()=>rcManda(mode,ab));}).catch(()=>{});}
 function lbBest(list,val){const m=new Map();for(const x of list){if(!x||x.n==null)continue;const k=nameKey(x.n),b=m.get(k);if(!b||val(x)>val(b)||(val(x)===val(b)&&(x.t||0)<(b.t||0)))m.set(k,x);}return [...m.values()].sort((a,b)=>val(b)-val(a)||(a.t||0)-(b.t||0)).slice(0,25);}
 async function loadBoard(mode){const box=$('lbList');if(!fbOn()){box.innerHTML='<p class="note">La classifica online non è ancora collegata.</p>';return;}
   box.innerHTML='<p class="note">Carico…</p>';
@@ -12095,6 +12095,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Santuario tutto nuovo</b>: un rifugio col camino acceso. Siediti in poltrona, anche con gli amici, accarezza il gatto e ascolta la musica del posto.</li>
 <li><b>Scegli il tuo santuario</b>: giardino segreto, taverna o accampamento, nella bottega alla voce Santuario.</li>
 <li><b>Fucina</b>: entri dal fabbro e il nano forgia davvero il tuo oggetto, tre martellate e ne esce quello nuovo.</li>
+<li><b>Classifica</b>: ogni giocatore appare con l'equipaggiamento e la skin che aveva nel momento del record. Tocca un nome per vederlo da vicino.</li>
 <li><b>Sala dei trofei</b>: missioni al tabellone, mostri del bestiario dal vivo sulla pedana e podio con i primi tre in classifica.</li>
 <li><b>Officina</b>: le impostazioni sono sul banco da lavoro, ognuna col suo attrezzo.</li>
 <li><b>Prima di salire</b>: se nell'armadio hai di meglio, il gioco te lo dice e ti ci porta.</li>
@@ -12157,6 +12158,13 @@ body.kb-open #account .ig-box,body.kb-open #nameGate .ig-box{gap:6px}
 #profBox{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(6,5,10,.7);padding:12px}
 #profBox[hidden]{display:none}
 #profBox .pf{width:min(400px,100%);max-height:calc(var(--schH,100vh) - 24px);overflow:auto;background:#14111b;border:1px solid var(--edge,#3a3346);padding:16px 18px;color:var(--ink,#f3ead7);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#profBox .pf.con3d{width:min(620px,100%);display:grid;grid-template-columns:minmax(140px,200px) minmax(0,1fr);gap:16px;align-items:center}
+#profBox .con3d .pf-st{margin-bottom:8px}#profBox .con3d .pf-grid{margin-bottom:8px}#profBox .con3d .pf-act{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#profBox .con3d .pf-act .note{margin:0;align-self:center}#profBox .con3d .pf-act button{padding-left:8px;padding-right:8px;font-size:14px}
+#profBox .pf-eroe{text-align:center;min-width:0}
+#profBox .pf-eroe canvas{display:block;width:100%;aspect-ratio:3/4;image-rendering:pixelated;cursor:grab;touch-action:none}
+#profBox .pf-eroe small{display:block;font-size:12px;line-height:1.35;color:var(--ink-2,#a99);margin-top:4px}
+#profBox .pf-eroe small b{color:#ffd27a;font-weight:700}
 #profBox .pf-top{display:flex;align-items:center;gap:10px}
 #profBox .pf-top b{font-family:var(--f-display,inherit);font-weight:400;font-size:22px;color:#ffd27a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #profBox .pf-st{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2,#a99);margin:2px 0 12px}
@@ -12169,10 +12177,10 @@ body.kb-open #account .ig-box,body.kb-open #nameGate .ig-box{gap:6px}
 #profBox .dot{flex:none;width:11px;height:11px;border-radius:50%;background:#4a4652}#profBox .dot.on{background:#7fe08a;box-shadow:0 0 8px #7fe08a}`;document.head.appendChild(st);}
 const profBox=document.createElement('div');profBox.id='profBox';profBox.hidden=true;profBox.innerHTML='<div class="pf" role="dialog" aria-modal="true" aria-labelledby="pfName"></div>';document.body.appendChild(profBox);
 const PROF={k:null};
-function closeProfile(){profBox.hidden=true;PROF.k=null;}
+function closeProfile(){profBox.hidden=true;PROF.k=null;rcProfVia();}
 profBox.addEventListener('click',e=>{if(e.target===profBox){sfx('ui');closeProfile();}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!profBox.hidden){e.preventDefault();e.stopImmediatePropagation();closeProfile();}},true);
-async function openProfile(n){if(!n)return;const k=nameKey(n),me=k===nameKey(MP.name()),box=profBox.firstElementChild;PROF.k=k;sfx('ui');
+async function openProfile(n){if(!n)return;const k=nameKey(n),me=k===nameKey(MP.name()),box=profBox.firstElementChild;PROF.k=k;rcProfVia();sfx('ui');
   box.innerHTML=`<div class="pf-top"><span class="dot"></span><b id="pfName">${esc(n)}</b></div><p class="pf-st">Carico il profilo…</p>`;profBox.hidden=false;
   if(!fbOn()){box.querySelector('.pf-st').textContent='I profili online non sono ancora collegati.';return;}
   const get=p=>fbGet(p).catch(()=>null),ek=encodeURIComponent(k);
@@ -12186,6 +12194,7 @@ async function openProfile(n){if(!n)return;const k=nameKey(n),me=k===nameKey(MP.
       ${cell('Record da solo',so?'piano '+so.f:'—')}${cell('Record in co-op',co?'piano '+co.f:'—')}${cell('Record orda',or?'ondata '+or.f:'—')}${cell('Classe del record',so&&so.c?esc(so.c):'—')}</div>
     <div class="pf-act">${me?'<p class="note">Questo sei tu.</p>':fr?`<button class="ghost" disabled>Siete già amici</button>${on?'<button class="big" id="pfInv">Invita nel gruppo</button>':''}`:`<button class="big" id="pfAdd" ${pd?'disabled':''}>${pd?'Richiesta inviata':'Chiedi l\'amicizia'}</button>`}
       <button class="ghost" id="pfClose">Chiudi</button></div>`;
+  rcProfilo(box,k,p&&p.rk,{solo:so,coop:co,orda:or});
   $('pfClose').onclick=()=>{sfx('ui');closeProfile();};
   const add=$('pfAdd');if(add)add.onclick=async()=>{if(!store.get('nameok',false)){toast('Prima scegli il tuo nome','Ti serve un nome registrato per avere amici');return;}
     add.disabled=true;add.textContent='Invio…';const ok=await sendFriendReq(k,(p&&p.n)||n);add.textContent=ok?'Richiesta inviata':'Riprova';add.disabled=ok;};
@@ -17728,9 +17737,10 @@ function trRitratti(S){const L=bestKeys().filter(k=>k.startsWith('boss:')&&BEST[
     if(!m.userData.f){const c=new THREE.Color(bestColore(k)).multiplyScalar(.20);m.userData.f=mesh(new THREE.PlaneGeometry(1.0,1.2),new THREE.MeshBasicMaterial({color:c}),0,0,-.012,m,true);m.material.transparent=true;}m.material.transparent=true;};im.src=u;}setTimeout(fai,260);});};setTimeout(fai,700);}
 /* ---------- il podio: gli eroi dei primi tre ---------- */
 function trPodio(L){const S=SALA.set.trofei,v=++TR.ver2;if(!S)return;for(const q of S.pod)while(q.children.length){const o=q.children[0];q.remove(o);disposeObj(o);}TR.pod=L;$('bdPodio').innerHTML=L.map(r=>`<span><b>${esc(r.n)}</b><small>${esc(r.v)}</small></span>`).join('');
-  L.forEach((r,i)=>{const c=CLASSES.find(c=>c.name===r.c);if(!c){const o=arr(S.pod[i],'sale.coppa',{k:[1,.86,.74][i],col:{oro:[0xe0ac48,0xc0c8d4,0xb87a48][i]}});return;}
-    const sk=SKINPICK[c.id]||0,n=evNome(c.id,sk),fai=()=>{if(v!==TR.ver2||SALA.on!=='trofei')return;try{const R=buildSkin(c,sk);poseShop(R,c);const o=R.root,w=applyVariant(buildWeaponMesh(c.weapon,[4,3,2][i],null),{type:c.weapon,rarity:[4,3,2][i],v:0}).g;if(!R.arms[0].wr.children.some(q=>q===w))R.arms[0].wr.add(w);o.scale.setScalar(.98);o.rotation.y=[0,.18,-.18][i];S.pod[i].add(o);burst(S.g.position.x+S.pod[i].position.x,S.pod[i].position.y+1,[0xffd27a,0xdfe6f0,0xd89a60][i],16,4,3,.3,S.g.position.z-.4);}catch(e){console.warn('podio',e);}};
-    (EV.on&&!EV.dati.get(n)?evCarica(n):Promise.resolve()).then(()=>avCarica(c.weapon)).then(()=>setTimeout(fai,i*180));});}
+  const m=lbMode;L.forEach(async(r,i)=>{const c=CLASSES.find(c=>c.name===r.c);if(!c){const o=arr(S.pod[i],'sale.coppa',{k:[1,.86,.74][i],col:{oro:[0xe0ac48,0xc0c8d4,0xb87a48][i]}});return;}
+    // ognuno è vestito come nel momento del record (file 78b)
+    let ab=await rcPrendi(r.n,m);if(!ab||ab.cls!==c)ab=rcBase(c);await rcCarica(ab);
+    setTimeout(()=>{if(v!==TR.ver2||SALA.on!=='trofei')return;try{const R=rcEroe(ab,S.pod[i]),o=R.root;o.scale.setScalar(.98);o.rotation.y=[0,.18,-.18][i];burst(S.g.position.x+S.pod[i].position.x,S.pod[i].position.y+1,[0xffd27a,0xdfe6f0,0xd89a60][i],16,4,3,.3,S.g.position.z-.4);}catch(e){console.warn('podio',e);}},i*180);});}
 TR.ver2=0;
 const _lbTr=loadBoard;loadBoard=async function(m){const v=++TR.ver3;trPodio([]);await _lbTr(m);if(v!==TR.ver3||bdTab!=='lb'||SALA.on!=='trofei')return;trPodio([...document.querySelectorAll('#lbList .lb-r')].slice(0,3).map(r=>({n:r.querySelector('b').textContent,c:r.querySelector('small').textContent,v:r.querySelector('em').textContent})));};TR.ver3=0;
 /* ---------- pannelli ---------- */
@@ -17755,6 +17765,62 @@ const _obTr=openBoard;openBoard=function(tab){if(G.state!=='cellar')return;TR.k=
 const _cbTr=closeBoard;closeBoard=function(){TR.ver++;trPodio([]);trVia();TR.k=null;const r=_cbTr.apply(this,arguments);snChiudi('trofei');return r;};
 // i tasti a schermo si sistemano sopra la scena normale, non dentro l'officina
 {const a=openTouchEditor,b=closeTouchEditor;openTouchEditor=function(){document.body.classList.remove('in-sala');return a.apply(this,arguments);};closeTouchEditor=function(){const r=b.apply(this,arguments);if(SALA.on)document.body.classList.add('in-sala');return r;};}
+
+/* =========================================================
+   CLASSIFICA: OGNUNO VESTITO COME NEL MOMENTO DEL RECORD
+   Insieme al record si salva com'era l'eroe: arma, elmo, corazza, guanti e skin.
+   Sta in players/<nome>/rk/<solo|coop|orda>, accanto alle statistiche pubbliche: la voce in scores/ accetta solo n, c, f, t.
+     {f: piano, c: eroe, sk: skin, sv: tema della skin, w: 'tipo,rarità,modello,effetto', elmo|corazza|guanti: 'rarità,tema', a: 1 se salvato dopo}
+   I record fatti prima di questo aggiornamento non lo avevano: alla prima apertura si salva quello che l'eroe indossa adesso (a: 1).
+   ========================================================= */
+const RC={m:['solo','coop','orda'],c:new Map(),pf:null,ver:0,fatto:'',prove:0};
+const rcPezzo=g=>g?`${g.rarity|0},${g.mod||''}`:'';
+function rcFoto(f,c,w,gear){const o={f,c:c.id,sk:skinOf(c.id)||0,sv:varOf(c.id)||'',w:[w&&w.type||c.weapon,w&&w.rarity||0,w&&w.v||0,w&&w.effect||''].join(','),t:Date.now()};
+  for(const k of OGS){const s=rcPezzo(gear&&gear[k]);if(s)o[k]=s;}return o;}
+const rcAbito=f=>rcFoto(f,G.cls,G.weapon,G.gear);
+// una copia resta sul dispositivo: se la rete cade tra il record e il vestito, si rimanda alla prossima apertura
+const rcTieni=(m,ab)=>store.set('rk-'+m,{k:nameKey(MP.name()),ab});
+function rcManda(m,ab){RC.c.delete(nameKey(MP.name())+'|'+m);return fbPatch('players/'+encodeURIComponent(nameKey(MP.name()))+'/rk',{[m]:ab});}
+/* ---------- record di prima dell'aggiornamento ---------- */
+function rcAdesso(m,r){const c=CLASSES.find(c=>c.name===r.c);if(!c)return null;const n=c.ferro||m!=='orda'&&r.f>100?2:1,I=n===TORRE?INV:TOR.inv[n],e=I&&I.eq&&I.eq[c.id]||{},di=id=>id!=null&&I.items.find(i=>i.id===id)||{},w=di(e.weapon).w,g={};
+  for(const k of OGS)g[k]=di(e[k]).g||null;return Object.assign(rcFoto(r.f,c,w&&w.type===c.weapon?w:null,g),{a:1});}
+async function rcRecupera(){const k=nameKey(MP.name());if(!fbOn()||!logged()||!store.get('nameok',false)||G.state!=='cellar'||RC.fatto===k||RC.prove>=5)return;RC.prove++;const ek=encodeURIComponent(k);RC.fatto=k;
+  try{const [rk,...L]=await Promise.all([fbGet(`players/${ek}/rk`),...RC.m.map(m=>fbGet(`scores/${m}/${ek}`))]),via={};
+    RC.m.forEach((m,i)=>{const r=L[i],q=rk&&rk[m];if(!r||!(r.f>=2)||q&&q.f>=r.f)return;const s=store.get('rk-'+m,null),ab=s&&s.k===k&&s.ab&&s.ab.f===r.f?s.ab:rcAdesso(m,r);if(ab)via[m]=ab;});
+    if(Object.keys(via).length&&k===nameKey(MP.name())){await fbPatch(`players/${ek}/rk`,via);RC.c.clear();}}
+  catch(e){RC.fatto='';}}
+setInterval(rcRecupera,20000);setTimeout(rcRecupera,6000);
+/* ---------- lettura: arriva da altri giocatori, quindi si controlla ogni voce ---------- */
+const rcSua=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function rcLeggi(d){if(!d||typeof d!=='object')return null;const c=CLASSES.find(c=>c.id===d.c);if(!c)return null;const S_=s=>typeof s==='string'?s.slice(0,60).split(','):null,num=(x,b)=>clamp(Math.floor(+x)||0,0,b),w=S_(d.w)||[],g={};
+  for(const k of OGS){const p=S_(d[k]);if(p)g[k]=Object.assign({slot:k,rarity:num(p[0],6)},p[1]&&rcSua(OG.T,p[1])?{mod:p[1]}:{});}
+  const sk=num(d.sk,99);return {cls:c,f:+d.f||0,a:!!d.a,sk:SKINS[c.id]&&SKINS[c.id][sk]?sk:SKINPICK[c.id]||0,sv:typeof d.sv==='string'&&rcSua(VARS,d.sv)?d.sv:'',gear:g,
+    w:{type:c.weapon,rarity:num(w[1],6),v:num(w[2],6),effect:w[3]&&rcSua(EFFECTS,w[3])?w[3]:null}};}
+const rcBase=c=>({cls:c,f:0,a:false,base:true,sk:SKINPICK[c.id]||0,sv:'',gear:{},w:{type:c.weapon,rarity:0,v:0,effect:null}});
+async function rcPrendi(n,m){if(!RC.m.includes(m)||!fbOn())return null;const k=nameKey(n)+'|'+m,o=RC.c.get(k);if(o&&Date.now()-o.t<60000)return o.ab;
+  try{const ab=rcLeggi(await fbGet(`players/${encodeURIComponent(nameKey(n))}/rk/${m}`));RC.c.set(k,{t:Date.now(),ab});return ab;}catch(e){return null;}}
+/* ---------- l'eroe vestito ---------- */
+function rcCarica(ab){const L=[evCarica(evNome(ab.cls.id,ab.sk)),avCarica(ab.cls.weapon)];for(const k in ab.gear)L.push(ogCarica(ab.gear[k]));if(ab.gear.elmo)L.push(avCarica('fregi'));if(ab.sv)L.push(cvCarica('temi2'));
+  return Promise.race([Promise.all(L.map(p=>Promise.resolve(p).catch(()=>0))),new Promise(r=>setTimeout(r,7000))]);}
+function rcEroe(ab,dove){const c=ab.cls,R=buildSkin(c,ab.sk);if(ab.sv)recolor(R.root,ab.sv);poseShop(R,c);
+  // poseShop mette in mano un'arma d'esempio: qui ci va quella vera
+  for(const a of R.arms)for(const o of [...a.wr.children])if(!o.userData.skin){a.wr.remove(o);disposeObj(o);}
+  R.arms[0].wr.add(safeWeaponBuild(ab.w).g);if(ab.w.type==='pugnali')R.arms[1].wr.add(safeWeaponBuild(ab.w).g);
+  dove.add(R.root);gearBuild(R,c,ab.gear);return R;}
+/* ---------- nel profilo: l'eroe a figura intera, si gira trascinando ---------- */
+function rcProfVia(){RC.ver++;const q=RC.pf;RC.pf=null;if(q){q.q.remove(q.R.root);disposeObj(q.R.root);}if(profBox.firstElementChild)profBox.firstElementChild.classList.remove('con3d');}
+async function rcProfilo(box,k,rk,rec){const v=RC.ver,L=RC.m.filter(m=>rec[m]&&rec[m].f);if(!L.length)return;
+  const m=!$('board').hidden&&L.includes(lbMode)?lbMode:L.filter(m=>m!=='orda').sort((a,b)=>rec[b].f-rec[a].f)[0]||L[0],c=CLASSES.find(c=>c.name===rec[m].c);if(!c)return;
+  let ab=rcLeggi(rk&&rk[m]);if(!ab||ab.cls!==c)ab=rcBase(c);
+  const d=document.createElement('div'),e=document.createElement('div');while(box.firstChild)d.appendChild(box.firstChild);e.className='pf-eroe';
+  e.innerHTML=`<canvas width="240" height="320" role="img" aria-label="${esc(c.name)} con l'equipaggiamento del record"></canvas><small><b>${esc(c.name)}</b><br>Record ${{solo:'da solo',coop:'in co-op',orda:'orda'}[m]}: ${m==='orda'?'ondata':'piano'} ${+rec[m].f||0}${ab.base?'<br>Aspetto non ancora salvato':ab.a?'<br>Salvato dopo il record':''}</small>`;
+  box.append(e,d);box.classList.add('con3d');await rcCarica(ab);if(v!==RC.ver)return;
+  try{const q=new THREE.Group(),R=rcEroe(ab,q),cv=e.querySelector('canvas'),gx=cv.getContext('2d');RC.pf={q,R};let ry=R.root.userData.ry||.5,att=0,x0=null;R.root.rotation.y=ry;R.root.updateMatrixWorld(true);
+    const fr=psFrame(R.root,1.1,.75),mx=/lancia|falce|frusta/.test(ab.w.type)?3.9:3.3;if(fr.h>mx){fr.h=mx;fr.cy=mx/2-.2;}   // ali e ombre delle skin non devono rimpicciolire l'eroe
+    const dis=()=>{att=0;if(v!==RC.ver)return;R.root.rotation.y=ry;try{gx.putImageData(psShot(q,cv.width,cv.height,fr,true),0,0);}catch(e){console.warn('profilo',e);}};dis();
+    cv.onpointerdown=e=>{x0=e.clientX;try{cv.setPointerCapture(e.pointerId);}catch(_){}};cv.onpointerup=cv.onpointercancel=()=>{x0=null;};
+    cv.onpointermove=e=>{if(x0==null)return;ry+=(e.clientX-x0)*.012;x0=e.clientX;if(!att)att=requestAnimationFrame(dis);};}
+  catch(e){console.warn('profilo',e);}}
 
 /* =========================================================
    IL SANTUARIO: un rifugio dove fermarsi

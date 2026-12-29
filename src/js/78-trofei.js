@@ -43,9 +43,10 @@ function trRitratti(S){const L=bestKeys().filter(k=>k.startsWith('boss:')&&BEST[
     if(!m.userData.f){const c=new THREE.Color(bestColore(k)).multiplyScalar(.20);m.userData.f=mesh(new THREE.PlaneGeometry(1.0,1.2),new THREE.MeshBasicMaterial({color:c}),0,0,-.012,m,true);m.material.transparent=true;}m.material.transparent=true;};im.src=u;}setTimeout(fai,260);});};setTimeout(fai,700);}
 /* ---------- il podio: gli eroi dei primi tre ---------- */
 function trPodio(L){const S=SALA.set.trofei,v=++TR.ver2;if(!S)return;for(const q of S.pod)while(q.children.length){const o=q.children[0];q.remove(o);disposeObj(o);}TR.pod=L;$('bdPodio').innerHTML=L.map(r=>`<span><b>${esc(r.n)}</b><small>${esc(r.v)}</small></span>`).join('');
-  L.forEach((r,i)=>{const c=CLASSES.find(c=>c.name===r.c);if(!c){const o=arr(S.pod[i],'sale.coppa',{k:[1,.86,.74][i],col:{oro:[0xe0ac48,0xc0c8d4,0xb87a48][i]}});return;}
-    const sk=SKINPICK[c.id]||0,n=evNome(c.id,sk),fai=()=>{if(v!==TR.ver2||SALA.on!=='trofei')return;try{const R=buildSkin(c,sk);poseShop(R,c);const o=R.root,w=applyVariant(buildWeaponMesh(c.weapon,[4,3,2][i],null),{type:c.weapon,rarity:[4,3,2][i],v:0}).g;if(!R.arms[0].wr.children.some(q=>q===w))R.arms[0].wr.add(w);o.scale.setScalar(.98);o.rotation.y=[0,.18,-.18][i];S.pod[i].add(o);burst(S.g.position.x+S.pod[i].position.x,S.pod[i].position.y+1,[0xffd27a,0xdfe6f0,0xd89a60][i],16,4,3,.3,S.g.position.z-.4);}catch(e){console.warn('podio',e);}};
-    (EV.on&&!EV.dati.get(n)?evCarica(n):Promise.resolve()).then(()=>avCarica(c.weapon)).then(()=>setTimeout(fai,i*180));});}
+  const m=lbMode;L.forEach(async(r,i)=>{const c=CLASSES.find(c=>c.name===r.c);if(!c){const o=arr(S.pod[i],'sale.coppa',{k:[1,.86,.74][i],col:{oro:[0xe0ac48,0xc0c8d4,0xb87a48][i]}});return;}
+    // ognuno è vestito come nel momento del record (file 78b)
+    let ab=await rcPrendi(r.n,m);if(!ab||ab.cls!==c)ab=rcBase(c);await rcCarica(ab);
+    setTimeout(()=>{if(v!==TR.ver2||SALA.on!=='trofei')return;try{const R=rcEroe(ab,S.pod[i]),o=R.root;o.scale.setScalar(.98);o.rotation.y=[0,.18,-.18][i];burst(S.g.position.x+S.pod[i].position.x,S.pod[i].position.y+1,[0xffd27a,0xdfe6f0,0xd89a60][i],16,4,3,.3,S.g.position.z-.4);}catch(e){console.warn('podio',e);}},i*180);});}
 TR.ver2=0;
 const _lbTr=loadBoard;loadBoard=async function(m){const v=++TR.ver3;trPodio([]);await _lbTr(m);if(v!==TR.ver3||bdTab!=='lb'||SALA.on!=='trofei')return;trPodio([...document.querySelectorAll('#lbList .lb-r')].slice(0,3).map(r=>({n:r.querySelector('b').textContent,c:r.querySelector('small').textContent,v:r.querySelector('em').textContent})));};TR.ver3=0;
 /* ---------- pannelli ---------- */
