@@ -61,6 +61,9 @@ Stanze e santuario: gli arredi si modellano in `modelli/oggetti/ambienti.py` e s
 ## Sfondi del piedistallo
 Ogni eroe può avere un luogo suo dietro al piedistallo: `src/js/98s-luoghi.js` (cielo, terreno, luci, cose nell'aria) e `modelli/oggetti/luoghi.py` (forme → `eroi/c_l_<eroe>-4.bin`, con `cuoci_ambienti.py <cartella> l_<eroe>`). Chi non ha una voce in `LUO` tiene la sala col rosone.
 
+## Stanze private (armadio)
+`src/js/98u-stanze.js` (tabella `STZ`) e `modelli/oggetti/stanze.py` → `eroi/c_s_<eroe>-4.bin`. Il manichino e la rastrelliera mostrano i pezzi migliori posseduti e non indossati (`stzMigliori`).
+
 ## Avvenimenti dei piani
 Circa un piano ogni quattro succede qualcosa (`src/js/82-avvenimenti.js`): corsa contro il tempo, ladro di tesori, prigioniero, piano buio, piano maledetto, mercante, meteore, giganti, furia, campione.
 La scaletta (`avvPiano`) dipende solo da un numero, quindi in co-op è uguale per tutti. Testi e premi: `EVENTS` in `15-nuove-funzioni.js`.

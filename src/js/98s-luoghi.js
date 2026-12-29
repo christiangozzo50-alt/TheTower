@@ -76,5 +76,5 @@ function luoMetti(cls){const S=SALA.set.altare;if(!S||SALA.on!=='altare')return 
     if(era!==undefined&&SALA.t>.3){slVelo.style.transition='none';slVelo.style.opacity=1;void slVelo.offsetWidth;slVelo.style.transition='';slVelo.style.opacity=0;}}
   return !!id;}
 const _saLu=salaApri;salaApri=function(q){LUOS.sole=sun.color.clone();return _saLu.apply(this,arguments);};
-const _scLu=salaChiudi;salaChiudi=function(){const a=SALA.on==='altare';if(a&&LUOS.sole)sun.color.copy(LUOS.sole);const S=SALA.set.altare;if(a&&S){const L=LUOS.m[LUOS.on];if(L){S.g.remove(L.g);for(let i=FLMS.length-1;i>=0;i--)if(L.fiamme.includes(FLMS[i]))FLMS.splice(i,1);}LUOS.on=null;LUOS.t=null;}return _scLu.apply(this,arguments);};
+const _scLu=salaChiudi;salaChiudi=function(){const a=SALA.on==='altare';if(SALA.on&&LUOS.sole)sun.color.copy(LUOS.sole);const S=SALA.set.altare;if(a&&S){const L=LUOS.m[LUOS.on];if(L){S.g.remove(L.g);for(let i=FLMS.length-1;i>=0;i--)if(L.fiamme.includes(FLMS[i]))FLMS.splice(i,1);}LUOS.on=null;LUOS.t=null;}return _scLu.apply(this,arguments);};
 const _ucLu=updCamera;updCamera=function(dt){const r=_ucLu.apply(this,arguments);if(SALA.on==='altare'&&LUOS.on){const L=LUOS.m[LUOS.on];for(const f of L.anim)f(dt,G.time);}return r;};

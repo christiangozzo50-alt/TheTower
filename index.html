@@ -12065,6 +12065,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
+<li><b>La stanza dell'eroe</b>: dietro all'armadio c'è la sua camera, coi pezzi migliori che possiedi in mostra. Per ora Cavaliere, Assassino e Mago del fuoco.</li>
 <li><b>Un luogo per ogni eroe</b>: al piedistallo ognuno ha il suo sfondo, dal cortile del castello al vulcano.</li>
 <li><b>Eroi rari più forti</b>: nelle scalate i Rari hanno +20% di danno e vita, gli Epici +45%, i Leggendari +75%. Nel PvP partono tutti alla pari.</li>
 <li><b>Skin della bottega rifatte</b>: per tutti gli eroi ogni skin ora ha un nome e pezzi suoi, non solo un altro colore. Corone di ghiaccio, corna di cervo, ali d'angelo, tentacoli, soli neri, spade sospese… più è rara, più ne ha. Chi ne aveva già una la ritrova rifatta.</li>
@@ -16268,23 +16269,24 @@ function slPosa(R,b){const A=R.arms,L=R.legs;L.forEach((l,i)=>{l.hip.rotation.se
   R.root.updateMatrixWorld(true);A.forEach((a,i)=>{slQ.set((i?1:-1)*.035,i?1.30:1.25,.34);R.model.localToWorld(slQ);R.chest.worldToLocal(slQ);slQ.sub(a.sh.position);catena2(a.sh,a.el,slQ,.34,.335,-1,1);});}
 
 /* ---------- armeria ---------- */
-function slArmeria(){const g=new THREE.Group(),M_=SL_MAT(),S={g,fiamme:[],tinte:[],anim:[],cam:{}};const e=new THREE.Group();e.position.y=-.42;g.add(e);slBase(e,8.2);
+// A: la sala comune. Chi ha una stanza sua (file 98u) la spegne e tiene la pedana
+function slArmeria(){const g=new THREE.Group(),A=new THREE.Group(),M_=SL_MAT(),S={g,sala:A,fiamme:[],tinte:[],anim:[],cam:{}};g.add(A);const e=new THREE.Group();e.position.y=-.42;g.add(e);{const f=new THREE.Group();f.position.y=-.42;A.add(f);slBase(f,8.2);}
   slCil(2.25,2.35,.16,M_.pietra,0,.08,0,e);slCil(1.80,1.90,.15,M_.chiara,0,.235,0,e);slCil(1.38,1.46,.11,M_.scura,0,.365,0,e);slAnello(2.27,.035,M_.oro,0,.16,0,e,true);slAnello(1.82,.035,M_.oro,0,.31,0,e,true);
   const r=slAnello(1.40,.045,M_.luce,0,.415,0,e,true);const ru=mesh(new THREE.PlaneGeometry(2.6,2.6),M_.alone.clone(),0,.008,0,g,true);ru.material.map=slRune();ru.rotation.x=-Math.PI/2;S.tinte.push([ru.material,1]);S.anim.push(dt=>{ru.rotation.z+=dt*.18;});S.rune=ru;
   // parete di fondo: tre nicchie a sesto acuto
-  mesh(new THREE.PlaneGeometry(34,14),M_.scura,0,6,-6.3,g,true);for(const [x,w] of [[0,2.15],[-4.9,1.55],[4.9,1.55]]){slArco(g,x,-5.9,3.1,w,M_.chiara);for(const s of [-1,1])slCil(w*.11,w*.11,3.5,M_.chiara,x+s*w,1.35,-5.9,g,8);
-    mesh(new THREE.PlaneGeometry(w*1.9,6.4),mat(0x100f16),x,2.9,-6.2,g,true);}
-  for(const s of [-1,1]){slColonna(g,s*2.75,-5.2,7.6,.30);slColonna(g,s*7.2,-4.6,7.6,.36);}
+  mesh(new THREE.PlaneGeometry(34,14),M_.scura,0,6,-6.3,A,true);for(const [x,w] of [[0,2.15],[-4.9,1.55],[4.9,1.55]]){slArco(A,x,-5.9,3.1,w,M_.chiara);for(const s of [-1,1])slCil(w*.11,w*.11,3.5,M_.chiara,x+s*w,1.35,-5.9,A,8);
+    mesh(new THREE.PlaneGeometry(w*1.9,6.4),mat(0x100f16),x,2.9,-6.2,A,true);}
+  for(const s of [-1,1]){slColonna(A,s*2.75,-5.2,7.6,.30);slColonna(A,s*7.2,-4.6,7.6,.36);}
   // stendardi che ondeggiano
-  const tx=slStendardo(),bm=mat(0xffffff,{map:tx,side:THREE.DoubleSide,roughness:.95});for(const [x,z,k] of [[0,-5.6,1.25],[-4.9,-5.6,1],[4.9,-5.6,1]]){const q=new THREE.PlaneGeometry(1.5*k,3.3*k,6,12),m=mesh(q,bm,x,3.9+.3*k,z,g,true);slCil(.045,.045,1.8*k,M_.oro,x,3.9+.3*k+1.66*k,z,g,8).rotation.z=Math.PI/2;const b=q.attributes.position,b0=b.array.slice();
+  const tx=slStendardo(),bm=mat(0xffffff,{map:tx,side:THREE.DoubleSide,roughness:.95});for(const [x,z,k] of [[0,-5.6,1.25],[-4.9,-5.6,1],[4.9,-5.6,1]]){const q=new THREE.PlaneGeometry(1.5*k,3.3*k,6,12),m=mesh(q,bm,x,3.9+.3*k,z,A,true);slCil(.045,.045,1.8*k,M_.oro,x,3.9+.3*k+1.66*k,z,A,8).rotation.z=Math.PI/2;const b=q.attributes.position,b0=b.array.slice();
     S.anim.push((dt,t)=>{for(let i=0;i<b.count;i++){const y=b0[i*3+1],d=(1.65*k-y)/3.3;b.setZ(i,Math.sin(t*1.5+d*4+x)*.12*d+Math.sin(b0[i*3]*5+t)*.03);}b.needsUpdate=true;});}
   // lame appese a ventaglio ai lati
-  const lame=['spada','ascia','lancia','katana','martello','falce'];for(const s of [-1,1]){const V=new THREE.Group();V.position.set(s*4.0,1.75,-4.6);V.rotation.y=-s*.35;g.add(V);const sc=slCil(.5,.5,.1,M_.ferro,0,0,0,V,24);sc.rotation.x=Math.PI/2;slAnello(.5,.05,M_.oro,0,0,.06,V);
+  const lame=['spada','ascia','lancia','katana','martello','falce'];for(const s of [-1,1]){const V=new THREE.Group();V.position.set(s*4.0,1.75,-4.6);V.rotation.y=-s*.35;A.add(V);const sc=slCil(.5,.5,.1,M_.ferro,0,0,0,V,24);sc.rotation.x=Math.PI/2;slAnello(.5,.05,M_.oro,0,0,.06,V);
     lame.slice(s<0?0:3,s<0?3:6).forEach((w,i)=>{try{const b=applyVariant(buildWeaponMesh(w,3,null),{type:w,rarity:3,v:0}).g;b.traverse(o=>{if(o.isPoints||o.isSprite)o.visible=false;});const p=new THREE.Group();p.rotation.z=(i-1)*.95+(s<0?.1:-.1);b.position.y=-.55;b.rotation.y=Math.PI/2;p.add(b);p.position.z=.10+i*.05;V.add(p);}catch(x){}});}
-  for(const s of [-1,1])slBraciere(S,g,s*2.35,-2.3,1.0);
-  const ra=slRaggio(g,M_.alone.clone(),.55,1.5,7.5,0,3.7,0);ra.material.opacity=.07;S.tinte.push([ra.material,1]);S.raggio=ra;slBraci(S,g,46,4.5,4.5);
+  for(const s of [-1,1])slBraciere(S,A,s*2.35,-2.3,1.0);
+  const ra=slRaggio(g,M_.alone.clone(),.55,1.5,7.5,0,3.7,0);ra.material.opacity=.07;S.tinte.push([ra.material,1]);S.raggio=ra;slBraci(S,A,46,4.5,4.5);
   // due cavalieri giganti di pietra, spada a terra
-  const metti=()=>{const D=EV.dati.get('n_knight');if(!D||S.stat)return;S.stat=true;for(const s of [-1,1])try{const q=evAttacca(evSpoglia(BUILD.knight(),'n_knight',null)),R=q.rig;if(q.bar)q.bar.visible=false;slStatua(R,D);if(R.root.parent)R.root.parent.remove(R.root);const b=new THREE.Group();b.add(R.root);slPosa(R,b);b.scale.setScalar(1.82);b.position.set(s*2.5,.5,-3.9);b.rotation.y=-s*.34;g.add(b);mesh(rbox(2.0,.9,1.7,.06),M_.pietra,s*2.5,.06,-3.9,g);mesh(rbox(2.1,.10,1.8,.04),M_.oro,s*2.5,.45,-3.9,g);}catch(x){console.warn('statua',x);}};
+  const metti=()=>{const D=EV.dati.get('n_knight');if(!D||S.stat)return;S.stat=true;for(const s of [-1,1])try{const q=evAttacca(evSpoglia(BUILD.knight(),'n_knight',null)),R=q.rig;if(q.bar)q.bar.visible=false;slStatua(R,D);if(R.root.parent)R.root.parent.remove(R.root);const b=new THREE.Group();b.add(R.root);slPosa(R,b);b.scale.setScalar(1.82);b.position.set(s*2.5,.5,-3.9);b.rotation.y=-s*.34;A.add(b);mesh(rbox(2.0,.9,1.7,.06),M_.pietra,s*2.5,.06,-3.9,A);mesh(rbox(2.1,.10,1.8,.04),M_.oro,s*2.5,.45,-3.9,A);}catch(x){console.warn('statua',x);}};
   S.pronta=metti;metti();if(!S.stat&&EV.on)evCarica('n_knight').then(()=>{metti();if(SALA.on==='armeria')slMateriali(S);});
   S.luci=(c)=>[[1.8,3.2,3.8,0xffe6c4,.42,12],[-2.0,2.8,-1.5,c,.85,7],[2.0,2.8,-1.5,c,.85,7],[-2.35,1.9,-2.0,0xff9a3a,.75,6],[2.35,1.9,-2.0,0xff9a3a,.75,6],[0,5.0,-4.0,0xffb060,.55,9],[0,.4,1.3,c,.25,4]];
   return S;}
@@ -22574,7 +22576,7 @@ function luoMetti(cls){const S=SALA.set.altare;if(!S||SALA.on!=='altare')return 
     if(era!==undefined&&SALA.t>.3){slVelo.style.transition='none';slVelo.style.opacity=1;void slVelo.offsetWidth;slVelo.style.transition='';slVelo.style.opacity=0;}}
   return !!id;}
 const _saLu=salaApri;salaApri=function(q){LUOS.sole=sun.color.clone();return _saLu.apply(this,arguments);};
-const _scLu=salaChiudi;salaChiudi=function(){const a=SALA.on==='altare';if(a&&LUOS.sole)sun.color.copy(LUOS.sole);const S=SALA.set.altare;if(a&&S){const L=LUOS.m[LUOS.on];if(L){S.g.remove(L.g);for(let i=FLMS.length-1;i>=0;i--)if(L.fiamme.includes(FLMS[i]))FLMS.splice(i,1);}LUOS.on=null;LUOS.t=null;}return _scLu.apply(this,arguments);};
+const _scLu=salaChiudi;salaChiudi=function(){const a=SALA.on==='altare';if(SALA.on&&LUOS.sole)sun.color.copy(LUOS.sole);const S=SALA.set.altare;if(a&&S){const L=LUOS.m[LUOS.on];if(L){S.g.remove(L.g);for(let i=FLMS.length-1;i>=0;i--)if(L.fiamme.includes(FLMS[i]))FLMS.splice(i,1);}LUOS.on=null;LUOS.t=null;}return _scLu.apply(this,arguments);};
 const _ucLu=updCamera;updCamera=function(dt){const r=_ucLu.apply(this,arguments);if(SALA.on==='altare'&&LUOS.on){const L=LUOS.m[LUOS.on];for(const f of L.anim)f(dt,G.time);}return r;};
 
 /* =========================================================
@@ -22677,6 +22679,72 @@ LUO.astromante={f:[0x2a2058,13,44],sole:[0xa89ae0,.48,.36,0xe0d0ff],
   metti(a,L){a('cupola',{p:[0,0,-2.4],k:.80});luCoppia(a,'sfera',3.2,-2.4,.3,1.08);const G_=[a('pianeta',{p:[-5.6,4.9,-7.0],r:[.35,0,.30],k:.95}),a('pianeta',{p:[6.2,5.6,-9.0],r:[.5,.4,-.35],k:.60,col:{bocca:0x6ab8d8,stoffa3:0x3a78b0,oro:0xb8a8ff}}),a('isola',{p:[-4.7,2.2,-4.0],k:.95}),a('isola',{p:[4.9,2.8,-4.6],r:[0,2,0],k:1.05}),a('isola',{p:[-7.4,3.6,-7.4],r:[0,1,0],k:1.1})],y0=G_.map(o=>o.position.y);
     L.anim.push((dt,t)=>G_.forEach((o,i)=>{o.position.y=y0[i]+Math.sin(t*.6+i*1.7)*(i<2?.08:.16);o.rotation.y+=dt*(i<2?.22:.10);}));},
   aria:['fuochi',60,[0xffe9a0,0xb8a8ff,0xffffff],.075],luci:luLuci(0xf0e8ff,[0,2.6,-7.0,0xffd880],.65,0xb098ff,.42)};
+
+/* =========================================================
+   LA STANZA PRIVATA DI OGNI EROE: lo sfondo dell'armadio
+   Un interno coi suoi oggetti; il manichino di legno e la rastrelliera mostrano i pezzi migliori che il giocatore possiede e non indossa,
+   così la stanza si riempie giocando. Restano la pedana e i bracieri. Chi non ha una voce in STZ tiene l'armeria di prima.
+   Forme: modelli/oggetti/stanze.py → eroi/c_s_<eroe>-4.bin. Coordinate: pavimento a 0, parete di fondo a z=-5.
+     terra: disegno del pavimento · vetro: [disegno, larghezza, altezza, x, y, z] · metti(a,L): arredi · legno: colori del manichino [corpo, scuro, chiaro]
+     espo, mani: posto di rastrelliera e manichino [x, z, giro] · fuochi: [x,y,z,grandezza] · bracieri: [[x,z]…] · luci, sole, f come in 98s
+   ========================================================= */
+const STZ={},STZS={on:null,L:null,t:0};
+function stzAssi(g,w,C,R,n,fuga){const h=w/n;for(let i=0;i<n;i++){let x=-R()*200;while(x<w){const l=170+R()*190;g.fillStyle=C[Math.floor(R()*C.length)];g.fillRect(x,i*h,l,h);g.fillStyle='rgba(0,0,0,.10)';for(let k=0;k<4;k++)g.fillRect(x+R()*l,i*h+R()*h,20+R()*60,2);g.fillStyle=fuga;g.fillRect(x,i*h,3,h);g.fillRect(x,i*h,l,3);x+=l;}}}
+function stzTappeto(g,x,y,rx,ry,C){[[1,C[0]],[.93,C[1]],[.88,C[0]],[.62,C[1]],[.58,C[2]]].forEach(([k,c])=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx*k,ry*k,0,0,TAU);g.fill();});g.fillStyle=C[1];for(let i=0;i<24;i++){const a=i/24*TAU;g.beginPath();g.ellipse(x+Math.cos(a)*rx*.75,y+Math.sin(a)*ry*.75,11,11,0,0,TAU);g.fill();}}
+
+STZ.cavaliere={f:[0x1c1826,10,30],sole:[0xb4a8c4,.46,.34,0xffd0a0],legno:[0x9a6c42,0x5e3e26,0xc49a62],
+  terra(g,w){const R=luRnd(4);stzAssi(g,w,['#6e4a30','#7a5438','#634229','#82593c'],R,16,'#35221a');stzTappeto(g,w/2,w*.60,w*.36,w*.30,['#24498c','#d9a441','#2f62b8']);},
+  vetro:[(g,w,h)=>{const R=luRnd(7);luGrad(g,w,h,[[0,'#2c3f7c'],[.40,'#7a6aa0'],[.64,'#e0926a'],[.78,'#ffcf86'],[1,'#c07a5c']]);luDisco(g,w*.62,h*.70,18,'#fff0c0','rgba(255,214,140,.6)');luNube(g,w*.3,h*.42,34,'rgba(255,190,160,.55)',R);luNube(g,w*.75,h*.30,30,'rgba(200,150,170,.5)',R);luMonti(g,w,h,h*.90,h*.14,'#5c4a70',R,6);luMonti(g,w,h,h*.97,h*.08,'#3c3454',R,9);g.globalCompositeOperation='destination-in';g.beginPath();g.moveTo(0,h);g.lineTo(0,h*.42);g.ellipse(w/2,h*.42,w/2,h*.42,0,Math.PI,TAU);g.lineTo(w,h);g.fill();},2.45,3.05,0,2.92,-4.70],
+  metti(a){a('stanza');a('letto',{p:[-4.2,0,-3.1],r:[0,.55,0]});a('scrittoio',{p:[4.0,0,-3.5],r:[0,-.35,0]});},
+  espo:[1.95,-2.7,-.32],mani:[-1.95,-2.7,.38],bracieri:[[-2.95,-3.75],[2.95,-3.75]],aria:['pulviscolo',34,[0xffe2a8,0xfff3d8],.035],
+  luci:c=>[[1.8,3.2,3.8,0xffe6c4,.50,9],[-2.0,2.8,-.9,c,.40,5],[2.0,2.8,-.9,c,.40,5],[-2.9,1.7,-3.0,0xff9a3a,.55,4.5],[2.9,1.7,-3.0,0xff9a3a,.55,4.5],[0,2.8,-3.6,0xffb880,.55,5],[0,.4,1.3,c,.25,4]]};
+
+STZ.assassino={f:[0x120f1e,10,30],sole:[0xa89cd4,.60,.38,0xd8ccff],legno:[0x6a5468,0x3c2e44,0x9a849a],
+  terra(g,w){const R=luRnd(6);stzAssi(g,w,['#3e3040','#48384a','#362a38','#524054'],R,14,'#1a1420');stzTappeto(g,w/2,w*.60,w*.33,w*.27,['#3a2a68','#8a6ad0','#4c3688']);},
+  vetro:[(g,w,h)=>{const R=luRnd(53);luGrad(g,w,h,[[0,'#141238'],[.55,'#3a2e70'],[1,'#7a5490']]);luStelle(g,w,h,60,R);luDisco(g,w*.60,h*.34,w*.13,'#ece6ff','rgba(180,160,255,.45)');luCrateri(g,w*.60,h*.34,w*.13,'rgba(176,164,216,.7)');for(let i=0;i<7;i++){const x=i*w/7+R()*10-8,b=w/7+8,a=h*(.12+R()*.16);g.fillStyle='#1c1840';g.fillRect(x,h*.92-a,b,h);g.beginPath();g.moveTo(x-3,h*.92-a);g.lineTo(x+b/2,h*.92-a-b*.6);g.lineTo(x+b+3,h*.92-a);g.fill();g.fillStyle='#ffce6e';if(R()<.7)g.fillRect(x+b*.35,h*.92-a+12,7,10);}g.globalCompositeOperation='destination-in';g.beginPath();g.arc(w/2,h/2,w/2,0,TAU);g.fill();},2.06,2.06,0,2.62,-4.86],
+  metti(a){a('stanza');a('mappa',{p:[-3.0,2.30,-4.74],r:[0,.08,0],k:.95});a('maschere',{p:[2.95,3.0,-4.72],k:.95});a('branda',{p:[3.9,0,-3.5],r:[0,-.35,0]});},
+  espo:[1.95,-2.7,-.32],mani:[-1.95,-2.7,.38],bracieri:[[-3.05,-3.7],[2.75,-4.1]],aria:['pulviscolo',30,[0xb8a8ff,0xe0d8ff],.035],
+  luci:c=>[[1.8,3.2,3.8,0xf0e8ff,.62,9],[-2.0,2.8,-.9,c,.45,5],[2.0,2.8,-.9,c,.45,5],[-2.9,1.7,-3.0,0xff9a3a,.65,4.5],[2.7,1.7,-3.0,0xff9a3a,.85,5.5],[0,3.0,-3.8,0x9a8aff,.80,5],[0,.4,1.3,c,.25,4]]};
+
+STZ.mago={f:[0x1c0e10,10,30],sole:[0xc49a8c,.42,.30,0xffb070],legno:[0x7c4630,0x44241c,0xb47848],
+  terra(g,w){const R=luRnd(8);luLastre(g,w,['#241618','#5a4244','#503a3e','#644a4a','#48343a'],R,12);const q=w/2;g.strokeStyle='#ff8a30';g.lineWidth=6;for(const r of [.52,.60]){g.beginPath();g.arc(q,q,q*r,0,TAU);g.stroke();}g.lineWidth=5;for(let i=0;i<20;i++){const a=i/20*TAU;g.save();g.translate(q+Math.cos(a)*q*.56,q+Math.sin(a)*q*.56);g.rotate(a);g.beginPath();g.moveTo(-9,-9);g.lineTo(9,i%2?9:-3);g.lineTo(i%3?-6:4,8);g.stroke();g.restore();}},
+  metti(a,L){a('stanza');a('banco',{p:[4.1,0,-3.1],r:[0,-.45,0]});a('trespolo',{p:[-3.35,0,-3.2],r:[0,.4,0],k:1.05});const B=[[-2.05,3.0,-3.7,.5],[2.15,3.35,-3.9,-.5],[-.95,3.95,-3.2,.2]].map(([x,y,z,r])=>a('libro',{p:[x,y,z],r:[.35,r,0]}));L.anim.push((dt,t)=>B.forEach((o,i)=>{o.position.y=[3.0,3.35,3.95][i]+Math.sin(t*.8+i*2)*.10;o.rotation.z=Math.sin(t*.6+i)*.10;}));},
+  espo:[1.95,-2.7,-.32],mani:[-1.95,-2.7,.38],fuochi:[[-.45,.42,-4.30,1.0],[.45,.42,-4.30,1.0],[0,.52,-4.22,1.5]],bracieri:[[-2.55,-3.9],[2.7,-3.9]],aria:['braci',40,[0xffb040,0xff6a20],.04],
+  luci:c=>[[1.8,3.2,3.8,0xffe0c4,.50,9],[-2.0,2.8,-.9,c,.40,5],[2.0,2.8,-.9,c,.40,5],[-2.5,1.7,-3.2,0xff9a3a,.45,4.5],[2.7,1.7,-3.2,0xff9a3a,.45,4.5],[0,1.0,-3.6,0xff7a2a,1.2,6],[0,.4,1.3,c,.25,4]]};
+
+/* ---------- i pezzi del giocatore in mostra ---------- */
+function stzMigliori(c){const eq=new Set(Object.values(eqOf(c.id)||{}).filter(x=>x!=null)),L=INV.items.filter(i=>!eq.has(i.id)),v=(a,b)=>b.rarity-a.rarity||(b.dmg||0)-(a.dmg||0),armi=[],visti=new Set(),g={};
+  for(const w of L.filter(i=>i.w&&i.w.type===c.weapon).map(i=>i.w).sort(v)){const k=w.rarity+'|'+(w.v||0)+'|'+(w.effect||'');if(visti.has(k))continue;visti.add(k);armi.push(w);if(armi.length>2)break;}
+  for(const k of OGS){const q=L.filter(i=>i.g&&i.g.slot===k).map(i=>i.g).sort(v)[0];if(q)g[k]=q;}
+  return {armi,g,k:[c.id,...armi.map(w=>[w.rarity,w.v,w.effect]),...OGS.map(k=>g[k]?[g[k].rarity,g[k].mod]:0)].join('|')};}
+function stzVuota(L){for(const o of [...L.mos.children]){L.mos.remove(o);disposeObj(o);}}
+async function stzMostra(L){const c=G.cls,m=stzMigliori(c);if(m.k===L.mk)return;L.mk=m.k;const n=evNome(c.id,0);
+  const D=await evCarica(n);await Promise.all([avCarica(c.weapon),avCarica('fregi'),...Object.values(m.g).map(g=>ogCarica(g))].map(p=>Promise.resolve(p).catch(()=>0)));if(L.mk!==m.k||STZS.L!==L)return;stzVuota(L);
+  // rastrelliera: la migliore al centro. Le lame stanno a punta in giù sui ganci, le armi lunghe in piedi
+  const [ex,ez,er,ek]=L.espo,E_=new THREE.Group();E_.position.set(ex,0,ez);E_.scale.setScalar(ek);E_.rotation.y=er;L.mos.add(E_);
+  m.armi.forEach((w,i)=>{try{const b=safeWeaponBuild(w).g,q=new THREE.Group();q.add(b);q.position.set([0,-.46,.46][i],0,.06);E_.add(q);const giu=/spada|katana|pugnali/.test(c.weapon),corta=/pugni/.test(c.weapon),sfera=c.weapon==='bastone';b.rotation.set(giu||corta||sfera?0:Math.PI,Math.PI/2,0,'YXZ');if(corta)b.scale.multiplyScalar(1.5);if(sfera)b.scale.multiplyScalar(1.9);q.updateMatrixWorld(true);
+    const x=new THREE.Box3();b.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){o.geometry.computeBoundingBox();x.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});const y0=q.getWorldPosition(new THREE.Vector3()).y,y=x.min.y-y0;b.position.y+=giu?1.50:corta?1.42:sfera?.96+(i?0:.10)-((x.min.y+x.max.y)/2-y0):.17-y;}catch(e){console.warn('rastrelliera',e);}});
+  // manichino di legno con la figura dell'eroe
+  try{if(D){const R=buildSkin(c,0),[a,b,d]=L.D.legno,Q={};EVS.forEach((s,i)=>Q[s]=/scuro|iride|bocca|cuoio2|capelli/.test(s)?b:/oro|gemma|bianco|acciaio2/.test(s)?d:a);Q.mt={acciaio:0,acciaio2:0,oro:0,gemma:0};
+    R.root.traverse(o=>{if(o.isSkinnedMesh&&o.material!==OUT)o.geometry=evGeo(D,Q,'legno'+a);else if(o.isMesh&&!o.isSkinnedMesh&&o.material!==OUT)o.visible=false;else if(o.isPoints||o.isSprite)o.visible=false;});
+    R.arms.forEach((q,i)=>{for(const o of [...q.wr.children])q.wr.remove(o);q.sh.rotation.set(0,0,(i?1:-1)*.22);q.el.rotation.set(-.25,0,0);});const [x,z,r]=L.D.mani,H=new THREE.Group();H.position.set(x,.36,z);H.rotation.y=r;H.scale.setScalar(.92);L.mos.add(H);H.add(R.root);R.root.position.set(0,0,0);R.root.rotation.set(0,0,0);gearBuild(R,c,m.g);}}catch(e){console.warn('manichino',e);}}
+/* ---------- costruire e scambiare ---------- */
+function stzCrea(id){const D=STZ[id],g=new THREE.Group(),L={g,D,id,anim:[],fiamme:[],mos:new THREE.Group(),espo:innerHeight<460?[1.36,D.espo[1]-.1,D.espo[2]*.6,.82]:[...D.espo,1]};g.position.y=-.42;   // sul telefono il pannello copre la destra: la rastrelliera si avvicina
+  g.add(L.mos);
+  const p=mesh(new THREE.PlaneGeometry(13,13),mat(0xffffff,{map:slTex(1024,1024,D.terra),roughness:.9}),0,0,0,g,true);p.rotation.x=-Math.PI/2;p.receiveShadow=true;
+  if(D.vetro){const [f,w,h,x,y,z]=D.vetro;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:slTex(256,Math.round(256*h/w),f),alphaTest:.5,fog:false}),x,y,z,g,true);}
+  const a=(n,o)=>arr(g,'s_'+id+'.'+n,o);D.metti(a,L);a('espositore',{p:[L.espo[0],0,L.espo[1]],r:[0,L.espo[2],0],k:L.espo[3]});a('base',{p:[D.mani[0],0,D.mani[1]]});luAria(L,D.aria);
+  for(const [x,z] of D.bracieri||[])slBraciere(L,g,x,z,1.0);for(const q of L.fiamme)q.s=.85;
+  for(const [x,y,z,s] of D.fuochi||[]){const o=new THREE.Mesh(new THREE.SphereGeometry(.05,4,3),new THREE.MeshBasicMaterial({color:0xff9a3a}));o.position.set(x,y+.45*s,z);g.add(o);L.fiamme.push({o,s,up:-.42});}
+  for(const q of L.fiamme)q.o.layers.disable(0);return L;}
+function stzVia(){const L=STZS.L,S=SALA.set.armeria;if(!L)return;STZS.L=null;if(S)S.g.remove(L.g);for(let i=FLMS.length-1;i>=0;i--)if(L.fiamme.includes(FLMS[i]))FLMS.splice(i,1);stzVuota(L);
+  L.g.traverse(o=>{const m=o.material;if(!m||o.userData.vera||o.userData.hull||m===OUT)return;if(m.map||o.isPoints){if(m.map)m.map.dispose();m.dispose();o.geometry.dispose();}});}
+function stzMetti(cls){const S=SALA.set.armeria;if(!S||SALA.on!=='armeria')return;const id=!cls.ferro&&TORRE!==2&&STZ[cls.id]?cls.id:null;stzVia();S.sala.visible=!id;if(!S.luciSala)S.luciSala=S.luci;S.luci=id?STZ[id].luci:S.luciSala;if(!id)return;
+  const L=STZS.L=stzCrea(id),D=L.D;S.g.add(L.g);for(let i=FLMS.length-1;i>=0;i--)if(S.fiamme.includes(FLMS[i]))FLMS.splice(i,1);for(const q of L.fiamme)FLMS.push(q);STZS.t=0;
+  hemi.color.setHex(D.sole[0]);hemi.intensity=D.sole[1];sun.intensity=D.sole[2];sun.color.setHex(D.sole[3]);scene.background.setHex(D.f[0]);scene.fog.color.setHex(D.f[0]);scene.fog.near=D.f[1];scene.fog.far=D.f[2];stzMostra(L);}
+const _saSt=salaApri;salaApri=function(q){const r=_saSt.apply(this,arguments);if(q==='armeria')stzMetti(G.cls);return r;};
+const _scSt=salaChiudi;salaChiudi=function(){if(SALA.on==='armeria')stzVia();return _scSt.apply(this,arguments);};
+const _ucSt=updCamera;updCamera=function(dt){const r=_ucSt.apply(this,arguments),L=STZS.L;if(L&&SALA.on==='armeria'){for(const f of L.anim)f(dt,G.time);if((STZS.t+=dt)>.5){STZS.t=0;stzMostra(L);}}return r;};
 requestAnimationFrame(frame);
 })();
 </script>

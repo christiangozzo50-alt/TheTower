@@ -52,23 +52,24 @@ function slPosa(R,b){const A=R.arms,L=R.legs;L.forEach((l,i)=>{l.hip.rotation.se
   R.root.updateMatrixWorld(true);A.forEach((a,i)=>{slQ.set((i?1:-1)*.035,i?1.30:1.25,.34);R.model.localToWorld(slQ);R.chest.worldToLocal(slQ);slQ.sub(a.sh.position);catena2(a.sh,a.el,slQ,.34,.335,-1,1);});}
 
 /* ---------- armeria ---------- */
-function slArmeria(){const g=new THREE.Group(),M_=SL_MAT(),S={g,fiamme:[],tinte:[],anim:[],cam:{}};const e=new THREE.Group();e.position.y=-.42;g.add(e);slBase(e,8.2);
+// A: la sala comune. Chi ha una stanza sua (file 98u) la spegne e tiene la pedana
+function slArmeria(){const g=new THREE.Group(),A=new THREE.Group(),M_=SL_MAT(),S={g,sala:A,fiamme:[],tinte:[],anim:[],cam:{}};g.add(A);const e=new THREE.Group();e.position.y=-.42;g.add(e);{const f=new THREE.Group();f.position.y=-.42;A.add(f);slBase(f,8.2);}
   slCil(2.25,2.35,.16,M_.pietra,0,.08,0,e);slCil(1.80,1.90,.15,M_.chiara,0,.235,0,e);slCil(1.38,1.46,.11,M_.scura,0,.365,0,e);slAnello(2.27,.035,M_.oro,0,.16,0,e,true);slAnello(1.82,.035,M_.oro,0,.31,0,e,true);
   const r=slAnello(1.40,.045,M_.luce,0,.415,0,e,true);const ru=mesh(new THREE.PlaneGeometry(2.6,2.6),M_.alone.clone(),0,.008,0,g,true);ru.material.map=slRune();ru.rotation.x=-Math.PI/2;S.tinte.push([ru.material,1]);S.anim.push(dt=>{ru.rotation.z+=dt*.18;});S.rune=ru;
   // parete di fondo: tre nicchie a sesto acuto
-  mesh(new THREE.PlaneGeometry(34,14),M_.scura,0,6,-6.3,g,true);for(const [x,w] of [[0,2.15],[-4.9,1.55],[4.9,1.55]]){slArco(g,x,-5.9,3.1,w,M_.chiara);for(const s of [-1,1])slCil(w*.11,w*.11,3.5,M_.chiara,x+s*w,1.35,-5.9,g,8);
-    mesh(new THREE.PlaneGeometry(w*1.9,6.4),mat(0x100f16),x,2.9,-6.2,g,true);}
-  for(const s of [-1,1]){slColonna(g,s*2.75,-5.2,7.6,.30);slColonna(g,s*7.2,-4.6,7.6,.36);}
+  mesh(new THREE.PlaneGeometry(34,14),M_.scura,0,6,-6.3,A,true);for(const [x,w] of [[0,2.15],[-4.9,1.55],[4.9,1.55]]){slArco(A,x,-5.9,3.1,w,M_.chiara);for(const s of [-1,1])slCil(w*.11,w*.11,3.5,M_.chiara,x+s*w,1.35,-5.9,A,8);
+    mesh(new THREE.PlaneGeometry(w*1.9,6.4),mat(0x100f16),x,2.9,-6.2,A,true);}
+  for(const s of [-1,1]){slColonna(A,s*2.75,-5.2,7.6,.30);slColonna(A,s*7.2,-4.6,7.6,.36);}
   // stendardi che ondeggiano
-  const tx=slStendardo(),bm=mat(0xffffff,{map:tx,side:THREE.DoubleSide,roughness:.95});for(const [x,z,k] of [[0,-5.6,1.25],[-4.9,-5.6,1],[4.9,-5.6,1]]){const q=new THREE.PlaneGeometry(1.5*k,3.3*k,6,12),m=mesh(q,bm,x,3.9+.3*k,z,g,true);slCil(.045,.045,1.8*k,M_.oro,x,3.9+.3*k+1.66*k,z,g,8).rotation.z=Math.PI/2;const b=q.attributes.position,b0=b.array.slice();
+  const tx=slStendardo(),bm=mat(0xffffff,{map:tx,side:THREE.DoubleSide,roughness:.95});for(const [x,z,k] of [[0,-5.6,1.25],[-4.9,-5.6,1],[4.9,-5.6,1]]){const q=new THREE.PlaneGeometry(1.5*k,3.3*k,6,12),m=mesh(q,bm,x,3.9+.3*k,z,A,true);slCil(.045,.045,1.8*k,M_.oro,x,3.9+.3*k+1.66*k,z,A,8).rotation.z=Math.PI/2;const b=q.attributes.position,b0=b.array.slice();
     S.anim.push((dt,t)=>{for(let i=0;i<b.count;i++){const y=b0[i*3+1],d=(1.65*k-y)/3.3;b.setZ(i,Math.sin(t*1.5+d*4+x)*.12*d+Math.sin(b0[i*3]*5+t)*.03);}b.needsUpdate=true;});}
   // lame appese a ventaglio ai lati
-  const lame=['spada','ascia','lancia','katana','martello','falce'];for(const s of [-1,1]){const V=new THREE.Group();V.position.set(s*4.0,1.75,-4.6);V.rotation.y=-s*.35;g.add(V);const sc=slCil(.5,.5,.1,M_.ferro,0,0,0,V,24);sc.rotation.x=Math.PI/2;slAnello(.5,.05,M_.oro,0,0,.06,V);
+  const lame=['spada','ascia','lancia','katana','martello','falce'];for(const s of [-1,1]){const V=new THREE.Group();V.position.set(s*4.0,1.75,-4.6);V.rotation.y=-s*.35;A.add(V);const sc=slCil(.5,.5,.1,M_.ferro,0,0,0,V,24);sc.rotation.x=Math.PI/2;slAnello(.5,.05,M_.oro,0,0,.06,V);
     lame.slice(s<0?0:3,s<0?3:6).forEach((w,i)=>{try{const b=applyVariant(buildWeaponMesh(w,3,null),{type:w,rarity:3,v:0}).g;b.traverse(o=>{if(o.isPoints||o.isSprite)o.visible=false;});const p=new THREE.Group();p.rotation.z=(i-1)*.95+(s<0?.1:-.1);b.position.y=-.55;b.rotation.y=Math.PI/2;p.add(b);p.position.z=.10+i*.05;V.add(p);}catch(x){}});}
-  for(const s of [-1,1])slBraciere(S,g,s*2.35,-2.3,1.0);
-  const ra=slRaggio(g,M_.alone.clone(),.55,1.5,7.5,0,3.7,0);ra.material.opacity=.07;S.tinte.push([ra.material,1]);S.raggio=ra;slBraci(S,g,46,4.5,4.5);
+  for(const s of [-1,1])slBraciere(S,A,s*2.35,-2.3,1.0);
+  const ra=slRaggio(g,M_.alone.clone(),.55,1.5,7.5,0,3.7,0);ra.material.opacity=.07;S.tinte.push([ra.material,1]);S.raggio=ra;slBraci(S,A,46,4.5,4.5);
   // due cavalieri giganti di pietra, spada a terra
-  const metti=()=>{const D=EV.dati.get('n_knight');if(!D||S.stat)return;S.stat=true;for(const s of [-1,1])try{const q=evAttacca(evSpoglia(BUILD.knight(),'n_knight',null)),R=q.rig;if(q.bar)q.bar.visible=false;slStatua(R,D);if(R.root.parent)R.root.parent.remove(R.root);const b=new THREE.Group();b.add(R.root);slPosa(R,b);b.scale.setScalar(1.82);b.position.set(s*2.5,.5,-3.9);b.rotation.y=-s*.34;g.add(b);mesh(rbox(2.0,.9,1.7,.06),M_.pietra,s*2.5,.06,-3.9,g);mesh(rbox(2.1,.10,1.8,.04),M_.oro,s*2.5,.45,-3.9,g);}catch(x){console.warn('statua',x);}};
+  const metti=()=>{const D=EV.dati.get('n_knight');if(!D||S.stat)return;S.stat=true;for(const s of [-1,1])try{const q=evAttacca(evSpoglia(BUILD.knight(),'n_knight',null)),R=q.rig;if(q.bar)q.bar.visible=false;slStatua(R,D);if(R.root.parent)R.root.parent.remove(R.root);const b=new THREE.Group();b.add(R.root);slPosa(R,b);b.scale.setScalar(1.82);b.position.set(s*2.5,.5,-3.9);b.rotation.y=-s*.34;A.add(b);mesh(rbox(2.0,.9,1.7,.06),M_.pietra,s*2.5,.06,-3.9,A);mesh(rbox(2.1,.10,1.8,.04),M_.oro,s*2.5,.45,-3.9,A);}catch(x){console.warn('statua',x);}};
   S.pronta=metti;metti();if(!S.stat&&EV.on)evCarica('n_knight').then(()=>{metti();if(SALA.on==='armeria')slMateriali(S);});
   S.luci=(c)=>[[1.8,3.2,3.8,0xffe6c4,.42,12],[-2.0,2.8,-1.5,c,.85,7],[2.0,2.8,-1.5,c,.85,7],[-2.35,1.9,-2.0,0xff9a3a,.75,6],[2.35,1.9,-2.0,0xff9a3a,.75,6],[0,5.0,-4.0,0xffb060,.55,9],[0,.4,1.3,c,.25,4]];
   return S;}
