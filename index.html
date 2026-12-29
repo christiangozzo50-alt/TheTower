@@ -22211,11 +22211,24 @@ const fstMezz=()=>+new Date(fstAnno(),0,1);
 function fstContatore(par){if(FST.k!=='capodanno')return;const g=new THREE.Group();g.position.set(CONT_X,CONT_Y,-1.35);par.add(g);arr(g,'feste.contatore',{k:.94});
   const [cn,x]=cv(352,100),t=new THREE.CanvasTexture(cn),m=new THREE.MeshBasicMaterial({map:t});t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(2.80*.94,.77*.94),m,0,0,.085,g,true);
   let ul='',ub=-1;const riga=(q,y,c,f)=>{x.fillStyle=c;x.font=`bold ${f}px "Pixelify Sans", monospace`;x.textAlign='center';x.textBaseline='middle';x.fillText(q,176,y);},due=n=>String(n).padStart(2,'0');
-  const disegna=()=>{const s=Math.ceil((fstMezz()-Date.now())/1000),fatto=s<=0||new Date().getMonth()===0,k=fatto?'ok'+Math.floor(Date.now()/600)%2:s;if(k===ul)return;ul=k;x.fillStyle='#150d18';x.fillRect(0,0,352,100);
-    if(fatto){riga('BUON ANNO!',26,'#ff8ac0',24);riga(String(fstAnno()),66,k==='ok1'?'#ffe08a':'#ffb43a',56);}
-    else{const g=Math.floor(s/86400),h=Math.floor(s/3600)%24,mi=Math.floor(s/60)%60,se=s%60;if(s<=10){riga(String(s),52,s%2?'#ff5a6a':'#ffe08a',88);if(s!==ub&&G.state==='cellar'&&audioOk())note(s===1?880:587,{dur:.14,vol:.09,type:'triangle'});ub=s;}
-      else{riga('MANCANO AL '+fstAnno(),19,'#ff8ac0',20);riga((g?g+'g ':'')+[h,mi,se].map(due).join(':'),62,'#ffe08a',g?46:58);}}t.needsUpdate=true;};
-  FST.conta=disegna;disegna();document.fonts&&document.fonts.ready.then(()=>{ul='';disegna();});let q=0;cellarAnims.push(dt=>{if((q-=dt)<0){q=.1;disegna();}});}
+  const disegna=()=>{const s=Math.ceil((fstMezz()-Date.now())/1000),fatto=s<=0||new Date().getMonth()===0,k=(fatto?'ok'+Math.floor(Date.now()/600)%2:s)+(FST.nitido?'n':'');if(k===ul)return;ul=k;x.fillStyle='#150d18';x.fillRect(0,0,352,100);
+    const N=FST.nitido;   // con la scritta nitida davanti, il cartello del disegno resta vuoto
+    if(fatto){FST.testo=['BUON ANNO!','BUON ANNO!',String(fstAnno()),''];if(!N){riga('BUON ANNO!',26,'#ff8ac0',24);riga(String(fstAnno()),66,k==='ok1'?'#ffe08a':'#ffb43a',56);}}
+    else{const g=Math.floor(s/86400),h=Math.floor(s/3600)%24,mi=Math.floor(s/60)%60,se=s%60;if(s<=10){FST.testo=['','',String(s),s%2?'#ff5a6a':''];if(!N)riga(String(s),52,s%2?'#ff5a6a':'#ffe08a',88);if(s!==ub&&G.state==='cellar'&&audioOk())note(s===1?880:587,{dur:.14,vol:.09,type:'triangle'});ub=s;}
+      else{const c=(g?g+'g ':'')+(g?[h,mi]:[h,mi,se]).map(due).join(':');FST.testo=['MANCANO AL '+fstAnno(),'AL '+fstAnno(),c,''];if(!N){riga('MANCANO AL '+fstAnno(),19,'#ff8ac0',20);riga(c,62,'#ffe08a',58);}}}t.needsUpdate=true;};
+  FST.conta=disegna;disegna();document.fonts&&document.fonts.ready.then(()=>{ul='';disegna();});let q=0;cellarAnims.push(dt=>{if((q-=dt)<0){q=.1;disegna();}});FST.cart=g;}
+/* la stessa scritta ad alta definizione, sopra il cartello: i pixel del gioco sono troppo grossi per cifre così piccole.
+   Carattere Chakra Petch: in Pixelify Sans, così piccolo, il 2 sembra una S.
+   I secondi si vedono solo nell'ultimo giorno. Dentro le finestre e le sale torna la scritta disegnata. */
+const fstT=document.createElement('div');fstT.id='fstConto';fstT.hidden=true;fstT.setAttribute('aria-hidden','true');fstT.innerHTML='<small></small><b></b>';$('interLabels').before(fstT);
+const FSTM={x:cv(8,8)[1],a:new THREE.Vector3(),b:new THREE.Vector3(),k:''};
+function fstNitido(){const on=!!(FST.cart&&FST.testo&&G.scene==='cellar'&&G.state==='cellar'&&!SALA.on);if(on!==!!FST.nitido){FST.nitido=on;if(FST.conta)FST.conta();}fstT.hidden=!on;if(!on)return;
+  const {a,b}=FSTM,W=2.63,H=.72;FST.cart.updateWorldMatrix(true,false);FST.cart.localToWorld(a.set(-W/2,H/2,.09)).project(camera);FST.cart.localToWorld(b.set(W/2,-H/2,.09)).project(camera);
+  const sh=schermoH(),x=(a.x+1)/2*innerWidth,y=(1-a.y)/2*sh,w=(b.x-a.x)/2*innerWidth,h=(a.y-b.y)/2*sh;if(!(w>8)||x>innerWidth||x+w<0){fstT.hidden=true;return;}
+  fstT.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;const [lungo,corto,c,col]=FST.testo,k=[lungo,c,col,Math.round(w),Math.round(h)].join('|');if(k===FSTM.k)return;FSTM.k=k;
+  const la=(s,p)=>{FSTM.x.font=p+' 100px "Chakra Petch", sans-serif';return FSTM.x.measureText(s).width/100;},l=la(lungo,600)*9<=w*.94?lungo:corto,fl=l?Math.min(Math.max(10,h*.27),w*.94/la(l,600)):0,fc=Math.min(l?h*.9-fl*.95:h*1.05,w*.95/la(c,700));
+  const [sm,bg]=fstT.children;fstT.style.width=w+'px';fstT.style.height=h+'px';sm.textContent=l;sm.style.fontSize=fl+'px';bg.textContent=c;bg.style.fontSize=fc+'px';bg.style.color=col||'';}
+if(FST.k==='capodanno'){document.fonts&&document.fonts.ready.then(()=>{FSTM.k='';});const _ucCo=updInterLabels;updInterLabels=function(){const r=_ucCo.apply(this,arguments);try{fstNitido();}catch(e){fstT.hidden=true;}return r;};}
 /* ---------- finestra della bancarella ---------- */
 const FST_ICO='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#b8862c" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/><path fill="#f2c04a" d="M5 3h6v1h1v1h1v5h-1v2h-1v1H5v-1H4v-2H3V5h1V4h1z"/><path fill="#fff0b4" d="M5 5h3v1H6v2H5z"/></svg>';
 const fstEl=document.createElement('section');fstEl.className='screen';fstEl.id='festa';fstEl.hidden=true;fstEl.setAttribute('role','dialog');fstEl.setAttribute('aria-label','Bancarella della festa');document.body.appendChild(fstEl);
@@ -22236,7 +22249,10 @@ const _pbFst=padBack;padBack=function(){if(G.state==='festa'){fstChiudi();return
 const _miFst=temaMini;temaMini=function(){const r=_miFst.apply(this,arguments);clearTimeout(FST.mt);FST.mt=setTimeout(()=>{if(G.state==='festa')fstDisegna();},260);return r;};
 /* ---------- contatore in scalata, avvisi, mezzanotte ---------- */
 const fstH=document.createElement('div');fstH.id='fstHud';fstH.hidden=true;document.body.appendChild(fstH);function fstHud(){fstH.innerHTML=FST_ICO+'<b>'+FSS.n+'</b>';}
-{const st=document.createElement('style');st.textContent=`#fstHud{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(50% - 70px);z-index:20;display:flex;align-items:center;gap:6px;padding:4px 9px;background:rgba(12,9,18,.72);border:1px solid #b8862c;color:#ffe9b0;font-size:13px;pointer-events:none}
+{const st=document.createElement('style');st.textContent=`#fstConto{position:fixed;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Chakra Petch',sans-serif;white-space:nowrap;line-height:.95}#fstConto[hidden]{display:none}
+#fstConto small{color:#ff9fcb;font-weight:600}#fstConto b{color:#ffe08a;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 10px rgba(255,180,60,.45)}
+body.in-regalo #fstConto,body.in-sala #fstConto{visibility:hidden}
+#fstHud{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(50% - 70px);z-index:20;display:flex;align-items:center;gap:6px;padding:4px 9px;background:rgba(12,9,18,.72);border:1px solid #b8862c;color:#ffe9b0;font-size:13px;pointer-events:none}
 .fst-p{width:min(980px,100%);gap:12px}.fst-n{margin:0;display:flex;align-items:center;gap:8px;color:var(--ink-2)}.fst-n b{color:#ffe08a;font-size:20px}
 .fst-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}.fst-c{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 10px;background:rgba(22,18,28,.92);border:2px solid var(--rc);min-width:0}
 .fst-i{display:grid;place-items:center;width:100%;height:92px;overflow:hidden}.fst-i img{max-width:100%;max-height:92px;image-rendering:pixelated}.fst-i .cos-pic{width:84px;height:84px}.fst-c b{color:var(--ink);font-size:15px}.fst-c small{color:var(--rc);font-size:12px}.fst-c p{margin:0;font-size:12px;line-height:1.35;color:var(--ink-2);flex:1}
