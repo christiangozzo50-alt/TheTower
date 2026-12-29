@@ -54,19 +54,21 @@ LUO.negromante={f:[0x1c2c30,11,36],sole:[0x86a4b4,.46,.32,0xbfffd0],
 
 /* ---------- cose nell'aria ---------- */
 function luAria(L,[come,n,C,m]){const p=new Float32Array(n*3),co=new Float32Array(n*3),q=new THREE.Color(),F=[];for(let i=0;i<n;i++){p[i*3]=rand(-6.5,6.5);p[i*3+1]=rand(0,6.5);p[i*3+2]=rand(-6,1.6);q.set(C[i%C.length]);co.set([q.r,q.g,q.b],i*3);F.push(rand(0,TAU));}
-  const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.BufferAttribute(p,3));b.setAttribute('color',new THREE.BufferAttribute(co,3));const luce=come!=='petali',o=new THREE.Points(b,new THREE.PointsMaterial({size:m,vertexColors:true,transparent:true,opacity:luce?.85:1,depthWrite:false,fog:false,blending:luce?THREE.AdditiveBlending:THREE.NormalBlending}));o.frustumCulled=false;L.g.add(o);
-  const a=b.attributes.position,V={petali:[-.55,.55],pulviscolo:[.10,.12],fuochi:[.22,.45]}[come];L.anim.push((dt,t)=>{for(let i=0;i<n;i++){let x=a.getX(i)+(Math.sin(t*1.1+F[i])*V[1]+(come==='petali'?.35:0))*dt,y=a.getY(i)+V[0]*(.6+(i%5)*.2)*dt;if(y<0)y=6.5;if(y>6.6)y=0;if(x>6.6)x=-6.6;a.setXYZ(i,x,y,a.getZ(i));}a.needsUpdate=true;});}
+  const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.BufferAttribute(p,3));b.setAttribute('color',new THREE.BufferAttribute(co,3));const luce=!/petali|neve|pioggia/.test(come),o=new THREE.Points(b,new THREE.PointsMaterial({size:m,vertexColors:true,transparent:true,opacity:luce?.85:1,depthWrite:false,fog:false,blending:luce?THREE.AdditiveBlending:THREE.NormalBlending}));o.frustumCulled=false;L.g.add(o);
+  const a=b.attributes.position,V={petali:[-.55,.55],pulviscolo:[.10,.12],fuochi:[.22,.45],neve:[-.65,.40],pioggia:[-8,.05],braci:[1.1,.5]}[come];L.anim.push((dt,t)=>{for(let i=0;i<n;i++){let x=a.getX(i)+(Math.sin(t*1.1+F[i])*V[1]+(come==='petali'?.35:come==='pioggia'?-1.2:0))*dt,y=a.getY(i)+V[0]*(.6+(i%5)*.2)*dt;if(y<0)y=6.5;if(y>6.6)y=0;if(x>6.6)x=-6.6;else if(x<-6.6)x=6.6;a.setXYZ(i,x,y,a.getZ(i));}a.needsUpdate=true;});}
 /* ---------- costruire e scambiare ---------- */
 function luCrea(id){const D=LUO[id],g=new THREE.Group(),L={g,D,anim:[],fiamme:[]};
-  const c=mesh(new THREE.PlaneGeometry(46,23),new THREE.MeshBasicMaterial({map:slTex(1024,512,D.cielo),fog:false}),0,6.0,-15.5,g,true);c.renderOrder=-5;
+  const c=mesh(new THREE.PlaneGeometry(46,23),new THREE.MeshBasicMaterial({map:slTex(1024,512,D.cielo),fog:false}),0,6.0,-15.5,g,true);c.renderOrder=-5;L.cielo=c;
   const tx=slTex(1024,1024,D.terra),p=mesh(new THREE.CircleGeometry(9.5,64),mat(0xffffff,{map:tx,roughness:.95}),0,0,0,g,true);p.rotation.x=-Math.PI/2;p.receiveShadow=true;
   const t2=tx.clone();t2.needsUpdate=true;t2.wrapS=t2.wrapT=THREE.MirroredRepeatWrapping;t2.repeat.set(3,1.6);const f=mesh(new THREE.PlaneGeometry(57,30),mat(0xb8b8b8,{map:t2,roughness:.95}),0,-.03,-2,g,true);f.rotation.x=-Math.PI/2;
   D.metti((n,o)=>arr(g,'l_'+id+'.'+n,o),L);luAria(L,D.aria);
   for(const [x,y,z,s] of D.fiamme||[]){const o=new THREE.Mesh(new THREE.SphereGeometry(.05,4,3),new THREE.MeshBasicMaterial({color:0xff9a3a}));o.position.set(x,y,z);g.add(o);o.layers.disable(0);L.fiamme.push({o,s,up:-.42});}
   return L;}
+// in memoria restano gli ultimi tre: cieli e terreni degli altri si buttano (le forme no, sono piccole) e si ridisegnano se servono
+function luLibera(id){const K=LUOS.uso=(LUOS.uso||[]).filter(k=>k!==id);K.push(id);while(K.length>3){const k=K.shift(),L=LUOS.m[k];delete LUOS.m[k];if(L)L.g.traverse(o=>{const m=o.material;if(!m||o.userData.vera||o.userData.hull||m===OUT)return;if(m.map||o.isPoints){if(m.map)m.map.dispose();m.dispose();o.geometry.dispose();}});}}
 // vero se l'eroe ha un luogo suo. Si chiama a ogni cambio di eroe con la sala del piedistallo aperta
 function luoMetti(cls){const S=SALA.set.altare;if(!S||SALA.on!=='altare')return false;const id=cls.ferro?null:LUO[cls.id]?cls.id:null;
-  if(LUOS.on!==id||LUOS.t!==SALA.sal){const era=LUOS.on;LUOS.t=SALA.sal;if(era&&LUOS.m[era])S.g.remove(LUOS.m[era].g);LUOS.on=id;const L=id&&(LUOS.m[id]||(LUOS.m[id]=luCrea(id)));S.sala.visible=!L;if(L)S.g.add(L.g);
+  if(LUOS.on!==id||LUOS.t!==SALA.sal){const era=LUOS.on;LUOS.t=SALA.sal;if(era&&LUOS.m[era])S.g.remove(LUOS.m[era].g);LUOS.on=id;const L=id&&(LUOS.m[id]||(LUOS.m[id]=luCrea(id)));S.sala.visible=!L;if(L){S.g.add(L.g);luLibera(id);}
     const f=L?L.fiamme:S.fiamme,via=new Set(S.fiamme.concat(...Object.values(LUOS.m).map(q=>q.fiamme)));for(let i=FLMS.length-1;i>=0;i--)if(via.has(FLMS[i]))FLMS.splice(i,1);for(const q of f)FLMS.push(q);
     if(!S.luciSala)S.luciSala=S.luci;S.luci=L?L.D.luci:S.luciSala;
     if(L){const D=L.D;hemi.color.setHex(D.sole[0]);hemi.intensity=D.sole[1];sun.intensity=D.sole[2];sun.color.setHex(D.sole[3]);scene.background.setHex(D.f[0]);scene.fog.color.setHex(D.f[0]);scene.fog.near=D.f[1];scene.fog.far=D.f[2];}

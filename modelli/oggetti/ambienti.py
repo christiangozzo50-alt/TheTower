@@ -661,3 +661,5 @@ from zone_c import Z_OSSERVA,PAL_Z_OSSERVA,Z_TRONO,PAL_Z_TRONO,Z_VETTA,PAL_Z_VET
 from feste import FESTE,PAL_FESTE   # feste del calendario
 from sigillo import SIGILLO,PAL_SIGILLO   # l'altare del Sigillo, nei santuari
 from luoghi import CAV as L_CAVALIERE,PAL_CAV as PAL_L_CAVALIERE,SAM as L_SAMURAI,PAL_SAM as PAL_L_SAMURAI,NEG as L_NEGROMANTE,PAL_NEG as PAL_L_NEGROMANTE   # sfondi del piedistallo
+import luoghi2 as _l2   # gli altri dodici
+for _k,_v in (('BERSERKER','BER'),('LANCIERE','LAN'),('ARCIERE','ARC'),('ASSASSINO','ASS'),('MONACO','MON'),('DRUIDO','DRU'),('CRIOMANTE','GEL'),('MAGO','FUO'),('TEMPESTA','TEM'),('NINJA','NIN'),('PALADINO','PALA'),('ASTROMANTE','AST')): globals()['L_'+_k]=getattr(_l2,_v); globals()['PAL_L_'+_k]=getattr(_l2,'PAL_'+_v)
