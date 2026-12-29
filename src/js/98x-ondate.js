@@ -1,5 +1,5 @@
 /* =========================================================
-   COMBATTIMENTI PENSATI (per ora piani 1-10 della prima torre, da soli)
+   COMBATTIMENTI PENSATI (per ora piani 1-50 della prima torre, da soli)
    Prima i nemici comparivano tutti insieme e il piano diventava una mischia. Ora arrivano a gruppi piccoli, ognuno con uno schema,
    e in ogni gruppo ciascuno ha il suo compito:
    - scudo:    avanza parando i colpi da davanti. Si scavalca, si rompe la guardia con tre colpi, si para o si prende alle spalle
@@ -8,11 +8,13 @@
    - cura:     guarisce i compagni. Colpirlo interrompe la cura
    Il numero dei nemici per piano resta lo stesso di prima. In co-op, nell'orda e nei PvP non cambia niente.
    ========================================================= */
-const OND={P:null,n:0,t:0,sc:0,FINO:10};
+const OND={P:null,n:0,t:0,sc:0,FINO:50};
 const vivo=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.horde&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on&&!(FERRO&&T2.on)&&G.floor<=OND.FINO;
 /* ---------- gli schemi, piano per piano ----------
    tipo:ruolo@posto · tipi: s melma, g guardia, m stregone, b pipistrello · ruoli: c scudo, r spalle, t tiratore, h cura
    posto: F davanti, D dietro, C dal soffitto (sopra o quasi), P sulla piattaforma più vicina. Il numero è la distanza */
+// la parata e la scaraventata valgono in tutti i piani, anche dove le ondate non ci sono ancora
+const mosseOn=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!G.safe&&!MP.live()&&!MP.ghost&&!SPEC.on;
 const OND_T={s:'slime',g:'guard',m:'mage',b:'bat'},OND_R={c:'scudo',r:'spalle',t:'tiratore',h:'cura'};
 const OND_L=[null,
  's@F8 s@F11|s@F8 s@D8 s@F12|s@C3 s@C-3 s@F9',
@@ -25,12 +27,28 @@ const OND_L=[null,
  's@C3 s@C-3 s@F9|g:c@F8 m:h@F12 m:t@P|b@F7 g:r@F8|g:c@F8 g:r@D9',
  'g:c@F8 g:c@D8|b@F7 b@D7 m:t@P|g:r@F8 m:h@F12 s@C3|g:c@F8 g:r@F10 m:h@F13',null];
 const ondLeggi=q=>{const m=/^(\w)(?::(\w))?@([FDCP])(-?\d+)?$/.exec(q);return {k:OND_T[m[1]],r:OND_R[m[2]]||null,p:m[3],d:+(m[4]||9)};};
-// quando un avvenimento cambia i nemici del piano: gli stessi nemici, divisi in gruppi di tre o quattro
-// stregoni e guardie si distribuiscono uno per gruppo, così non capitano tre stregoni tutti insieme
-function ondDividi(q){const n=Math.max(1,Math.ceil(q.length/3.4)),W=Array.from({length:n},()=>[]),ord={guard:0,mage:1,bat:2,slime:3};q.slice().sort((a,b)=>(ord[a]??2)-(ord[b]??2)).forEach((k,i)=>W[i%n].push(k));
-  return W.map((A,g)=>{let sc=false;return A.map((k,j)=>{let r=null;if(k==='guard'){r=sc?'spalle':g%2?null:'scudo';sc=true;}else if(k==='mage')r='tiratore';const giu=g%3===2&&k==='slime';return {k,r,p:giu?'C':r==='tiratore'?(g%2?'P':'F'):g%3===1&&j%2?'D':'F',d:giu?(j%2?-3:3):r==='tiratore'?12:8+j*2};});});}
+/* ---------- gli altri piani (e quando un avvenimento cambia i nemici) ----------
+   Gli stessi nemici che il piano avrebbe avuto, divisi in gruppi: chi sta davanti, chi tira e chi disturba si distribuiscono uno per gruppo,
+   poi ogni gruppo prende uno schema. Lo stesso schema non capita due volte di fila. */
+const OND_F=new Set(['guard','knight','brute','fungus','scorpion','minotaur','salamander']),OND_S=new Set(['archer','mage','shaman','eye']),OND_G={brute:3,minotaur:3,fungus:2,knight:2};
+const ondCap=f=>f<11?3.4:f<25?3.8:f<40?4.3:4.8;
+function ondDividi(q,f){const n=Math.max(1,Math.ceil(q.length/ondCap(f))),W=Array.from({length:n},()=>[]),cl=k=>OND_F.has(k)?0:OND_S.has(k)?1:2,mesc=A=>{for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A;};
+  // i più grossi per primi, sempre nel gruppo che per ora ha meno di quel genere
+  const Q=mesc(q.slice()).sort((a,b)=>cl(a)-cl(b)||(OND_G[b]||1)-(OND_G[a]||1)),peso=(A,k)=>A.filter(x=>cl(x)===cl(k)).length*3+A.length+A.reduce((t,x)=>t+(OND_G[x]||0),0)*.4+(A.includes(k)?.5:0);
+  for(const k of Q){let b=W[0],m=1e9;for(const A of W){const p_=peso(A,k);if(p_<m){m=p_;b=A;}}b.push(k);}
+  W.sort((a,b)=>a.reduce((t,x)=>t+(OND_G[x]||1),0)-b.reduce((t,x)=>t+(OND_G[x]||1),0));   // si comincia dal gruppo più leggero
+  let pr='';const dal=mesc(W.map((_,i)=>i)).filter(i=>W[i].includes('mage')&&W[i].some(k=>OND_F.has(k))).slice(0,f<20?1:2);
+  return W.map((A,g)=>{const fr=A.filter(k=>cl(k)===0).length,ti=A.filter(k=>cl(k)===1).length,L=[];if(fr&&ti)L.push('muro','torre');if(A.length>2)L.push('tenaglia');if(A.some(k=>/^(slime|spider|shade|imp)$/.test(k)))L.push('agguato');if(!L.length)L.push('muro');
+    const sch=pick(L.length>1?L.filter(x=>x!==pr):L);pr=sch;let sc=A.includes('knight'),cu=false,a=0,b=0;
+    return A.map((k,j)=>{const c=cl(k);let r=null,p='F',d;
+      if(k==='guard'){r=sc?(b++?null:'spalle'):'scudo';sc=true;}
+      if(k==='mage'){r=!cu&&dal.includes(g)?'cura':'tiratore';if(r==='cura')cu=true;}else if(k==='archer')r='tiratore';
+      if(c===0)d=7.5+(a++)*2.2;else if(c===1){d=12+(j%3);if(sch==='torre'&&r!=='cura')p='P';}else d=8+(j%3)*2;
+      if(sch==='tenaglia'&&j%2&&r!=='cura')p='D';
+      if(sch==='agguato'&&/^(slime|spider|shade|imp)$/.test(k)){p='C';d=(j%2?-1:1)*(3+j%3);}
+      return {k,r,p,d};});});}
 function ondPiano(f){OND.P=null;OND.n=0;if(!vivo()||!G.queue.length||G.queue[0]==='boss')return;
-  const S_=OND_L[f],P_=S_&&!G.event?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue);
+  const S_=OND_L[f],P_=S_&&!G.event?S_.split('|').map(w=>w.split(' ').map(ondLeggi)):ondDividi(G.queue,PD(f));
   OND.P=P_;G.queue=P_.flat().map(e=>e.k);OND.t=Math.max(.9,Math.min(6,G.spawnT||0));OND.sc=0;G.spawnT=1e9;}
 function ondPosto(o){const L=-HALF+2,R=GATE_X-2,s=P.x-L>R-P.x?-1:1;   // "davanti" è il lato con più spazio
   if(o.p==='P'){const S_=G.solids.filter(q=>q.x2-q.x1>2&&q.y2<3.5).map(q=>({q,d:Math.abs((q.x1+q.x2)/2-P.x)})).filter(z=>z.d>4).sort((a,b)=>a.d-b.d)[0];if(S_){const q=S_.q;return {x:clamp(P.x+s*9,q.x1+.9,q.x2-.9),y:q.y2,q};}return {x:clamp(P.x+s*11,L,R),y:0};}
@@ -44,7 +62,7 @@ const _sfOnd=startFloor;startFloor=function(f){OND.P=null;const r=_sfOnd.apply(t
 const _ufOnd=updFloor;updFloor=function(dt){if(OND.P&&vivo()&&!P.dead){
     if(OND.n>=OND.P.length||!G.queue.length)OND.P=null;
     else if(!scenaFerma()){const v=G.enemies.filter(e=>!e.dead&&!e.thief&&!e.champ).length;OND.sc+=dt;G.spawnT=1e9;
-      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=1&&OND.sc>1.5||OND.sc>22&&v<=3){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
+      if(OND.n===0){if((OND.t-=dt)<=0)ondEntra();}else if(v<=(PD(G.floor)<25?1:2)&&OND.sc>1.5||OND.sc>(PD(G.floor)<25?22:16)&&v<=3){if(OND.t<=0)OND.t=v?1.1:.75;else if((OND.t-=dt)<=0){OND.t=0;ondEntra();}}}}
   return _ufOnd.apply(this,arguments);};
 
 /* ---------- i ruoli ---------- */
@@ -79,8 +97,9 @@ function ruoloMuovi(e,dt){const r=e.ruolo;
     // finché ha qualcuno da curare non attacca: attacca solo quando resta solo
     if(e.state==='move'&&e.cd<.3&&G.enemies.some(o=>o!==e&&!o.dead&&o.type!=='bat'))e.cd=.3;}
   return false;}
-const _ueOnd=updEnemy;updEnemy=function(e,dt){if(!e||e.net||e.dead||e.pvp!=null||!e.ond&&!e.lancio||!vivo())return _ueOnd.apply(this,arguments);
-  if(e.lancio)return lancioMuovi(e,dt);
+const _ueOnd=updEnemy;updEnemy=function(e,dt){if(!e||e.net||e.dead||e.pvp!=null||!e.ond&&!e.lancio)return _ueOnd.apply(this,arguments);
+  if(e.lancio){if(mosseOn())return lancioMuovi(e,dt);e.lancio=null;}
+  if(!vivo())return _ueOnd.apply(this,arguments);
   if(e.spawnT>0||scenaFerma())return _ueOnd.apply(this,arguments);
   if(e.scende){if(e.y<1){e.scende=0;e.giuT=0;}else if(e.state==='move'&&ruoLibero(e)){ruoTempi(e,dt);e.face=e.scende;e.vx=e.scende*3.6;e.vy+=GRAV*dt;moveBody(e,dt);return;}}
   if(e.ruolo&&ruoloMuovi(e,dt))return;
@@ -107,11 +126,15 @@ Object.assign(CN_I,{scudo:'<path d="M12 2 20 5v7c0 5-4 8.500-8 10-4-1.500-8-5-8-
  salto:'<path d="M3 19c1-12 14-14 17-3" fill="none" stroke="#ffd27a" stroke-width="2.4"/><path d="m16 13.500 4.300 3.500 1.200-5.500" fill="none" stroke="#ffd27a" stroke-width="2.4"/><circle cx="11.500" cy="18.500" r="2.600" fill="#7ff0e4"/>',
  parata:'<path d="M4 20 18 6M14.500 4.500l5 5" stroke="#dfe5ec" stroke-width="2.800"/><path d="M6 4l1.500 3M3 8.500l3.200 1M10.500 2.500v3.200" stroke="#ffe14a" stroke-width="2"/>',
  botte:'<circle cx="13" cy="13" r="8" fill="#8a5a34" stroke="#3c3c44" stroke-width="2"/><path d="M13 5v16M5 13h16" stroke="#5a3820" stroke-width="1.400"/><path d="M1 9h3M0 13h3.500M1 17h3" stroke="#ffd27a" stroke-width="1.800"/>',
+ bombarda:'<path d="M3 13 17 6l3 5-13 7z" fill="#8a8f99" stroke="#3c3c44" stroke-width="1.4"/><circle cx="8" cy="18" r="4" fill="#8a5a34" stroke="#3c3c44" stroke-width="1.6"/><path d="m20 3 .8 2.600M23 6l-2 1" stroke="#ffc35a" stroke-width="1.800"/>',libreria:'<path d="M5 3h13v18H5z" fill="#7a5230" stroke="#3a2614" stroke-width="1.400"/><path d="M7 5h2v4H7zM10 5h2v4h-2zM14 5h2v4h-2zM8 11h2v4H8zM12 11h3v4h-3zM7 17h3v3H7zM13 17h2v3h-2z" fill="#d8a45a"/>',
+ cande:'<path d="M12 9v11M7 20.500h10M5 10c0 4 14 4 14 0" fill="none" stroke="#c8ccd8" stroke-width="2"/><path d="M12 1.500c2 2.500 1.800 5 0 6-1.800-1-2-3.500 0-6zM5 4c1.500 2 1.300 4 0 5-1.300-1-1.500-3 0-5zM19 4c1.500 2 1.300 4 0 5-1.300-1-1.500-3 0-5z" fill="#ffc35a"/>',
  farina:'<path d="M7 9c-4 4-4 12 5 12s9-8 5-12z" fill="#d8c49a"/><path d="M8 8.500h8M9 8 7.500 4.500h9L15 8" fill="none" stroke="#a8875a" stroke-width="1.800"/><circle cx="19.500" cy="5" r="2" fill="#f3ead7"/><circle cx="4.500" cy="6" r="1.500" fill="#f3ead7"/>'});
 {const inizio={scudo:['scudo','Guardie con lo scudo','Da davanti parano: saltale, colpiscile alle spalle o spezza lo scudo con tre colpi.'],
   curatore:['cura','Stregone verde','Cura i compagni. Colpiscilo per primo: la cura si interrompe.'],spalle:['salto','Occhio alle spalle','Alcune guardie ti saltano dietro: quando vedi il «!» girati o schiva.'],
-  agguato:['salto','Agguato!','A volte arrivano dal soffitto: guarda anche in alto.'],botte:['botte','La botte rotola','Colpiscila: travolge tutti quelli che trova davanti.'],farina:['farina','Sacco di farina','Colpiscilo: chi è nella nuvola resta accecato e non attacca.']};
+  agguato:['salto','Agguato!','A volte arrivano dal soffitto: guarda anche in alto.'],botte:['botte','La botte rotola','Colpiscila: travolge tutti quelli che trova davanti.'],farina:['farina','Sacco di farina','Colpiscilo: chi è nella nuvola resta accecato e non attacca.'],
+  bombarda:['bombarda','La bombarda è carica','Colpiscila: la palla attraversa la stanza e travolge tutti.'],libreria:['libreria','Libreria pericolante','Colpiscila e spostati: cade in avanti su chi ha davanti.'],
+  spore:['farina','Funghi soporiferi','Colpiscili: le spore addormentano chi è nella nuvola.'],candelabro:['cande','Candelabro','Buttalo giù: lascia a terra una striscia di fuoco.']};
  for(const k in inizio){const [i,t,x]=inizio[k];GU_T[k]={d:'inizio',i,t,x:()=>x};}
- GU_T.parata={d:'inizio',i:'parata',t:'Nuova mossa: la parata',x:()=>tkT('Levetta <b>giù</b> + <b>Schivata</b> mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.',`<b>Giù</b> + ${kl('dash')} mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.`),se:()=>vivo()&&G.floor>=2&&!PRY.fatte,tasto:'dash'};
- GU_T.lancio={d:'inizio',i:'botte',t:'Scaraventali!',x:()=>'Colpisci un nemico <b>stordito</b>: vola via e travolge gli altri.',se:()=>vivo()&&G.floor>=3&&PRY.fatte>0};
- GU_HZ.botte='botte';GU_HZ.farina='farina';}
+ GU_T.parata={d:'inizio',i:'parata',t:'Nuova mossa: la parata',x:()=>tkT('Levetta <b>giù</b> + <b>Schivata</b> mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.',`<b>Giù</b> + ${kl('dash')} mentre arriva il colpo: lo respingi e stordisci chi ti ha attaccato.`),se:()=>mosseOn()&&G.floor>=2&&!PRY.fatte,tasto:'dash'};
+ GU_T.lancio={d:'inizio',i:'botte',t:'Scaraventali!',x:()=>'Colpisci un nemico <b>stordito</b>: vola via e travolge gli altri.',se:()=>mosseOn()&&G.floor>=3&&PRY.fatte>0};
+ GU_HZ.botte='botte';GU_HZ.farina='farina';for(const k of ['bombarda','libreria','spore','candelabro'])GU_HZ[k]=k;}

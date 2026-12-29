@@ -92,7 +92,7 @@ const _spSpt=specProps;specProps=function(m){_spSpt.apply(this,arguments);if(!SP
   for(const [i,k,x,rw,st] of m.hz){const h=G.haz.find(q=>q.i===i);if(!h||(h.state||0)===st)continue;
     try{if(k==='barile'){if(st===1&&h.state===0){h.state=1;h.t=99;try{scMiccia(h);}catch(e){}}else if(st>=2)sptBarile(h);}
       else if(k==='lampadario'){if(st===1&&h.state===0){h.state=1;h.vy=0;}else if(st>=2&&h.state<2)sptLampadario(h);}
-      else if((k==='botte'||k==='farina')&&h.state===0&&st===1)hzTrigger(h,x<0?1:-1,null,true);
+      else if(VIV_K.has(k)&&h.state===0&&st===1)hzTrigger(h,x<0?1:-1,null,true);
       else if(k==='muro'&&h.state===0&&st>=1){h.state=st;if(h.slab){h.g.remove(h.slab);burst(h.x,1.5,0x8a8279,36,8,3,0.6,-2.7);}}}catch(e){}}};
 function sptBarile(h){if(h.state===2)return;h.state=2;levelGroup.remove(h.g);try{scScoppio(h);}catch(e){}}
 function sptLampadario(h){h.state=2;h.g.position.y=0.15;h.g.rotation.z=0.12;h.t=4;}
