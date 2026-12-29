@@ -102,7 +102,7 @@ function fstCieloTick(dt){const C=FST.cie;if(!C)return;if(!C.m.parent||G.scene!=
 CNT.festa=fstStanza;CNT.addobba=fstAddobba;
 const _azFst=buildDecor;buildDecor=function(){for(const m of winMats)m.color.setHex(0xffffff);return _azFst.apply(this,arguments);};
 /* ---------- il seminterrato: ghirlande fra i pilastri, palloncini e la bancarella dell'Anno Nuovo ---------- */
-const FST_X=5.0;
+const FST_X=5.0,CONT_X=2.1,CONT_Y=4.42;
 if(fstOn()){cvCarica('feste').then(()=>{if(!CV_PAL.feste)return;const g=new THREE.Group();cellarG.add(g);SEM.mob.add(g);const c=CANT.col,liev=q=>q.traverse(o=>{o.castShadow=false;});FST.cel=g;
     for(let i=1;i<c.length;i++)arr(g,'feste.festone',{p:[(c[i-1]+c[i])/2,4.05,-2.35],k:[(c[i]-c[i-1])/9.2,.62,.8],poi:liev});
     const b=new THREE.Group();b.position.set(FST_X,0,-1.35);g.add(b);arr(b,'feste.bancofesta',{k:.86});arr(g,'feste.palloncini',{p:[-4.4,0,-2.2],k:.72,col:{stoffa:0x3fa8d8,iride:0xd02a3c}});arr(g,'feste.bottigliona',{p:[11.9,0,-2.2],k:.55});
@@ -110,10 +110,21 @@ if(fstOn()){cvCarica('feste').then(()=>{if(!CV_PAL.feste)return;const g=new THRE
     const B=fstBimboModello(b);B.g.position.set(.05,1.02*.86,-.02);B.g.scale.setScalar(.92);
     // insegna con l'anno nuovo
     const [cn,x]=cv(192,56);x.fillStyle='#7c1226';x.fillRect(0,0,192,56);x.strokeStyle='#f2c04a';x.lineWidth=4;x.strokeRect(3,3,186,50);x.fillStyle='#ffe08a';x.font='bold 30px "Pixelify Sans", monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('BUON '+fstAnno(),96,30);const t=new THREE.CanvasTexture(cn);t.magFilter=THREE.NearestFilter;mesh(new THREE.PlaneGeometry(1.75,.51),new THREE.MeshBasicMaterial({map:t}),0,2.62,.42,b,true);
+    fstContatore(g);
     let bt=2;cellarAnims.push((dt,tm)=>{B.saluta(tm);if(G.state!=='cellar')return;if((bt-=dt)<0){bt=rand(1.6,4);const X=P.x+rand(-9,9);burst(X,5.2,pick(FST_C),3,1.2,.4,.12,rand(-1.5,1));}});});
   {const ri=mesh(new THREE.TorusGeometry(1.0,.035,8,48),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false}),FST_X,.03,-.55,cellarG,true);ri.rotation.x=Math.PI/2;ri.scale.set(1,.55,1);SEM.mob.add(ri);
-    INTER.push({id:'festa',x:FST_X,y:3.0,name:'Bancarella dell\'Anno Nuovo',sub:()=>`${FSS.n} lenticchie d'oro · ${fstFine()}`,ring:ri,act:()=>fstApri()});$('interLabels').textContent='';}}
+    INTER.push({id:'festa',x:FST_X,y:3.0,name:'Bancarella',sub:()=>`${FSS.n} lenticchie d'oro · ${fstFine()}`,ring:ri,act:()=>fstApri()});$('interLabels').textContent='';}}
 const fstFine=()=>{const g=fstGiorni();return g<=0?'ultimo giorno':g===1?'finisce domani':`finisce tra ${g} giorni`;};
+/* ---------- il conto alla rovescia: mezzanotte del 31, con l'ora del telefono o del computer ---------- */
+const fstMezz=()=>+new Date(fstAnno(),0,1);
+function fstContatore(par){if(FST.k!=='capodanno')return;const g=new THREE.Group();g.position.set(CONT_X,CONT_Y,-1.35);par.add(g);arr(g,'feste.contatore',{k:.94});
+  const [cn,x]=cv(352,100),t=new THREE.CanvasTexture(cn),m=new THREE.MeshBasicMaterial({map:t});t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(2.80*.94,.77*.94),m,0,0,.085,g,true);
+  let ul='',ub=-1;const riga=(q,y,c,f)=>{x.fillStyle=c;x.font=`bold ${f}px "Pixelify Sans", monospace`;x.textAlign='center';x.textBaseline='middle';x.fillText(q,176,y);},due=n=>String(n).padStart(2,'0');
+  const disegna=()=>{const s=Math.ceil((fstMezz()-Date.now())/1000),fatto=s<=0||new Date().getMonth()===0,k=fatto?'ok'+Math.floor(Date.now()/600)%2:s;if(k===ul)return;ul=k;x.fillStyle='#150d18';x.fillRect(0,0,352,100);
+    if(fatto){riga('BUON ANNO!',26,'#ff8ac0',24);riga(String(fstAnno()),66,k==='ok1'?'#ffe08a':'#ffb43a',56);}
+    else{const g=Math.floor(s/86400),h=Math.floor(s/3600)%24,mi=Math.floor(s/60)%60,se=s%60;if(s<=10){riga(String(s),52,s%2?'#ff5a6a':'#ffe08a',88);if(s!==ub&&G.state==='cellar'&&audioOk())note(s===1?880:587,{dur:.14,vol:.09,type:'triangle'});ub=s;}
+      else{riga('MANCANO AL '+fstAnno(),19,'#ff8ac0',20);riga((g?g+'g ':'')+[h,mi,se].map(due).join(':'),62,'#ffe08a',g?46:58);}}t.needsUpdate=true;};
+  FST.conta=disegna;disegna();document.fonts&&document.fonts.ready.then(()=>{ul='';disegna();});let q=0;cellarAnims.push(dt=>{if((q-=dt)<0){q=.1;disegna();}});}
 /* ---------- finestra della bancarella ---------- */
 const FST_ICO='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#b8862c" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/><path fill="#f2c04a" d="M5 3h6v1h1v1h1v5h-1v2h-1v1H5v-1H4v-2H3V5h1V4h1z"/><path fill="#fff0b4" d="M5 5h3v1H6v2H5z"/></svg>';
 const fstEl=document.createElement('section');fstEl.className='screen';fstEl.id='festa';fstEl.hidden=true;fstEl.setAttribute('role','dialog');fstEl.setAttribute('aria-label','Bancarella della festa');document.body.appendChild(fstEl);

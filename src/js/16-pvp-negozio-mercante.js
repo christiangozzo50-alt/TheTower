@@ -195,10 +195,11 @@ mpMsg=function(m,from){if(m.t==='afx'){const pid=MP.host?from:m.pid;if(MP.host){
 if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{replayAbility:(pid,n,id)=>replayAbility(MP.players.get(pid),n,id),CLASSES});
 
 /* ---------- pulizia: corpi, pezzi e sangue spariscono dopo un po' per non appesantire il gioco ---------- */
-const CORPSE_T=5,CORPSE_BOSS_T=9,CHUNK_T=4;
+const CORPI_MAX=10,CHUNK_T=4;   // i corpi restano fino a fine piano, dieci al massimo: all'undicesimo sprofonda il più vecchio
 const _ucT=updCorpses;
+function corpiConta(){const L=G.corpses.filter(c=>c.giu==null&&!c.gone);if(L.length>CORPI_MAX)L.sort((a,b)=>b.t-a.t).slice(0,L.length-CORPI_MAX).forEach(c=>{c.giu=Math.max(c.t,1.5);});}
 updCorpses=function(dt){_ucT(dt);let any=false;
-  for(const c of G.corpses){const life=c.e.type==='boss'?CORPSE_BOSS_T:CORPSE_T;if(c.t<life)continue;const r=c.e.parts.root,k=Math.min(1,(c.t-life)/1.2);
+  for(const c of G.corpses){if(c.mn||c.giu==null||c.t<c.giu)continue;const r=c.e.parts.root,k=Math.min(1,(c.t-c.giu)/1.2);
     r.position.y=c.e.y+(c.e.parts.rig?0.2*(c.e.sc||1):c.e.w*0.45)-k*1.4;   // il corpo sprofonda nel pavimento
     if(k>=1){scene.remove(r);disposeObj(r);c.gone=true;any=true;}}
   if(any)G.corpses=G.corpses.filter(c=>!c.gone);};

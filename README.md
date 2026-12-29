@@ -148,6 +148,7 @@ Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py
 - **Capodanno** (29 dicembre - 6 gennaio): addobbi su tutti i piani normali e nel seminterrato, fuochi alle finestre, cappelli ai nemici, l'Anno Vecchio (decide chi ospita), razzi dai barili.
 - **Lenticchie d'oro**: salvataggio `feste`; un quarto dei nemici ne lascia una, i guardiani 8, l'Anno Vecchio 12. A festa finita diventano rubini, 5 l'una.
 - **Premi** (`FST_PREMI`): skin `gala` per l'eroe in uso e quattro cosmetici. Hanno `festa`, quindi restano fuori da bottega e regali.
+- **Conto alla rovescia** nel seminterrato (`fstContatore`): mezzanotte del 31 con l'ora del dispositivo, poi «Buon anno» fino al 6.
 - Modelli: `modelli/oggetti/feste.py` e `VEGLIONE` in `temi.py`, cotti in `eroi/c_feste-4.bin`. Dopo la pubblicazione, se cambia il file, cambia anche il numero.
 - Per una festa nuova: una voce in `FESTE`, i suoi pezzi, i suoi premi.
 

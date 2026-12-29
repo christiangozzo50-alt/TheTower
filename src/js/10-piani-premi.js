@@ -86,8 +86,10 @@ function openChest(c){
     dropXP(c.x,c.y+1.2,40+f*6);
     for(let i=0;i<n;i++){const rr=rollRarity(f,mR+(i===0&&f>=15?1:0)),wp=nv&&n>1?i===0:Math.random()<1-0.5*GEAR_RARO;loot.push(wp?makeWeapon(G.cls.weapon,rr,f):makeGear(pick(Object.keys(GEAR)),rr,f));}
     burst(c.x,c.y+1,0xffd27a,40,8,6,0.4);shake(0.3);if(f>=TOP_FLOOR)winGame();}
-  else if(r<(novice()?0.45:0.70)){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
-  else if(r<0.75&&Math.random()>=GEAR_RARO){dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');return;}
+  // forziere del piano: quasi sempre rubini, bende o esperienza; un oggetto solo una volta su cinque (una su tre per chi comincia)
+  else if(!c.bonus){const q=Math.random(),og=novice()?.33:.2;
+    if(q<og)loot.push(Math.random()<1-0.5*GEAR_RARO?makeWeapon(G.cls.weapon,rollRarity(f,novice()?1:0),f):makeGear(pick(Object.keys(GEAR)),rollRarity(f,novice()?1:0),f));
+    else{const z=(q-og)/(1-og);if(z<.42)avvMonete(c.x,(c.y||0)+1,12,Math.round(rand(14,24)+f*.5));else if(z<.70){spawnBandage(c.x-.7,c.y||0);if(Math.random()<.4)spawnBandage(c.x+.7,c.y||0);popNum(c.x,c.y+1.8,'Bende!','heal');}else{dropXP(c.x,c.y+1,12+f*3);popNum(c.x,c.y+1.8,'Esperienza!','xp');}return;}}
   else if(r<0.75)loot.push(makeGear(pick(Object.keys(GEAR)),rollRarity(f,novice()?1:minR),f));
   else loot.push(makeWeapon(G.cls.weapon,rollRarity(f,novice()?1:minR),f));
   loot.forEach((o,i)=>dropItem(o,c.x,c.y+0.9,i,loot.length));
@@ -330,7 +332,7 @@ function startFloor(f){if(f>UNL.best){UNL.best=f;saveUnl();checkUnlocks();}
   if(safeG){scene.remove(safeG);formeVia(safeG);safeG=null;}G.safe=isSafeFloor(f);$('prompt').hidden=true;$('bUse').hidden=true;
   if(G.safe){buildSafeRoom();G.cleared=true;P.hp=S.maxHp;P.stam=S.stamMax;}
   else if(isBossFloor(f)){const nb=1.7*bendeMul(f);for(let i=0;i<Math.floor(nb);i++)placeBandage();if(Math.random()<nb%1)placeBandage();}else{if(PD(f)===3||PD(f)===4||Math.random()<0.204*bendeMul(f))placeBandage();   // ai piani 3 e 4 una benda c'è sempre
-    if(Math.random()<(novice()?0.3:0.08))placeChest(false);}
+    if(Math.random()<(novice()?0.15:0.04))placeChest(false);}
   const z=ZONES[zoneIndex(f)],boss=isBossFloor(f);$('floorNum').innerHTML=PNh(f);$('zoneName').textContent=z.name;
   const ban=$('banner');ban.classList.remove('show','boss');void ban.offsetWidth;
   if(G.safe){$('b1').textContent='Santuario';$('b2').textContent='Piano sicuro: potenzia la classe e cambia equipaggiamento';MUS.mood='safe';}

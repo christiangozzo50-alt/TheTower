@@ -4,10 +4,10 @@
    Non cambia niente nel gioco: esperienza, monete e conteggi arrivano da killEnemy, come sempre. I colpi critici continuano a far
    esplodere il nemico, e l'ultimo colpo al rallentatore resta com'era: di là non si passa.
    MN_U: corpi con scheletro umano · MN_C: creature · MN_F: abitanti della Torre di Ferro (vengono prima).
-   Ogni voce: D quanto dura la caduta · f(M,u,dt,N) la muove, u = secondi dal colpo. Dopo MN.resta secondi il corpo sprofonda.
+   Ogni voce: D quanto dura la caduta · f(M,u,dt,N) la muove, u = secondi dal colpo. Il corpo resta lì; sprofonda quando ce ne sono più di dieci (corpiConta, in 16).
    #morti-prima nell'indirizzo riporta quelle vecchie.
    ========================================================= */
-const MN={on:!/morti-prima/.test(location.hash),resta:3.0,geo:new Map(),fila:new Set()};
+const MN={on:!/morti-prima/.test(location.hash),geo:new Map(),fila:new Set()};
 const mnA=new THREE.Vector3(),mnB=new THREE.Vector3(),MN_GIU=new THREE.Vector3(0,-1,0),mnT=()=>MN.tmp||(MN.tmp=ankPosa());
 /* ---------- smontare un corpo ----------
    La pelle è una sola e si stirerebbe fra un pezzo e l'altro: la si taglia una volta per tipo, ogni triangolo all'osso che lo muove di più. */
@@ -134,16 +134,29 @@ function mnNuova(c){const e=c.e,p=e&&e.parts;if(!MN.on||!p||!p.root||e.type==='b
   if(R){if(R.vv)vvOff(R.vv.L);M.ini=ankCattura(R,ankPosa());R.model.rotation.y=M.f*Math.PI/2;R.model.scale.x=M.f*Math.abs(R.model.scale.x);if(E.rompe&&!mnSmonta(M))return null;}
   return M;}
 function mnPasso(M,c,dt){M.t+=dt;c.t+=dt;const p=M.p,E=M.E,r=M.root,e=M.e;
+  // caduto da un pezzo: non si ricalcola più niente, resta com'è finché non tocca a lui sprofondare
+  if(M.ferma){if(c.giu!=null){const k=Math.max(0,(c.t-c.giu)/.8);r.position.y=M.yf-k*k*1.2;if(k>=1)mnVia(M);}return;}
   // il colpo lo spinge ancora un poco, poi l'attrito lo ferma
   if(!E.libero){const x=M.x+M.vx*dt;if(x>G.bounds.left+.5&&x<rightBound(e)-.5)M.x=x;else M.vx=0;M.vx*=Math.exp(-dt*(M.tg?(E.scivola?2.4:9):1.2));M.gy=groundAt(M.x,M.y);
     if(M.y>M.gy+.001){M.vy-=30*dt;M.y+=M.vy*dt;if(M.y<=M.gy){M.y=M.gy;M.vy=0;if(!M.tg)M.tg=M.t;}}}
   r.position.set(M.x,M.y,M.z0);const fl=Math.max(0,1-M.t/.16);for(const m of p.mats){if(!m.emissive)continue;if(fl>0&&!SETTINGS.calm){m.emissive.setHex(0xffffff);m.emissiveIntensity=.8*fl;}else if(m.userData.baseE){m.emissive.copy(m.userData.baseE);m.emissiveIntensity=(m.userData.baseI==null?1:m.userData.baseI)*M.luce;}else if(fl>0||m.emissiveIntensity>.02&&!M.spento)m.emissiveIntensity=0;}if(fl<=0)M.spento=1;
-  if(!M.ferma){E.f(M,M.t,dt,M.N);if(M.pz.length)mgPezzi(M,dt);}
+  E.f(M,M.t,dt,M.N);if(M.pz.length)mgPezzi(M,dt);
   if(!c.pool&&M.t>.45&&M.tg&&M.t>M.tg+.12&&G.scene==='tower'&&!E.via){c.pool=1;splat('floor',M.x,M.gy+.022,rand(-.25,.25),bloodOf(e),3.0,0,0);}
   e.x=M.x;e.y=M.y;if(M.fine||E.via&&M.t>E.D){mnVia(M);return;}
-  if(M.t>E.D+MN.resta){const k=(M.t-E.D-MN.resta)/.8;r.position.y-=k*k*1.2;if(k>=1)mnVia(M);}}
+  if(M.tg&&M.t>Math.max(E.D,M.tg)+1.8&&(M.gy<=.01||c.giu!=null)){M.ferma=1;M.yf=r.position.y;try{mnFondi(M);}catch(x){console.warn('corpo',e.type,x);}}}
+// un corpo fermo pesa poco: niente ombra, e i pezzi rigidi con lo stesso materiale diventano un disegno solo
+function mnFondi(M){const root=M.root,by=new Map(),inv=new THREE.Matrix4(),V=new THREE.Vector3(),N3=new THREE.Matrix3(),R=[];root.updateMatrixWorld(true);inv.copy(root.matrixWorld).invert();
+  const vis=(o,f)=>{if(!o.visible)return;f(o);for(const c of o.children)vis(c,f);};vis(root,o=>{if(!o.isMesh)return;o.castShadow=false;const g=o.geometry,a=g.attributes;if(o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||!a.position||g.morphAttributes&&g.morphAttributes.position||o.children.some(c=>c.isMesh))return;
+    const k=o.material.uuid+'|'+o.renderOrder+'|'+o.receiveShadow+'|'+Object.keys(a).sort().map(n=>n+a[n].itemSize+(n==='position'||n==='normal'?'':a[n].array.constructor.name+a[n].normalized)).join();if(!by.has(k))by.set(k,[]);by.get(k).push(o);});
+  for(const L of by.values()){if(L.length<2)continue;let n=0,m=0;for(const o of L){n+=o.geometry.attributes.position.count;m+=optTratto(o.geometry)[1];}const at=L[0].geometry.attributes,g=new THREE.BufferGeometry(),A={},id=n>65535?new Uint32Array(m):new Uint16Array(m);for(const k in at)A[k]=new(k==='position'||k==='normal'?Float32Array:at[k].array.constructor)(n*at[k].itemSize);
+    let b=0,w=0;for(const o of L){const q=o.geometry.attributes,c=q.position.count,X=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),fl=X.determinant()<0;N3.getNormalMatrix(X);
+      for(let i=0;i<c;i++){V.fromBufferAttribute(q.position,i).applyMatrix4(X).toArray(A.position,(b+i)*3);if(q.normal)V.fromBufferAttribute(q.normal,i).applyMatrix3(N3).normalize().toArray(A.normal,(b+i)*3);}
+      for(const k in q)if(k!=='position'&&k!=='normal'){const z=q[k].itemSize,S_=q[k].array;if(q[k].isInterleavedBufferAttribute)return;for(let i=0;i<c*z;i++)A[k][b*z+i]=S_[i];}
+      const I=o.geometry.index,[s,l]=optTratto(o.geometry);for(let i=s;i<s+l;i+=3){const t=j=>b+(I?I.getX(j):j);id[w++]=t(i);id[w++]=t(fl?i+2:i+1);id[w++]=t(fl?i+1:i+2);}b+=c;}
+    for(const k in A)g.setAttribute(k,k!=='position'&&k!=='normal'&&at[k].isFloat16BufferAttribute?new THREE.Float16BufferAttribute(A[k],at[k].itemSize):new THREE.BufferAttribute(A[k],at[k].itemSize,k!=='position'&&k!=='normal'&&at[k].normalized));g.setIndex(new THREE.BufferAttribute(id,1));g.computeBoundingSphere();R.push([L,g]);}
+  for(const [L,g] of R){const o=L[0],m=new THREE.Mesh(g,o.material);m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;m.userData.skipOl=true;root.add(m);for(const q of L)q.visible=false;}}
 function mnVia(M){M.fine=1;scene.remove(M.root);disposeObj(M.root);}
-const _ucMn=updCorpses;updCorpses=function(dt){let ce=false;for(const c of G.corpses){if(c.mn===undefined)try{c.mn=mnNuova(c);}catch(x){console.warn('morte',c.e&&c.e.type,x);c.mn=null;}if(c.mn)ce=true;}if(!ce)return _ucMn.apply(this,arguments);
+const _ucMn=updCorpses;updCorpses=function(dt){corpiConta();let ce=false;for(const c of G.corpses){if(c.mn===undefined)try{c.mn=mnNuova(c);}catch(x){console.warn('morte',c.e&&c.e.type,x);c.mn=null;}if(c.mn)ce=true;}if(!ce)return _ucMn.apply(this,arguments);
   const T=G.corpses,mie=T.filter(c=>c.mn);G.corpses=T.filter(c=>!c.mn);_ucMn.apply(this,arguments);for(const c of mie){try{mnPasso(c.mn,c,dt);}catch(x){console.warn('morte',c.e.type,x);mnVia(c.mn);}if(!c.mn.fine)G.corpses.push(c);}};
 // il folletto che scoppia da sé è già scoppiato: niente corpo
 const _ibMn=impBoom;impBoom=function(e){e.scoppiato=1;return _ibMn.apply(this,arguments);};

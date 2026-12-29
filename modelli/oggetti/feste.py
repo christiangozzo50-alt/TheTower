@@ -68,6 +68,19 @@ def bottigliona():
     P=Pezzo('bottigliona'); bott(P,(0,0,0),None,3.6,False); P.add(tubo([(0,2.35,0),(.08,2.75,.05),(.0,3.05,.0)],[.10,.18,.06],9,8),'bianco')
     for i in range(16): a=i*2.4; r=.12+.030*i; pal(P,(math.cos(a)*r,2.55+.045*i+.10*(i%3),math.sin(a)*r*.6),.035+.03*((i*.6)%1),'bianco',6,i%3==0)
     coccarda(P,(0,1.62,.28),.24,'stoffa'); return P,1700
+def contatore():
+    """tabellone del conto alla rovescia: appeso a due catene, lampadine tutt'intorno e cinque stelle in cima. Le cifre le scrive il gioco (z .085)"""
+    P=Pezzo('contatore'); P.add(B((0,0,-.02),(3.3,1.24,.12),.04),'cuoio'); P.add(B((0,0,.02),(3.14,1.08,.10),.03),'oro'); P.add(B((0,0,.035),(2.82,.78,.09),.01),'scuro',ol=False)
+    for s in(-1,1):
+        catena(P,(s*1.35,.60,0),(s*1.35,1.95,0),9,.045)
+        for x in(1.62,): P.add(sfera((s*x,.59,.03),(.10,.10,.09),9,6),'stoffa'); P.add(sfera((s*x,-.59,.03),(.10,.10,.09),9,6),'stoffa')
+    for i in range(11):
+        for y in(-1,1):
+            P.add(sfera((-1.35+i*.27,y*.465,.085),(.042,.042,.042),7,5),'gemma' if i%2 else 'stoffa3',ol=False)
+    for y in(-.23,0,.23):
+        for s in(-1,1): P.add(sfera((s*1.49,y,.085),(.042,.042,.042),7,5),'gemma',ol=False)
+    for i in range(5): a=(i-2)*.46; q=[(math.sin(TAU*j/10)*(.15 if j%2==0 else .065),math.cos(TAU*j/10)*(.15 if j%2==0 else .065)) for j in range(10)][::-1]; P.add(piastra(q,.06,.01,'xy'),'gemma'); sposta(P,(a,.70-.03*abs(i-2),.05))
+    return P,2200
 def orologio_f():
     """orologio di mezzanotte meno cinque, con le ali di stelle: a muro"""
     P=Pezzo('orologio'); P.add(tornio([(1.05,0),(1.05,.14),(.95,.20),(.92,.12),(.01,.12)],32,asse='z'),'oro'); P.add(tornio([(.915,.125),(.01,.13)],28,asse='z',tappi=False),'bianco',ol=False)
@@ -134,5 +147,5 @@ def b_testa():
     G(P,lambda Q:Q.p.extend(cappello2()[0].p),euler(-.08,0,-.20),(.045,.325,-.01),.72); return P,1300
 def b_braccio():
     P=Pezzo('b_braccio'); P.add(tubo([(0,0,0),(0,-.11,.01),(0,-.21,.02)],[.056,.052,.038],8,7),'pelle'); P.add(sfera((0,-.245,.022),(.048,.045,.040),8,6),'pelle'); return P,170
-FESTE=dict(festone=festone,lanterna=lanterna_f,palloncini=palloncini,tavolata=tavolata,cassarazzi=cassarazzi,bottigliona=bottigliona,orologio=orologio_f,bancofesta=bancofesta,cappello1=cappello1,cappello2=cappello2,cappello3=cappello3,lenticchia=lenticchia,razzo=razzo,v_veste=v_veste,v_busto=v_busto,v_testa=v_testa,v_braccio=v_braccio,v_avamb=v_avamb,v_bastone=v_bastone,b_corpo=b_corpo,b_testa=b_testa,b_braccio=b_braccio)
+FESTE=dict(festone=festone,lanterna=lanterna_f,palloncini=palloncini,tavolata=tavolata,cassarazzi=cassarazzi,bottigliona=bottigliona,orologio=orologio_f,contatore=contatore,bancofesta=bancofesta,cappello1=cappello1,cappello2=cappello2,cappello3=cappello3,lenticchia=lenticchia,razzo=razzo,v_veste=v_veste,v_busto=v_busto,v_testa=v_testa,v_braccio=v_braccio,v_avamb=v_avamb,v_bastone=v_bastone,b_corpo=b_corpo,b_testa=b_testa,b_braccio=b_braccio)
 PAL_FESTE=dict(stoffa=0xd02a3c,stoffa2=0x2c3470,stoffa3=0xf078b0,oro=0xf2c04a,pelle=0xe8b48c,bocca=0xd8705c,iride=0x3fa8d8,gemma=0xffd98a,cuoio=0x5a3422,cuoio2=0x9a6236,bianco=0xf8f2e6,lana=0xe8dcc4,osso=0xe6d8b8,pelo=0x2f5a3a,acciaio2=0x4a4456,scuro=0x1a1420)
