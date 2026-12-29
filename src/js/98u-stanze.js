@@ -4,7 +4,7 @@
    Un interno coi suoi oggetti; il manichino di legno e la rastrelliera mostrano i pezzi migliori che il giocatore possiede e non indossa,
    così la stanza si riempie giocando. Restano la pedana e i bracieri. Chi non ha una voce in STZ tiene l'armeria di prima.
    Forme: modelli/oggetti/stanze.py → eroi/c_s_<eroe>-4.bin. Coordinate: pavimento a 0, parete di fondo a z=-5.
-     terra: disegno del pavimento · vetro: [disegno, larghezza, altezza, x, y, z] · metti(a,L): arredi · legno: colori del manichino [corpo, scuro, chiaro]
+     terra: disegno del pavimento · vetro: [disegno, larghezza, altezza, x, y, z, tinta che lo scurisce] · metti(a,L): arredi · legno: colori del manichino [corpo, scuro, chiaro]
      espo, mani: posto di rastrelliera e manichino [x, z, giro] · fuochi: [x,y,z,grandezza] · bracieri: [[x,z]…] · luci, sole, f come in 98s
    ========================================================= */
 const STZ={},STZS={on:null,L:null,t:0};
@@ -37,21 +37,21 @@ function stzMigliori(c){const eq=new Set(Object.values(eqOf(c.id)||{}).filter(x=
   for(const k of OGS){const q=L.filter(i=>i.g&&i.g.slot===k).map(i=>i.g).sort(v)[0];if(q)g[k]=q;}
   return {armi,g,k:[c.id,...armi.map(w=>[w.rarity,w.v,w.effect]),...OGS.map(k=>g[k]?[g[k].rarity,g[k].mod]:0)].join('|')};}
 function stzVuota(L){for(const o of [...L.mos.children]){L.mos.remove(o);disposeObj(o);}}
-async function stzMostra(L){const c=G.cls,m=stzMigliori(c);if(m.k===L.mk)return;L.mk=m.k;const n=evNome(c.id,0);
+async function stzMostra(L){const c=G.cls,m=stzMigliori(c);if(m.k===L.mk)return;L.mk=m.k;const cm=c.id==='ninja'?CLASSES.find(q=>q.id===c.base):c,n=evNome(cm.id,0);   // il ninja non ha un modello suo: il manichino è quello dell'assassino
   const D=await evCarica(n);await Promise.all([avCarica(c.weapon),avCarica('fregi'),...Object.values(m.g).map(g=>ogCarica(g))].map(p=>Promise.resolve(p).catch(()=>0)));if(L.mk!==m.k||STZS.L!==L)return;stzVuota(L);
   // rastrelliera: la migliore al centro. Le lame stanno a punta in giù sui ganci, le armi lunghe in piedi
   const [ex,ez,er,ek]=L.espo,E_=new THREE.Group();E_.position.set(ex,0,ez);E_.scale.setScalar(ek);E_.rotation.y=er;L.mos.add(E_);
   m.armi.forEach((w,i)=>{try{const b=safeWeaponBuild(w).g,q=new THREE.Group();q.add(b);q.position.set([0,-.46,.46][i],0,.06);E_.add(q);const giu=/spada|katana|pugnali/.test(c.weapon),corta=/pugni/.test(c.weapon),sfera=c.weapon==='bastone';b.rotation.set(giu||corta||sfera?0:Math.PI,Math.PI/2,0,'YXZ');if(corta)b.scale.multiplyScalar(1.5);if(sfera)b.scale.multiplyScalar(1.9);q.updateMatrixWorld(true);
     const x=new THREE.Box3();b.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){o.geometry.computeBoundingBox();x.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});const y0=q.getWorldPosition(new THREE.Vector3()).y,y=x.min.y-y0;b.position.y+=giu?1.50:corta?1.42:sfera?.96+(i?0:.10)-((x.min.y+x.max.y)/2-y0):.17-y;}catch(e){console.warn('rastrelliera',e);}});
   // manichino di legno con la figura dell'eroe
-  try{if(D){const R=buildSkin(c,0),[a,b,d]=L.D.legno,Q={};EVS.forEach((s,i)=>Q[s]=/scuro|iride|bocca|cuoio2|capelli/.test(s)?b:/oro|gemma|bianco|acciaio2/.test(s)?d:a);Q.mt={acciaio:0,acciaio2:0,oro:0,gemma:0};
+  try{if(D){const R=buildSkin(cm,0),[a,b,d]=L.D.legno,Q={};EVS.forEach((s,i)=>Q[s]=/scuro|iride|bocca|cuoio2|capelli/.test(s)?b:/oro|gemma|bianco|acciaio2/.test(s)?d:a);Q.mt={acciaio:0,acciaio2:0,oro:0,gemma:0};
     R.root.traverse(o=>{if(o.isSkinnedMesh&&o.material!==OUT)o.geometry=evGeo(D,Q,'legno'+a);else if(o.isMesh&&!o.isSkinnedMesh&&o.material!==OUT)o.visible=false;else if(o.isPoints||o.isSprite)o.visible=false;});
-    R.arms.forEach((q,i)=>{for(const o of [...q.wr.children])q.wr.remove(o);q.sh.rotation.set(0,0,(i?1:-1)*.22);q.el.rotation.set(-.25,0,0);});const [x,z,r]=L.D.mani,H=new THREE.Group();H.position.set(x,.36,z);H.rotation.y=r;H.scale.setScalar(.92);L.mos.add(H);H.add(R.root);R.root.position.set(0,0,0);R.root.rotation.set(0,0,0);gearBuild(R,c,m.g);}}catch(e){console.warn('manichino',e);}}
+    R.arms.forEach((q,i)=>{for(const o of [...q.wr.children])q.wr.remove(o);q.sh.rotation.set(0,0,(i?1:-1)*.22);q.el.rotation.set(-.25,0,0);});const [x,z,r]=L.D.mani,H=new THREE.Group();H.position.set(x,.36,z);H.rotation.y=r;H.scale.setScalar(.92);L.mos.add(H);H.add(R.root);R.root.position.set(0,0,0);R.root.rotation.set(0,0,0);gearBuild(R,cm,m.g);}}catch(e){console.warn('manichino',e);}}
 /* ---------- costruire e scambiare ---------- */
 function stzCrea(id){const D=STZ[id],g=new THREE.Group(),L={g,D,id,anim:[],fiamme:[],mos:new THREE.Group(),espo:innerHeight<460?[1.36,D.espo[1]-.1,D.espo[2]*.6,.82]:[...D.espo,1]};g.position.y=-.42;   // sul telefono il pannello copre la destra: la rastrelliera si avvicina
   g.add(L.mos);
   const p=mesh(new THREE.PlaneGeometry(13,13),mat(0xffffff,{map:slTex(1024,1024,D.terra),roughness:.9}),0,0,0,g,true);p.rotation.x=-Math.PI/2;p.receiveShadow=true;
-  if(D.vetro){const [f,w,h,x,y,z]=D.vetro;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:slTex(256,Math.round(256*h/w),f),alphaTest:.5,fog:false}),x,y,z,g,true);}
+  if(D.vetro){const [f,w,h,x,y,z,tinta]=D.vetro;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:tinta||0xffffff,map:slTex(256,Math.round(256*h/w),f),alphaTest:.5,fog:false}),x,y,z,g,true);}
   const a=(n,o)=>arr(g,'s_'+id+'.'+n,o);D.metti(a,L);a('espositore',{p:[L.espo[0],0,L.espo[1]],r:[0,L.espo[2],0],k:L.espo[3]});a('base',{p:[D.mani[0],0,D.mani[1]]});luAria(L,D.aria);
   for(const [x,z] of D.bracieri||[])slBraciere(L,g,x,z,1.0);for(const q of L.fiamme)q.s=.85;
   for(const [x,y,z,s] of D.fuochi||[]){const o=new THREE.Mesh(new THREE.SphereGeometry(.05,4,3),new THREE.MeshBasicMaterial({color:0xff9a3a}));o.position.set(x,y+.45*s,z);g.add(o);L.fiamme.push({o,s,up:-.42});}

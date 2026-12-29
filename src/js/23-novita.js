@@ -241,7 +241,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>La stanza dell'eroe</b>: dietro all'armadio c'è la sua camera, coi pezzi migliori che possiedi in mostra. Per ora Cavaliere, Assassino e Mago del fuoco.</li>
+<li><b>La stanza dell'eroe</b>: dietro all'armadio c'è la sua camera, coi pezzi migliori che possiedi in mostra. Ogni eroe ha la sua.</li>
 <li><b>Un luogo per ogni eroe</b>: al piedistallo ognuno ha il suo sfondo, dal cortile del castello al vulcano.</li>
 <li><b>Eroi rari più forti</b>: nelle scalate i Rari hanno +20% di danno e vita, gli Epici +45%, i Leggendari +75%. Nel PvP partono tutti alla pari.</li>
 <li><b>Skin della bottega rifatte</b>: per tutti gli eroi ogni skin ora ha un nome e pezzi suoi, non solo un altro colore. Corone di ghiaccio, corna di cervo, ali d'angelo, tentacoli, soli neri, spade sospese… più è rara, più ne ha. Chi ne aveva già una la ritrova rifatta.</li>
