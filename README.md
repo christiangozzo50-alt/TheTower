@@ -58,6 +58,9 @@ Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `model
 
 Stanze e santuario: gli arredi si modellano in `modelli/oggetti/ambienti.py` e si cuociono con `cuoci_ambienti.py` (file `eroi/c_sale`, `c_rifugio`, `c_giardino`, `c_taverna`, `c_campo`). Il codice sta in `76-fucina.js`, `77-officina.js`, `78-trofei.js`, `79-santuario.js`. Per aggiungere un'ambientazione basta una voce in `SANT`, la sua funzione in `SA_FA` e il plastico in `SA_PLA`. La musica del santuario nasce da `modelli/musica/santuario.py`.
 
+## Sfondi del piedistallo
+Ogni eroe può avere un luogo suo dietro al piedistallo: `src/js/98s-luoghi.js` (cielo, terreno, luci, cose nell'aria) e `modelli/oggetti/luoghi.py` (forme → `eroi/c_l_<eroe>-4.bin`, con `cuoci_ambienti.py <cartella> l_<eroe>`). Chi non ha una voce in `LUO` tiene la sala col rosone.
+
 ## Avvenimenti dei piani
 Circa un piano ogni quattro succede qualcosa (`src/js/82-avvenimenti.js`): corsa contro il tempo, ladro di tesori, prigioniero, piano buio, piano maledetto, mercante, meteore, giganti, furia, campione.
 La scaletta (`avvPiano`) dipende solo da un numero, quindi in co-op è uguale per tutti. Testi e premi: `EVENTS` in `15-nuove-funzioni.js`.

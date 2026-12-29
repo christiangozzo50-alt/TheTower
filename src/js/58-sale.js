@@ -74,14 +74,15 @@ function slArmeria(){const g=new THREE.Group(),M_=SL_MAT(),S={g,fiamme:[],tinte:
   return S;}
 
 /* ---------- altare ---------- */
-function slAltare(){const g=new THREE.Group(),M_=SL_MAT(),S={g,fiamme:[],tinte:[],anim:[]};slBase(g,9.5);
+// A: la sala vera e propria (muri, colonne, bracieri). Chi ha un luogo tutto suo (file 98s) la spegne e tiene pedana, anelli e armi
+function slAltare(){const g=new THREE.Group(),A=new THREE.Group(),M_=SL_MAT(),S={g,sala:A,fiamme:[],tinte:[],anim:[]};g.add(A);slBase(A,9.5);
   slCil(2.45,2.6,.17,M_.pietra,0,.085,0,g);slCil(1.85,1.98,.17,M_.chiara,0,.255,0,g);slCil(1.22,1.34,.18,M_.scura,0,.43,0,g);for(const [r,y] of [[2.47,.17],[1.87,.34]])slAnello(r,.035,M_.oro,0,y,0,g,true);
   slAnello(1.24,.05,M_.luce,0,.515,0,g,true);const ru=mesh(new THREE.PlaneGeometry(2.3,2.3),M_.alone.clone(),0,.53,0,g,true);ru.material.map=slRune();ru.rotation.x=-Math.PI/2;S.tinte.push([ru.material,1]);S.rune=ru;
   const ru2=mesh(new THREE.PlaneGeometry(7.4,7.4),M_.alone.clone(),0,.03,0,g,true);ru2.material.map=ru.material.map;ru2.material.opacity=.28;ru2.rotation.x=-Math.PI/2;S.tinte.push([ru2.material,1]);S.anim.push(dt=>{ru.rotation.z+=dt*.5;ru2.rotation.z-=dt*.08;});
   // fondo: rosone acceso del colore dell'eroe, navata di colonne
-  mesh(new THREE.PlaneGeometry(40,18),M_.scura,0,8,-10.2,g,true);const ro=mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshBasicMaterial({map:slRosone(),color:0xffffff}),0,5.2,-10.0,g,true);S.tinte.push([ro.material,.9]);slAnello(3.2,.22,M_.chiara,0,5.2,-9.95,g);slAnello(3.45,.06,M_.oro,0,5.2,-9.8,g);
-  for(const s of [-1,1]){for(const [x,z] of [[3.6,-3.4],[4.3,-6.2],[5.0,-9.0]])slColonna(g,s*x,z,8.5,.34);for(const [x,z] of [[3.6,-3.4],[4.3,-6.2]])mesh(rbox(.3,.3,3.1,.05),M_.chiara,s*(x+.35),7.4,z-1.4,g);}
-  for(const z of [-3.4,-6.2])slArco(g,0,z,6.2,z===-3.4?3.6:4.3,M_.pietra);
+  mesh(new THREE.PlaneGeometry(40,18),M_.scura,0,8,-10.2,A,true);const ro=mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshBasicMaterial({map:slRosone(),color:0xffffff}),0,5.2,-10.0,A,true);S.tinte.push([ro.material,.9]);slAnello(3.2,.22,M_.chiara,0,5.2,-9.95,A);slAnello(3.45,.06,M_.oro,0,5.2,-9.8,A);
+  for(const s of [-1,1]){for(const [x,z] of [[3.6,-3.4],[4.3,-6.2],[5.0,-9.0]])slColonna(A,s*x,z,8.5,.34);for(const [x,z] of [[3.6,-3.4],[4.3,-6.2]])mesh(rbox(.3,.3,3.1,.05),M_.chiara,s*(x+.35),7.4,z-1.4,A);}
+  for(const z of [-3.4,-6.2])slArco(A,0,z,6.2,z===-3.4?3.6:4.3,M_.pietra);
   // raggio di luce che scende dal rosone
   const ra=slRaggio(g,M_.alone.clone(),.7,1.35,9,0,4.9,0);ra.material.opacity=.08;S.tinte.push([ra.material,1]);S.raggio=ra;
   // sfera di anelli d'oro dietro l'eroe
@@ -90,11 +91,11 @@ function slAltare(){const g=new THREE.Group(),M_=SL_MAT(),S={g,fiamme:[],tinte:[
   // le armi delle classi piantate in cerchio
   ['ascia','falce','spada','katana','martello','lancia'].forEach((w,i)=>{try{const a=(i<3?-1:1)*(.62+(i%3)*.36),b=applyVariant(buildWeaponMesh(w,2,null),{type:w,rarity:2,v:1}).g;b.traverse(o=>{if(o.isPoints||o.isSprite)o.visible=false;});const p=new THREE.Group();p.position.set(Math.sin(a)*3.1,w==='spada'||w==='katana'?1.32:w==='lancia'?1.2:.75,.15-Math.cos(a)*2.2);p.rotation.set(0,a,(i<3?-1:1)*.10);
       if(w!=='spada'&&w!=='katana')b.rotation.set(Math.PI,0,0);b.scale.multiplyScalar(1.1);p.add(b);g.add(p);mesh(new THREE.DodecahedronGeometry(.26,0),M_.pietra,p.position.x,.08,p.position.z,g);}catch(x){}});
-  for(const s of [-1,1])slBraciere(S,g,s*3.0,-.4,1.15);slBraci(S,g,70,5,7);
+  for(const s of [-1,1])slBraciere(S,A,s*3.0,-.4,1.15);slBraci(S,A,70,5,7);
   S.luci=(c)=>[[1.6,4.0,4.4,0xffe6c4,.45,13],[-2.3,3.4,-1.4,c,.95,8],[2.3,3.4,-1.4,c,.95,8],[0,.8,-4.2,c,.75,8],[-3.0,2.1,-.1,0xff9a3a,.7,6],[3.0,2.1,-.1,0xff9a3a,.7,6],[0,5.4,-8.2,c,.7,8]];
   return S;}
 // il colosso: la stessa figura dell'eroe scelto, di pietra, alta quattro volte
-function slColosso(cls){const S=SALA.set.altare;if(!S||!EV.on)return;const n=evNome(cls.id,0);if(SALA.col===n)return;SALA.col=n;evCarica(n).then(D=>{if(!D||SALA.col!==n||SALA.on!=='altare')return;if(S.col){S.g.remove(S.col);disposeObj(S.col);S.col=null;}
+function slColosso(cls){const S=SALA.set.altare;if(!S||!EV.on)return;if(luoMetti(cls)){SALA.col=null;if(S.col){S.g.remove(S.col);disposeObj(S.col);S.col=null;}return;}const n=evNome(cls.id,0);if(SALA.col===n)return;SALA.col=n;evCarica(n).then(D=>{if(!D||SALA.col!==n||SALA.on!=='altare')return;if(S.col){S.g.remove(S.col);disposeObj(S.col);S.col=null;}
     try{const R=evCrea(cls,0,D);slStatua(R,D);const b=new THREE.Group();b.add(R.root);b.userData.vero=R;slPosa(R,b);b.scale.setScalar(3.2);b.position.set(0,-6.2,-6.9);S.g.add(b);S.col=b;S.colT=0;slMateriali(S);}catch(e){console.warn('colosso',e);}});}
 
 /* ---------- entrare e uscire ---------- */
