@@ -6,6 +6,7 @@
    - Chi non è sbloccato resta un mistero: sagoma nera, nome ???, niente luogo, arma e mosse.
    Movimenti: modelli/animazioni/comparse.py → eroi/anim_p_<eroe>-1.bin (clip entra, posa1..3).
    Una voce di CMPD: taglio = quando si passa alla seconda inquadratura · via(t) = [x,y,z,giro] dell'eroe sulla pedana · cam(t) = [occhio x,y,z, guarda x,y,z, obiettivo] solo prima del taglio · cielo = quanto si alza il fondale in quell'inquadratura (gli anelli d'oro spariscono)
+     via può dare anche capriola e grandezza: [x,y,z,giro,capriola] · passo = quanti secondi cammina o corre (clip dell'eroe), poi parte 'entra' · nascosto(t) = quando l'eroe non si vede · cose(g) = oggetti di scena: ritorna la funzione (t,dt) che li muove
      fatti = [[secondo, cosa succede]] · sempre(t,dt) = effetti continui · fuochi = fiamme vere attorno alla pedana [quante, raggio, grandezza(t)]
    ========================================================= */
 const CMP={film:false,t:0,id:null,C:null,posa:0,tp:0,att:0,k:0,fiam:[]},CMPD={},CMP_T=3,cmX=PED_X,cmY=.52,cmZ=PED_Z;
@@ -41,25 +42,26 @@ function cmMistero(on){const S=SALA.set.altare;let g=CMP.mis;if(!on||!S){if(g)g.
   if(g.parent!==S.g)S.g.add(g);g.visible=true;}
 const _scCm0=slColosso;slColosso=function(c){if(!cmChiuso(c))return _scCm0.apply(this,arguments);const S=SALA.set.altare;if(!S)return;try{luoMetti({ferro:1});}catch(e){}SALA.col=null;if(S.col){S.g.remove(S.col);disposeObj(S.col);S.col=null;}SALA.c.setHex(CMP_COL);salaTinta(CMP_COL);};
 /* ---------- filmatino ---------- */
-const cmNome=()=>'p_'+G.cls.id,cmReset=()=>{cmDritto();CMP.film=false;CMP.t=CMP_T;for(const q of CMP.fiam){const i=FLMS.indexOf(q);if(i>=0)FLMS.splice(i,1);if(q.o.parent)q.o.parent.remove(q.o);}CMP.fiam=[];$('classes').classList.remove('comparsa');};
+const cmNome=()=>'p_'+G.cls.id,cmReset=()=>{cmDritto();CMP.film=false;CMP.t=CMP_T;for(const q of CMP.fiam){const i=FLMS.indexOf(q);if(i>=0)FLMS.splice(i,1);if(q.o.parent)q.o.parent.remove(q.o);}CMP.fiam=[];$('classes').classList.remove('comparsa');if(hero){hero.spin.rotation.x=0;hero.model.visible=true;}if(CMP.sc){const g=CMP.sc;CMP.sc=CMP.muovi=null;if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.isMesh||o.isSprite){if(o.material.map&&!o.material.map.userData.tieni)o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}if(CMP.fine){CMP.fine();CMP.fine=null;}};
 function cmInizia(){cmReset();CMP.id=null;if(G.state!=='select'||SALA.on!=='altare'||!G.cls)return;const c=G.cls;CMP.id=c.id;CMP.posa=0;CMP.tp=0;CMP.k++;cmMistero(cmChiuso(c));if(cmChiuso(c)){CMP.att=0;return;}
-  if(!CMPD[c.id]||reduced){CMP.att=0;return;}fxClear();for(const q of particles)q.life=0;CMP.att=2.5;CMP.film=true;CMP.t=0;CMP.vai=false;CMP.n=0;SALA.rot=SALA.vr=0;ankCarica(cmNome());ankCarica(c.id);$('classes').classList.add('comparsa');}
+  if(!CMPD[c.id]||reduced){CMP.att=0;return;}fxClear();for(const q of particles)q.life=0;CMP.att=2.5;CMP.film=true;CMP.t=0;CMP.vai=false;CMP.n=0;SALA.rot=SALA.vr=0;ankCarica(cmNome());ankCarica(cmBase(c));$('classes').classList.add('comparsa');}
 function cmSalta(){if(!CMP.film)return;cmReset();const A=salaCam();camPos.copy(A.p);camLook.copy(A.l);camShake.v=0;}
 // pronto quando ci sono la figura vera e i suoi movimenti; se la rete non li dà in tempo si va subito alla posa
-const cmPronto=()=>hero&&hero.vero&&ANK.set.get(cmNome())&&ANK.set.get(G.cls.id);
-function cmAvanza(dt){if(!CMP.film)return;const D=CMPD[CMP.id];if(!CMP.vai){if(!cmPronto()){if((CMP.att-=dt)<=0)cmSalta();return;}CMP.vai=true;if(D.fuochi){const S=SALA.set.altare,[n,r]=D.fuochi;for(let i=0;i<n;i++){const a=i/n*TAU+.35,o=new THREE.Mesh(new THREE.SphereGeometry(.05,4,3),new THREE.MeshBasicMaterial({color:0xff9a3a}));o.position.set(Math.cos(a)*r,.75,Math.sin(a)*r);S.g.add(o);o.layers.disable(0);const q={o,s:.01,up:-.42};CMP.fiam.push(q);FLMS.push(q);}}}
-  const t0=CMP.t;CMP.t+=dt;for(const [k,f] of D.fatti)if(t0<=k&&CMP.t>k)try{f();}catch(e){console.warn('comparsa',e);}if(D.fuochi)CMP.fiam.forEach((q,i)=>{q.s=Math.max(.001,D.fuochi[2](CMP.t)*(.8+.3*Math.sin(i*2.3)));q.o.position.y=.52+.42*q.s;});
+const cmBase=c=>c.id==='ninja'?c.base:c.id;   // il ninja ha il corpo di prima e prende i movimenti comuni dall'assassino
+const cmPronto=()=>hero&&(hero.vero||G.cls.id==='ninja')&&ANK.set.get(cmNome())&&ANK.set.get(cmBase(G.cls))&&(!CMPD[G.cls.id].serve||CMPD[G.cls.id].serve());
+function cmAvanza(dt){if(!CMP.film)return;const D=CMPD[CMP.id];if(!CMP.vai){if(!cmPronto()){if((CMP.att-=dt)<=0)cmSalta();return;}CMP.vai=true;if(D.cose){const g=CMP.sc=new THREE.Group();g.position.set(0,.52,0);SALA.set.altare.g.add(g);CMP.muovi=D.cose(g);}if(D.fuochi){const S=SALA.set.altare,[n,r]=D.fuochi;for(let i=0;i<n;i++){const a=i/n*TAU+.35,o=new THREE.Mesh(new THREE.SphereGeometry(.05,4,3),new THREE.MeshBasicMaterial({color:0xff9a3a}));o.position.set(Math.cos(a)*r,.75,Math.sin(a)*r);S.g.add(o);o.layers.disable(0);const q={o,s:.01,up:-.42};CMP.fiam.push(q);FLMS.push(q);}}}
+  const t0=CMP.t;CMP.t+=dt;if(CMP.muovi)CMP.muovi(CMP.t,dt);for(const [k,f] of D.fatti)if(t0<=k&&CMP.t>k)try{f();}catch(e){console.warn('comparsa',e);}if(D.fuochi)CMP.fiam.forEach((q,i)=>{q.s=Math.max(.001,D.fuochi[2](CMP.t)*(.8+.3*Math.sin(i*2.3)));q.o.position.y=.52+.42*q.s;});
   $('classes').classList.toggle('comparsa',CMP.t<2.35);if(CMP.t>=CMP_T)cmReset();}
-const _shCm=selShow;selShow=function(dt,t){if(FEP.e)return _shCm.apply(this,arguments);G.selT+=dt;P.shieldT=0;P.rageT=0;P.atk=null;cmAvanza(dt);return {ox:0,oy:0,rot:.32+Math.sin(G.time*.45)*.16,spin:0,sc:1,hide:CMP.film&&!CMP.vai};};
+const _shCm=selShow;selShow=function(dt,t){if(FEP.e)return _shCm.apply(this,arguments);G.selT+=dt;P.shieldT=0;P.rageT=0;P.atk=null;cmAvanza(dt);return {ox:0,oy:0,rot:.32+Math.sin(G.time*.45)*.16,spin:0,sc:1,hide:CMP.film&&!CMP.vai,bear:CMP.film&&CMP.vai&&CMPD[CMP.id].orso>CMP.t};};
 // la posa: fase della clip d'entrata nel tempo del filmatino, poi le tre pose a turno (sei secondi l'una)
 const cmFase=(F,t)=>{let i=0;while(i<F.length&&t>=F[i])t-=F[i++];return i>=F.length?F.length:i+t/F[i];};
-function cmPosa(dt){const R=hero;if(G.state!=='select'||FEP.e||!R||!R.vero||!R.legs||!G.cls)return false;const chi=cmChiuso(G.cls),E=ANK.set.get(cmNome()),N=ANK.set.get(G.cls.id);if(!chi&&CMPD[G.cls.id]&&!E)ankCarica(cmNome());if(!N&&ANK_E[G.cls.id])ankCarica(G.cls.id);
+function cmPosa(dt){const R=hero;if(G.state!=='select'||FEP.e||!R||!(R.vero||G.cls&&G.cls.id==='ninja')||!R.legs||!G.cls)return false;const chi=cmChiuso(G.cls),E=ANK.set.get(cmNome()),N=ANK.set.get(cmBase(G.cls));if(!chi&&CMPD[G.cls.id]&&!E)ankCarica(cmNome());if(!N&&ANK_E[cmBase(G.cls)])ankCarica(cmBase(G.cls));
   if(CMP.film&&!CMP.vai)return false;const C=!chi&&E?E:null;if(!C&&!(N&&N.riposo))return false;const M=ankStato(R),o=M.ora;M.S.length=0;M.mos=M.coda=null;if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}let k,T=.7,V=null;
-  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){ankLeggi(N.camminata,CMP.t/.72,o);k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);k='ce';T=.01;}}
+  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){{const c=N[D.clip||'camminata'];ankLeggi(c,CMP.t/(D.ritmo||.72),o);}k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);k='ce';T=.01;}}
   else if(C){if((CMP.tp+=dt)>6.2){CMP.tp=0;CMP.posa=(CMP.posa+1)%3;}const c=C['posa'+(CMP.posa+1)];CMP.i=(CMP.i||0)+dt;if(!CMP.posa&&M.k==='ce')CMP.i=0;ankLeggi(c,CMP.i/c.t[0],o);k='q'+CMP.posa;if(M.k==='ce')T=.35;}
   else{CMP.i=(CMP.i||0)+dt;ankLeggi(N.riposo,CMP.i/N.riposo.t[0],o);k='qr';}
   M.wp=R.wpnF?R.wpnF.position.y:null;ankMostra(R,M,k,T,dt);if(R.wpnF)R.wpnF.position.y=0;ankLibera(M);ankCattura(R,M.ult);
-  if(V){R.root.position.set(cmX+V[0],cmY+V[1],cmZ+V[2]);R.model.rotation.y=V[3];G.selRot=V[3];}return true;}
+  if(V){R.root.position.set(cmX+V[0],cmY+V[1],cmZ+V[2]);R.model.rotation.y=V[3];G.selRot=V[3];if(CMPD[CMP.id].nascosto)R.model.visible=!CMPD[CMP.id].nascosto(CMP.t);}R.spin.rotation.x=V?V[4]||0:0;return true;}
 const _aeCm=ankEroe;ankEroe=function(dt){const zitto=burst;if(CMP.b&&G.state==='select')burst=CMP.b;try{if(cmPosa(dt)){if(cmChiuso(G.cls))cmOscura(hero);else if(CMP.film){const D=CMPD[CMP.id];if(D.sempre)D.sempre(CMP.t,dt);}if(G.weapon&&G.weapon.type==='bastone'&&hero.tipF&&!cmChiuso(G.cls)&&dt>0&&Math.random()<.12){hero.tipF.getWorldPosition(vtmp);burst(vtmp.x,vtmp.y,G.cls.fx||0xb48cff,1,.4,.6,-.2,vtmp.z);}return;}}catch(e){console.warn('comparsa',e);cmReset();}finally{burst=zitto;}
   const r=_aeCm.apply(this,arguments);if(G.state==='select'&&cmChiuso(G.cls)&&!FEP.e)cmOscura(hero);return r;};
 // gli eroi della Torre di Ferro ancora da fare: sagoma anche loro

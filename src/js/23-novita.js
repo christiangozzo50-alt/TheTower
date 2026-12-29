@@ -241,7 +241,7 @@ const _omNov=openMerch;openMerch=function(){const r=_omNov();ntip('mercante','Pr
 /* ---------- pannello delle novità nel seminterrato (una volta per aggiornamento) ---------- */
 const NEWS_V='2026-12-28c';
 const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=true;newsBox.innerHTML=`<div class="nb" role="dialog" aria-labelledby="newsT"><small>Aggiornamento</small><h2 id="newsT">Novità nella torre</h2><ul>
-<li><b>Entrate in scena</b>: al piedistallo l'Assassino, il Cavaliere e il Mago del fuoco arrivano con un filmatino (un tocco lo salta) e poi si mettono in posa. Chi non hai ancora sbloccato resta un mistero.</li>
+<li><b>Entrate in scena</b>: al piedistallo ogni eroe della prima torre arriva con un filmatino tutto suo (un tocco lo salta) e poi si mette in posa. Chi non hai ancora sbloccato resta un mistero.</li>
 <li><b>La stanza dell'eroe</b>: dietro all'armadio c'è la sua camera, coi pezzi migliori che possiedi in mostra. Ogni eroe ha la sua.</li>
 <li><b>Un luogo per ogni eroe</b>: al piedistallo ognuno ha il suo sfondo, dal cortile del castello al vulcano.</li>
 <li><b>Eroi rari più forti</b>: nelle scalate i Rari hanno +20% di danno e vita, gli Epici +45%, i Leggendari +75%. Nel PvP partono tutti alla pari.</li>

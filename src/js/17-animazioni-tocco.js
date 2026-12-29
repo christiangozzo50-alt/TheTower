@@ -324,7 +324,8 @@ function deathRoot(R,an,dt){
 }}
 function weaponBack(R,an){const D=an.drop;an.drop=null;if(!D)return;if(D.par&&D.w){D.par.add(D.w);D.w.position.copy(D.p);D.w.quaternion.copy(D.q);D.w.scale.copy(D.s);}}
 const _shD=setHero;
-setHero=function(cls){const old=hero;if(old&&old.an&&old.an.drop){const D=old.an.drop;scene.remove(D.w);disposeObj(D.w);old.an.drop=null;}const r=_shD.apply(this,arguments);if(hero)hero.local=true;return r;};
+setHero=function(cls){const old=hero;if(old&&old.an&&old.an.drop){const D=old.an.drop;scene.remove(D.w);disposeObj(D.w);old.an.drop=null;}if(old&&old.an&&old.an.rib)fmRibOff(old,true);   // la scia dell'arma se ne va col vecchio eroe
+  const r=_shD.apply(this,arguments);if(hero)hero.local=true;return r;};
 if(hero)hero.local=true;
 
 /* =========================================================
