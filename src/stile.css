@@ -732,8 +732,18 @@ html,body{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #account .ig-box{width:min(420px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #account .ig-lead{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
 #acForm{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
-#acUser,#acPass{font:inherit;font-size:17px;padding:11px 14px;background:var(--panel-2);border:2px solid var(--edge);color:var(--ink);width:min(300px,84vw);-webkit-user-select:text;user-select:text}
-#acUser:focus,#acPass:focus{border-color:var(--ember);outline:none}
+#acUser,#acPass,#acNewPass{font:inherit;font-size:17px;padding:11px 14px;background:var(--panel-2);border:2px solid var(--edge);color:var(--ink);width:min(300px,84vw);-webkit-user-select:text;user-select:text}
+#acUser:focus,#acPass:focus,#acNewPass:focus{border-color:var(--ember);outline:none}
+/* campo password con l'occhio */
+#ngIn,#ngPass,#acUser,#acPass,#acNewPass{box-sizing:border-box}
+#acIn .row{margin:10px 0}
+.pw{position:relative;display:inline-block;max-width:100%}.pw>input{box-sizing:border-box;padding-right:48px!important}.pw>input[hidden]+.pw-eye{display:none}
+.pw-eye{position:absolute;right:0;top:0;bottom:0;width:46px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--ink-2);cursor:pointer;touch-action:manipulation}
+.pw-eye svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pw-eye[aria-pressed=true]{color:var(--ember)}.pw-eye[aria-pressed=true] .no{display:none}
+.pw-eye:focus-visible{outline:2px solid var(--ember);outline-offset:-4px}
+/* telefono in orizzontale: nome e password affiancati, così con la tastiera aperta si vedono tutti e due insieme ad Accedi */
+@media (max-height:520px) and (orientation:landscape){#account .ig-box{width:min(680px,100%)}#acUser,#acPass{box-sizing:border-box;width:min(300px,44vw)}}
 #updBar{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:140;max-width:calc(100vw - 24px);padding:8px 14px;background:rgba(12,10,18,.94);border:1px solid #7fe08a;color:#7fe08a;font-weight:700;font-size:13px;text-align:center;pointer-events:none}
 
 #coopCodeTxt{font-family:var(--f-body)!important;font-weight:700!important;letter-spacing:.22em}

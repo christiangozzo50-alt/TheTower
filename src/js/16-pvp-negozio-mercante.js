@@ -47,7 +47,7 @@ async function nameFree(n){const v=await fbGet('names/'+encodeURIComponent(nameK
 async function suggestName(n){const base=n.replace(/\d+$/,'').slice(0,11);
   for(let i=0;i<8;i++){const c=base+(i<4?Math.floor(Math.random()*90+10):Math.floor(Math.random()*900+100));if(await nameFree(c))return c;}return null;}
 function openNameGate(change){const g=$('nameGate');g.hidden=false;$('ngIn').value=change?MP.name():'';$('ngMsg').textContent='';$('ngSug').hidden=true;
-  $('ngTitle').textContent=change?'Cambia il tuo nome':'Come ti chiami?';$('ngCancel').hidden=!change;setTimeout(()=>$('ngIn').focus(),80);}
+  $('ngTitle').textContent=change?'Cambia il tuo nome':'Come ti chiami?';$('ngCancel').hidden=!change;if(!isTouch)setTimeout(()=>$('ngIn').focus(),80);}   // sul telefono niente focus da solo: su iPhone il campo resterebbe attivo senza tastiera
 async function confirmName(n){n=(n||'').trim().replace(/\s+/g,' ');const msg=$('ngMsg'),ok=$('ngOk');
   if(n.length<3||n.length>14){msg.textContent='Il nome deve avere da 3 a 14 caratteri.';return;}
   if(!/^[A-Za-z0-9À-ÿ _-]+$/.test(n)){msg.textContent='Usa solo lettere, numeri, spazi, - e _.';return;}
@@ -66,7 +66,10 @@ $('ngIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')
 $('ngCancel').onclick=()=>{$('nameGate').hidden=true;};
 // riprova a confermare online un nome salvato senza connessione
 setTimeout(async()=>{if(!store.get('mpname',''))openNameGate(false);
-  else if(!store.get('nameok',false)&&fbOn()){try{const n=MP.name();if(await nameFree(n)){await fbPut('names/'+encodeURIComponent(nameKey(n)),PID);store.set('nameok',true);}else{openNameGate(false);$('ngIn').value=n;$('ngMsg').textContent=`«${n}» è già usato da un altro giocatore: scegline uno nuovo.`;const sg=await suggestName(n);if(sg){$('ngSug').hidden=false;$('ngSug').textContent=`Usa «${sg}»`;$('ngSug').onclick=()=>{$('ngIn').value=sg;confirmName(sg);};}}}catch(e){}}},400);
+  else if(!store.get('nameok',false)&&fbOn()){try{const n=MP.name();if(await nameFree(n)){await fbPut('names/'+encodeURIComponent(nameKey(n)),PID);store.set('nameok',true);}else{if(store.get('nameok',false)||logged())return;
+    // con la rete lenta la risposta arriva mentre si sta già scrivendo: quello che c'è nei campi non si tocca
+    if($('nameGate').hidden){openNameGate(false);$('ngIn').value=n;}else if(!$('ngIn').value)$('ngIn').value=n;
+    if($('ngIn').value.trim()!==n)return;$('ngMsg').textContent=`«${n}» è già usato da un altro giocatore: scegline uno nuovo.`;const sg=await suggestName(n);if(sg){$('ngSug').hidden=false;$('ngSug').textContent=`Usa «${sg}»`;$('ngSug').onclick=()=>{$('ngIn').value=sg;confirmName(sg);};}}}catch(e){}}},400);
 
 /* ---------- presenza online e statistiche pubbliche ---------- */
 function heartbeat(){if(!fbOn()||!store.get('nameok',false))return;const k=nameKey(MP.name());
@@ -100,7 +103,7 @@ async function renderFriends(){for(const b of document.querySelectorAll('#friend
         res.innerHTML=list.length?list.map(([k,p])=>{const fr=FRIENDS.some(f=>f.k===k);return `<div class="fr-r"><span class="dot${isOnline(p)?' on':''}"></span><div><b>${esc(p.n||k)}</b><small>${statLine(p)}</small></div>
           <button class="mini" data-add="${esc(k)}" data-n="${esc(p.n||k)}" ${fr||pend(k)?'disabled':''}>${fr?'Già amico':pend(k)?'Richiesta inviata':'Aggiungi'}</button></div>`;}).join(''):'<p class="note">Nessun giocatore con questo nome.</p>';}
       catch(e){res.innerHTML='<p class="note">Ricerca non riuscita. Controlla la connessione.</p>';}};
-    $('frGo').onclick=go;$('frQ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();});setTimeout(()=>$('frQ').focus(),60);}}
+    $('frGo').onclick=go;$('frQ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();});if(!isTouch)setTimeout(()=>$('frQ').focus(),60);}}
 $('friends').addEventListener('click',async e=>{const t=e.target.closest('.tab');if(t){frTab=t.dataset.ft;sfx('ui');renderFriends();return;}
   const sp=e.target.closest('[data-spec]');if(sp){specStart(sp.dataset.spec,sp.dataset.n);return;}
   const a=e.target.closest('[data-add]');if(a){a.disabled=true;a.textContent='Invio…';const ok=await sendFriendReq(a.dataset.add,a.dataset.n);a.textContent=ok?'Richiesta inviata':'Riprova';a.disabled=ok;return;}

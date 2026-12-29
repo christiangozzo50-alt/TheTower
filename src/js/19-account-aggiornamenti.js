@@ -87,8 +87,8 @@ function renderBak(){let box=$('acBak');if(!box){box=document.createElement('div
   box.innerHTML='<p class="ig-lead" style="font-size:12px;opacity:.8">Copie dei progressi di questo dispositivo, fatte prima di sostituirli:</p>'+b.map((x,i)=>{const sm=saveSummary(JSON.parse(x.d)),d=new Date(x.t);
     return `<button class="ghost" data-bak="${i}">Ripristina: ${sumTxt(sm)} <small>(${d.toLocaleDateString('it-IT')} ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})})</small></button>`;}).join('');
   box.querySelectorAll('[data-bak]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.ok){restoreBackup(+bt.dataset.bak);return;}bt.dataset.ok=1;const t=bt.innerHTML;bt.textContent='Tocca di nuovo per confermare';setTimeout(()=>{delete bt.dataset.ok;bt.innerHTML=t;},4000);});}
-function openAccount(){const a=$('account');a.hidden=false;$('acMsg').textContent='';renderAccount();}
-function closeAccount(){$('account').hidden=true;}
+function openAccount(){const a=$('account');a.hidden=false;pwNascondi();$('acMsg').textContent='';renderAccount();}
+function closeAccount(){$('account').hidden=true;pwNascondi();}
 function renderAccount(){const on=logged();$('acForm').hidden=on;$('acIn').hidden=!on;renderBak();
   if(!authOn()){$('acForm').hidden=true;$('acIn').hidden=true;$('acMsg').textContent='Gli account non sono ancora attivi.';return;}
   if(on){$('acWho').textContent=AUTH.user||MP.name();$('acNewPass').value='';}
@@ -249,14 +249,14 @@ setInterval(wakeSync,2500);document.addEventListener('visibilitychange',wakeSync
    'account' = hai già un nome ma non l'account: all'apertura del gioco te lo chiede (puoi rimandare)
    'change' / 'name' = come prima (cambio nome, oppure account non attivi) */
 const NG={mode:'name'},NG_LEAD=document.querySelector('#nameGate .ig-lead').innerHTML;
-function ngModeUi(){const pw=NG.mode==='first'||NG.mode==='account';$('ngPass').hidden=!pw;$('ngPass').value='';$('ngIn').readOnly=NG.mode==='account';
+function ngModeUi(){const pw=NG.mode==='first'||NG.mode==='account';$('ngPass').hidden=!pw;$('ngPass').value='';pwNascondi();$('ngIn').readOnly=false;
   $('ngOk').textContent=pw?'Crea account':'Conferma';$('ngCancel').textContent='Annulla';$('ngCancel').hidden=NG.mode!=='change';
   document.querySelector('#nameGate .ig-lead').innerHTML=NG.mode==='first'?'Scegli nome e password: ritrovi i progressi su tutti i tuoi dispositivi.'
     :NG.mode==='account'?'Per giocare serve un account. Scegli una password: i tuoi progressi restano e li ritrovi su tutti i tuoi dispositivi.':NG_LEAD;}
 const _openNG=openNameGate;
 openNameGate=function(change){_openNG(change);NG.mode=change?'change':(authOn()&&!logged()&&fbOn()?'first':'name');ngModeUi();};
 function openAccountAsk(){const g=$('nameGate');g.hidden=false;NG.mode='account';$('ngIn').value=MP.name();$('ngMsg').textContent='';$('ngSug').hidden=true;
-  $('ngTitle').textContent='Crea il tuo account';$('ngCancel').hidden=false;ngModeUi();setTimeout(()=>$('ngPass').focus(),80);}
+  $('ngTitle').textContent='Crea il tuo account';$('ngCancel').hidden=false;ngModeUi();if(!isTouch)setTimeout(()=>$('ngPass').focus(),80);}
 const _confirmNG=confirmName;
 confirmName=async function(n){if(NG.mode!=='first'&&NG.mode!=='account')return _confirmNG(n);
   n=(n||'').trim().replace(/\s+/g,' ');const p=$('ngPass').value,msg=$('ngMsg'),ok=$('ngOk');
