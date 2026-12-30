@@ -220,11 +220,14 @@ function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
 // fusione: 5 uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
 const fuseN=r=>[5,6,8,12,15,15][r]||15;
+// e si paga in frammenti: circa una scalata e mezza di guadagni per un'Epica; molto meno che migliorare un pezzo solo (UPC in 15-nuove-funzioni.js)
+const fuseC=r=>[4,15,100,500,2000,6500][r]||6500;
 const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
-function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
-  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
+function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity),C=fuseC(o.rarity);if(grp.length<N||FRAG.n<C)return;
+  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const vale=i=>{const x=i.w||i.g;return (x.up||0)*1e6+(x.dmg||x.hp||0);};grp.sort((a,b)=>vale(a)-vale(b));   // si consumano prima i pezzi peggiori
+  const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
-  INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
+  FRAG.n-=C;saveFrag();INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
   wrSel=it.id;saveInv();sfx('legend');burst(P.x,1.4,RARITY[nw.rarity].hex,40,6,3,0.3);toast('Fusione riuscita!',`${nw.name} · ${RARITY[nw.rarity].name}`);}
 // confronto con quello che hai addosso adesso
@@ -247,7 +250,7 @@ function renderWardrobe(){
     $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
       <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
       ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
-      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi ${N} → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}"${FRAG.n<fuseC(o.rarity)?' disabled':''}>Fondi ${N} → ${RARITY[o.rarity+1].name} · ${frI}${fmtC(fuseC(o.rarity))}</button>${FRAG.n<fuseC(o.rarity)?`<span class="fz-no">Ti mancano ${fmtC(fuseC(o.rarity)-FRAG.n)} frammenti</span>`:''}`:''}</div>`:'';})()}`;
     $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
   else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
@@ -476,7 +479,7 @@ function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&pr
 const lootMaxR=f=>maxRarity(f);
 /* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
    le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
-   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 19 (fusione e fabbro compresi). */
+   Tarate con una simulazione: prima Epica dopo circa 3-4 ore, prima Leggendaria dopo circa 17 (fusione a pagamento e fabbro compresi). */
 function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
   const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
   const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}

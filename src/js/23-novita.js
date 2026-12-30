@@ -251,7 +251,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Account per tutti</b>: ora serve per giocare. Il tuo nome, i punteggi e i regali sono solo tuoi e nessuno può usarli al posto tuo.</li>
 <li><b>Partenze a sorpresa</b>: ogni scalata comincia in un modo diverso. Cannone, palloncini, portale, buca… sono 14, ognuna col suo arrivo al primo piano.</li>
 <li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
-<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
+<li><b>Fusione</b>: servono 5 oggetti dello stesso tipo per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria, più qualche frammento.</li>
 <li><b>Piani medi più giusti</b>: dal piano 20 in su i nemici hanno meno vita e fanno un po' meno male, soprattutto tra il 30 e il 50. Con la bravura si sale anche senza oggetti Epici.</li>
 <li><b>Consigli un po' alla volta</b>: niente più schede prima di salire. Ogni cosa ti viene spiegata quando la incontri, al massimo una per piano, e se muori il consiglio riguarda chi ti ha sconfitto.</li>
 <li><b>Oggetti trovati</b>: mentre combatti non compare più niente. A piano libero un riepilogo ti mostra cosa hai trovato di meglio, e scegli cosa indossare.</li>

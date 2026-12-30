@@ -7230,11 +7230,14 @@ function slotHTML(k,l){const it=itemById(eqOf(G.cls.id)[k]),o=it?(it.w||it.g):(k
 function fuseGroup(sel){const o=sel.w||sel.g;return INV.items.filter(it=>{const x=it.w||it.g;return x.name===o.name&&x.rarity===o.rarity&&(sel.w?(it.w&&it.w.type===o.type):(it.g&&it.g.slot===o.slot));});}
 // fusione: 5 uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre; e il fabbro fa una rarità solo dopo che sei arrivato al suo piano (come per migliorare coi frammenti)
 const fuseN=r=>[5,6,8,12,15,15][r]||15;
+// e si paga in frammenti: circa una scalata e mezza di guadagni per un'Epica; molto meno che migliorare un pezzo solo (UPC in 15-nuove-funzioni.js)
+const fuseC=r=>[4,15,100,500,2000,6500][r]||6500;
 const fuseOk=o=>o.rarity<MAX_R&&forgeBest()>=RARITY_FROM[o.rarity+1];
-function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity);if(grp.length<N)return;
-  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
+function fuseItems(selId){const sel=itemById(selId);if(!sel)return;const o=sel.w||sel.g;if(!fuseOk(o))return;const grp=fuseGroup(sel),N=fuseN(o.rarity),C=fuseC(o.rarity);if(grp.length<N||FRAG.n<C)return;
+  const eqIds=new Set(Object.values(INV.eq).flatMap(e=>Object.values(e)));const vale=i=>{const x=i.w||i.g;return (x.up||0)*1e6+(x.dmg||x.hp||0);};grp.sort((a,b)=>vale(a)-vale(b));   // si consumano prima i pezzi peggiori
+  const pickN=[sel,...grp.filter(i=>i!==sel&&!eqIds.has(i.id)),...grp.filter(i=>i!==sel&&eqIds.has(i.id))].slice(0,N);
   const ids=new Set(pickN.map(i=>i.id)),f=Math.max(1,UNL.best||1),nw=sel.w?makeWeapon(o.type,o.rarity+1,f,o.v):makeGear(o.slot,o.rarity+1,f);
-  INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
+  FRAG.n-=C;saveFrag();INV.items=INV.items.filter(i=>!ids.has(i.id));const su=Math.max(0,...pickN.map(i=>(i.w||i.g).up||0));if(su)upMetti(nw,su);const it=invAdd(nw);
   {let done=false;for(const k of [G.cls.id,...Object.keys(INV.eq).filter(x=>x!==G.cls.id)]){const e=INV.eq[k];if(!e)continue;for(const q in e)if(ids.has(e[q])){if(done)delete e[q];else{e[q]=it.id;done=true;}}}}   // l'oggetto fuso va su una classe sola
   wrSel=it.id;saveInv();sfx('legend');burst(P.x,1.4,RARITY[nw.rarity].hex,40,6,3,0.3);toast('Fusione riuscita!',`${nw.name} · ${RARITY[nw.rarity].name}`);}
 // confronto con quello che hai addosso adesso
@@ -7257,7 +7260,7 @@ function renderWardrobe(){
     $('wrDetail').innerHTML=`<b class="n" style="--rc:${R.css}">${o.name}${o.up?` <i class="up">+${o.up}</i>`:''}</b><span class="rr" style="color:${R.css}">${R.name}</span>
       <div class="wr-st">${wrStats(o,on?o:co)}</div>${sel.w&&(o.effect||o.perk)?`<span class="wr-pw">${o.effect?cap(EFFECTS[o.effect].desc):''}${o.effect&&o.perk?'<br>':''}${o.perk?'<b style="color:var(--teal)">'+PERKS[o.perk].name+'</b>: '+PERKS[o.perk].desc:''}</span>`:''}
       ${own?`<span class="wr-own">Lo indossa ${esc(eqClsName(own))}: toglilo da quella classe per usarlo qui.</span>`:''}${upHTML(sel,o)}
-      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}">Fondi ${N} → ${RARITY[o.rarity+1].name}</button>`:''}</div>`:'';})()}`;
+      ${(()=>{const same=fuseGroup(sel),N=fuseN(o.rarity),ok=fuseOk(o);return o.rarity<MAX_R?`<div class="fuse"><span>${ok?`Fusione: ${Math.min(N,same.length)}/${N} oggetti uguali`:`Fusione in ${RARITY[o.rarity+1].name}: dal piano ${RARITY_FROM[o.rarity+1]}`}</span>${ok&&same.length>=N?`<button class="mini fz" data-fuse="${sel.id}" style="--rc:${RARITY[o.rarity+1].css}"${FRAG.n<fuseC(o.rarity)?' disabled':''}>Fondi ${N} → ${RARITY[o.rarity+1].name} · ${frI}${fmtC(fuseC(o.rarity))}</button>${FRAG.n<fuseC(o.rarity)?`<span class="fz-no">Ti mancano ${fmtC(fuseC(o.rarity)-FRAG.n)} frammenti</span>`:''}`:''}</div>`:'';})()}`;
     $('wrAct').innerHTML=(on?`<button class="wr-go on" data-un="1"><b>Indossato</b><small>tocca per togliere</small></button>`:own?`<button class="wr-go" disabled><b>In uso</b></button>`:`<button class="wr-go" data-eq="${sel.id}"><b>Indossa</b></button>`)+`<button class="mini del" data-del="${sel.id}">Scarta</button>`;}
   else{tag.hidden=true;$('wrDetail').innerHTML=`<span class="note">${list.length?'Tocca un oggetto: lo vedi subito addosso al tuo eroe.':'Qui compariranno gli oggetti di questo tipo.'}</span>`;}
   const other=INV.items.filter(it=>it.w&&it.w.type!==c.weapon).length;
@@ -7486,7 +7489,7 @@ function novice(){return G.scene==='tower'&&!G.tutorial&&(G.floor<20||(G.cls&&pr
 const lootMaxR=f=>maxRarity(f);
 /* Le probabilità di Epica e oltre sono fisse e non dipendono da chi lascia l'oggetto: chi promette di più (guardiani, élite, avvenimenti)
    le alza un po' (minR sopra 1) ma garantisce al massimo una Rara. Epica dal piano 25: 2% che sale fino al 5%; Leggendaria dal 61: 0,1% fino a 0,3%.
-   Tarate con una simulazione: prima Epica dopo circa 2-3 ore, prima Leggendaria dopo circa 19 (fusione e fabbro compresi). */
+   Tarate con una simulazione: prima Epica dopo circa 3-4 ore, prima Leggendaria dopo circa 17 (fusione a pagamento e fabbro compresi). */
 function rarProb(f,minR,nv){const m=Math.max(0,minR||0),k=1+.5*Math.max(0,m-1),mx=Math.min(2,maxRarity(f)),lo=Math.min(m,mx);
   const p=[0,0,0,f>=25?Math.min(.05,.02+(f-25)*.0008)*k:0,f>=61?Math.min(.003,.001+(f-61)*.00005)*k:0,f>=86?.0008*k:0,f>=100?.0003*k:0],resto=1-p[3]-p[4]-p[5]-p[6];
   const w=[nv?30:55,28+f*.2,(4+f*.1)*(nv?1.3:1)].map((v,i)=>i<lo||i>mx?0:v),t=w[0]+w[1]+w[2];for(let i=0;i<3;i++)p[i]=resto*w[i]/t;return p;}
@@ -7603,7 +7606,7 @@ const TIPS=[
   ()=>'Quando un nemico si carica per colpire, allontanati o schiva: aspettare il colpo costa caro.',
   ()=>'Le <b>bende</b> curano un quarto della vita. Se hai la vita piena non le raccogli: lasciale lì per dopo.',
   ()=>'Gli oggetti dei forzieri cadono a terra: raccoglili e poi indossali dall\'<b>armadio</b> del seminterrato.',
-  ()=>'Nell\'armadio puoi <b>fondere</b> gli oggetti uguali (5 per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria) per ottenerne uno di rarità superiore.',
+  ()=>'Nell\'armadio puoi <b>fondere</b> le armi o i pezzi dello stesso tipo e della stessa rarità (5 per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria) e pochi frammenti per ottenerne uno di rarità superiore.',
   ()=>'Spendi i <b>punti livello</b> al piedistallo del seminterrato: ogni punto ti rende più forte per tutte le scalate.',
   ()=>'Ogni 5 piani ti aspetta un <b>guardiano</b>. Guarda bene i suoi attacchi prima di lanciarti: ognuno ha il suo ritmo e i suoi momenti scoperti.',
   ()=>'Le <b>abilità</b> si ricaricano da sole: usale spesso, non tenerle da parte aspettando il momento perfetto.',
@@ -11188,7 +11191,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1798663628';
+const BUILD_ID='1798670137';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -12156,7 +12159,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Account per tutti</b>: ora serve per giocare. Il tuo nome, i punteggi e i regali sono solo tuoi e nessuno può usarli al posto tuo.</li>
 <li><b>Partenze a sorpresa</b>: ogni scalata comincia in un modo diverso. Cannone, palloncini, portale, buca… sono 14, ognuna col suo arrivo al primo piano.</li>
 <li><b>Rarità che contano</b>: tra una rarità e l'altra lo stacco è molto più grande, anche per gli oggetti che hai già. Le Epiche si trovano dal piano 25 e sono rare davvero, le Leggendarie ancora di più.</li>
-<li><b>Fusione</b>: servono 5 oggetti uguali per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria.</li>
+<li><b>Fusione</b>: servono 5 oggetti dello stesso tipo per una Non comune, 6 per una Rara, 8 per un'Epica e 12 per una Leggendaria, più qualche frammento.</li>
 <li><b>Piani medi più giusti</b>: dal piano 20 in su i nemici hanno meno vita e fanno un po' meno male, soprattutto tra il 30 e il 50. Con la bravura si sale anche senza oggetti Epici.</li>
 <li><b>Consigli un po' alla volta</b>: niente più schede prima di salire. Ogni cosa ti viene spiegata quando la incontri, al massimo una per piano, e se muori il consiglio riguarda chi ti ha sconfitto.</li>
 <li><b>Oggetti trovati</b>: mentre combatti non compare più niente. A piano libero un riepilogo ti mostra cosa hai trovato di meglio, e scegli cosa indossare.</li>
@@ -14425,7 +14428,7 @@ if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{R
 
 /* =========================================================
    FABBRO: mostra da solo gli oggetti che puoi fondere
-   (5 oggetti uguali per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre, stessa rarità → 1 oggetto della rarità sopra, come nell'armadio)
+   (5 oggetti dello stesso tipo per Non comune, 6 per Rara, 8 per Epica, 12 per Leggendaria, 15 oltre, stessa rarità, più i frammenti di fuseC → 1 oggetto della rarità sopra, come nell'armadio)
    ========================================================= */
 function fuseReady(){const seen=new Set(),out=[];
   for(const it of INV.items){if(seen.has(it.id))continue;const o=it.w||it.g;const grp=fuseGroup(it);for(const g of grp)seen.add(g.id);
@@ -16767,9 +16770,9 @@ const _srTut=startRun;startRun=function(){if(G.ctut){G.ctut=null;store.set('tut-
 const _ecTut=enterCellar;enterCellar=function(){tutFine();return _ecTut.apply(this,arguments);};
 /* =========================================================
    OGGETTI NUOVI
-   - Elmi, corazze e guanti: 5 modelli per ogni rarità (quello di prima più 4 temi nuovi, con lo stesso stile su tutti e tre i pezzi)
-   - Armi: il quinto modello di ogni tipo e due armi esclusive, Zannadrago (solo Mitica) ed Eclissi (solo Divina), in versione adatta a ogni eroe
-   Le forme sono modellate in Blender (modelli/oggetti) e stanno in eroi/: elmo<r>_<n>, fregio<r>_<n>, corazza<r>_<n>, guanti<r>_<n>, arminuove_<tipo>.
+   - Elmi, corazze e guanti: 10 modelli per ogni rarità (quello di prima più 9 temi, con lo stesso stile su tutti e tre i pezzi)
+   - Armi: dieci modelli per ogni tipo (0-4 e 7-11) e due armi esclusive (5 e 6), Zannadrago (solo Mitica) ed Eclissi (solo Divina), in versione adatta a ogni eroe
+   Le forme sono modellate in Blender (modelli/oggetti) e stanno in eroi/: elmo<r>_<n>, fregio<r>_<n>, corazza<r>_<n>, guanti<r>_<n>, arminuove_<tipo>, armipiu_<tipo>.
    Il modello di un pezzo è scritto in o.mod (nome del tema); senza o.mod resta quello di prima, quindi i vecchi salvataggi vanno bene così.
    ========================================================= */
 // [tema, carattere (+1 più vita o velocità, -1 più armatura o critico), nomi di elmo corazza guanti, colori suoi]
@@ -16802,6 +16805,42 @@ const OGT=[
   ['firmamento',-1,['Corona del Firmamento','Corazza del Firmamento','Guanti del Firmamento'],{acciaio2:0x2a4a8a,oro:0xe8f2ff,gemma:0xaef6ff}],
   ['luna',1,['Elmo della Luna','Corazza della Luna','Guanti della Luna'],{acciaio:0xc8d4f4,oro:0xa8c4f8,gemma:0xd0e4ff}],
   ['tempo',-1,['Corona del Tempo','Corazza del Tempo','Guanti del Tempo'],{oro:0xe8d08a,acciaio2:0x7f9fb8}]]];
+// altri cinque temi per ogni rarità (modelli/oggetti/equip2.py), numeri da 5 a 9
+;[[['pescatore',1,['Cappello del Pescatore','Cerata del Pescatore','Guanti del Pescatore'],{stoffa:0x9a8a4a,cuoio:0x5c4630,cuoio2:0x3c2e22,lana:0xe0d4b4,acciaio:0x9aa6b0}],
+  ['spaventapasseri',1,['Cappello dello Spaventapasseri','Giubba dello Spaventapasseri','Mani di paglia'],{pelo:0xc79a48,lana:0xe6c878,stoffa:0xa8503a,stoffa2:0x5c6e80,cuoio:0x6a4a2c}],
+  ['taverniere',-1,['Pentola del Taverniere','Botte del Taverniere','Manicotti del Taverniere'],{acciaio:0x9a9488,acciaio2:0x5a5650,pelo:0x8a5a30,cuoio:0x5a3a24,cuoio2:0x46301e,stoffa:0xb4553c,bianco:0xfaf4e2}],
+  ['boscaiolo',1,['Berretto del Boscaiolo','Camicia del Boscaiolo','Guanti del Boscaiolo'],{stoffa:0xa03a30,scuro:0x3a2020,cuoio2:0x4a3220,lana:0xece2cc,pelo:0x8a6038,capelli:0x68482a,osso:0xe2d6ba,stoffa2:0x5a7a40}],
+  ['minatore',-1,['Elmetto del Minatore','Grembiule del Minatore','Guanti del Minatore'],{acciaio:0x8d8f94,acciaio2:0x54575e,cuoio:0x6a4c30,cuoio2:0x43301f,lana:0xc8b48c,gemma:0xffc65a,pelo:0x7e5a36}]],
+ [['oplita',-1,['Elmo dell\'Oplita','Corazza dell\'Oplita','Bracciali dell\'Oplita'],{acciaio:0xc2a05a,oro:0xe6c878,stoffa:0x2f9a5c,cuoio:0x6a4428,bianco:0xf4efe0}],
+  ['giullare',1,['Berretto del Giullare','Farsetto del Giullare','Guanti del Giullare'],{stoffa:0x3aa85a,stoffa2:0x6a3a8a,oro:0xf0c24a,bianco:0xf6f0e0}],
+  ['corsaro',1,['Tricorno del Corsaro','Giacca del Corsaro','Guanti del Corsaro'],{stoffa2:0x24503e,stoffa:0xb03a36,cuoio:0x5a3a24,oro:0xe0b24a,bianco:0xf2ecdc,osso:0xeee6d2}],
+  ['gladiatore',-1,['Elmo del Gladiatore','Bardatura del Gladiatore','Manica del Gladiatore'],{acciaio:0xaab0b2,acciaio2:0x6a7478,oro:0xc8964a,cuoio:0x7a4c2a,cuoio2:0x4e301c,stoffa:0x3aa05a}],
+  ['cinghiale',-1,['Muso del Cinghiale','Pelle del Cinghiale','Zanne del Cinghiale'],{cuoio:0x5e4630,cuoio2:0x3e2c1e,pelo:0x86663e,capelli:0x523a26,acciaio2:0x7a5e42,stoffa:0xb07a66,osso:0xf0e6cc,oro:0x8fc07a}]],
+ [['squalo',1,['Pinna dello Squalo','Corazza dello Squalo','Denti dello Squalo'],{acciaio:0x6f8fb0,acciaio2:0x3e5878,bianco:0xe4eef6,oro:0xa8c4dc,osso:0xffffff,cuoio:0x26364e}],
+  ['daimyo',-1,['Kabuto del Daimyo','Armatura del Daimyo','Kote del Daimyo'],{acciaio:0x2f4f9a,acciaio2:0x1e2c56,oro:0xd8c07a,stoffa:0x5ac0f0,stoffa2:0x243660}],
+  ['farfalla',1,['Ali di Farfalla','Veste della Farfalla','Guanti della Farfalla'],{stoffa:0x4aa0ff,stoffa2:0x3a58b8,scuro:0x18204a,oro:0xd2e2f8,gemma:0xc8f0ff,acciaio:0x88b8f0}],
+  ['istrice',-1,['Aculei dell\'Istrice','Corazza dell\'Istrice','Guanti dell\'Istrice'],{acciaio:0x7890b8,acciaio2:0x2e3c60,bianco:0xeaf0f8,cuoio:0x35456a,cuoio2:0x232e4a}],
+  ['gufo',1,['Elmo del Gufo','Corazza del Gufo','Artigli del Gufo'],{acciaio:0x7c92b8,acciaio2:0x44567c,bianco:0xe8eef8,oro:0xe0b860,gemma:0xffd45a,scuro:0x101624}]],
+ [['pipistrello',1,['Orecchie del Pipistrello','Corazza del Pipistrello','Ali del Pipistrello'],{acciaio2:0x4a3a68,stoffa:0x7a2ec0}],
+  ['alchimista',1,['Occhialoni dell\'Alchimista','Giacca dell\'Alchimista','Guanti dell\'Alchimista'],{cuoio:0x4a3458,cuoio2:0x2e2038,stoffa2:0x5a3a78,stoffa:0x4ad08a,gemma:0xd88aff,oro:0xc8a060,bianco:0xf4e8ff}],
+  ['medusa',1,['Serpi della Medusa','Corazza della Medusa','Spire della Medusa'],{acciaio:0x5a7a5e,acciaio2:0x5c3f8c,oro:0xb48cff,stoffa:0x8a3ae0,gemma:0xd8ff7a,bianco:0xd8d0e4}],
+  ['idolo',-1,['Volto dell\'Idolo','Corazza dell\'Idolo','Pugni dell\'Idolo'],{acciaio:0x6c6480,acciaio2:0x3e3852,oro:0xa88cd0,stoffa:0x7a34c0,osso:0xe0d8ec}],
+  ['carceriere',-1,['Gabbia del Carceriere','Corazza del Carceriere','Ceppi del Carceriere'],{acciaio:0x4a4660,acciaio2:0x2a2638,oro:0xa284d8,cuoio:0x3a2a48}]],
+ [['faraone',1,['Nemes del Faraone','Collare del Faraone','Bracciali del Faraone'],{oro:0xf4b838,stoffa:0x2a62b0,stoffa2:0xc8402e,acciaio:0xe8cc88,gemma:0x5ae0d0,bianco:0xfffaf0}],
+  ['pavone',1,['Ventaglio del Pavone','Corazza del Pavone','Penne del Pavone'],{stoffa:0x1f9a7a,oro:0xf4bc3e,gemma:0x4a8cff,acciaio:0xe0c078,cuoio:0x1e5a6a}],
+  ['ape',-1,['Elmo dell\'Ape regina','Corazza dell\'Ape regina','Pungiglioni dell\'Ape regina'],{acciaio:0xf2b430,oro:0xffd05a,scuro:0x2e1e14,gemma:0xffa62a,lana:0xfff0c0,bianco:0xfff8e4,cuoio:0x4a2e18}],
+  ['monarca',-1,['Corona del Monarca','Manto del Monarca','Guanti del Monarca'],{stoffa:0xb01e30,lana:0xfffaf0,scuro:0x2a1c18,oro:0xf6bc3a,acciaio:0xecd8a8,gemma:0xff5a6a}],
+  ['scorpione',1,['Coda dello Scorpione','Corazza dello Scorpione','Chele dello Scorpione'],{acciaio:0xe0a040,acciaio2:0x96401e,oro:0xf8cc60,gemma:0xffe05a,cuoio:0x5a2818}]],
+ [['oni',1,['Maschera dell\'Oni','Corazza dell\'Oni','Pugni dell\'Oni'],{acciaio:0xc42a34,acciaio2:0x3a1c26,pelo:0xf0e0d4,lana:0xf0d8c0,oro:0xf0b04a}],
+  ['cerbero',-1,['Teste di Cerbero','Corazza di Cerbero','Fauci di Cerbero'],{acciaio:0x5a2a32,acciaio2:0x32161e,pelo:0x7a2430,stoffa:0xe04a4a,scuro:0x18080c,gemma:0xffb03a}],
+  ['mantide',1,['Elmo della Mantide','Corazza della Mantide','Falci della Mantide'],{acciaio:0xb43044,acciaio2:0x5c1a34,stoffa:0xff6a5a,gemma:0xd8ff8a,bianco:0xffd8cc}],
+  ['conte',1,['Diadema del Conte','Mantello del Conte','Guanti del Conte'],{stoffa2:0x26141e,stoffa:0xc01e34,capelli:0x1e1218,acciaio:0x7a2434,acciaio2:0x32161e,oro:0xe8b858,bianco:0xfff2ea}],
+  ['behemoth',-1,['Corno del Behemoth','Corazza del Behemoth','Pugni del Behemoth'],{acciaio:0x8a3a3e,acciaio2:0x462026,oro:0xe0a050,osso:0xf4e2cc,cuoio:0x2e161a}]],
+ [['aurora',1,['Veli dell\'Aurora','Corazza dell\'Aurora','Mani dell\'Aurora'],{stoffa:0x5affc0,stoffa2:0xb48aff,gemma:0x8af4ff,acciaio:0xe0ecf6,oro:0xd8f0ff,bianco:0xffffff}],
+  ['prisma',-1,['Corona del Prisma','Corazza del Prisma','Guanti del Prisma'],{acciaio2:0x4a86b0,acciaio:0xbfe4f6,oro:0xe4f6ff,gemma:0x7ef4ff,bianco:0xffc8f0}],
+  ['yggdrasil',1,['Fronde dell\'Albero del Mondo','Corteccia dell\'Albero del Mondo','Radici dell\'Albero del Mondo'],{pelo:0xa88a64,stoffa2:0x4ae0a0,stoffa:0x8af0c0,acciaio:0xd4ecdc,oro:0xf0e0a0,gemma:0x8affe0}],
+  ['leviatano',-1,['Elmo del Leviatano','Corazza del Leviatano','Pinne del Leviatano'],{acciaio:0x3a9ab8,acciaio2:0x1f5a80,stoffa:0x5ae8e0,oro:0xe0f0f0,bianco:0xe8faff,gemma:0xa0fff0}],
+  ['musa',1,['Alloro della Musa','Veste della Musa','Guanti della Musa'],{acciaio:0xe6eef6,oro:0xf0d488,bianco:0xfafcff,stoffa:0x6ac8e8,gemma:0x9af0ff}]]].forEach((L,r)=>OGT[r].push(...L));
 const OGS=['elmo','corazza','guanti'],OG={T:{},th:null,mini:{},n:0,busy:false};
 OGT.forEach((L,r)=>L.forEach((a,i)=>{OG.T[a[0]]={k:a[0],r,i:i+1,b:a[1],n:a[2],c:a[3]};}));
 const ogT=o=>o&&o.mod&&OG.T[o.mod]&&OG.T[o.mod].r===(o.rarity|0)?OG.T[o.mod]:null;
@@ -16815,25 +16854,38 @@ const _mgOg=makeGear;makeGear=function(slot,r,f,mod){const g=_mgOg(slot,r,f),L=O
 /* ---------- armi: quinto modello ed esclusive ---------- */
 const OGW={spada:['Falcione',{dmg:1.06,cd:1.03,wid:1.1}],ascia:['Mezzaluna',{dmg:.96,cd:.95,crit:.03}],lancia:['Roncone',{dmg:1.05,cd:1.05,crit:.02}],pugnali:['Kriss',{dmg:.97,crit:.05}],martello:['Becco di corvo',{dmg:.95,cd:.93,crit:.03}],
   falce:['Falce doppia',{dmg:1.07,cd:1.05}],katana:['Nokogiri',{dmg:1.05,cd:1.03,crit:.02}],pugni:['Lune gemelle',{dmg:1.02,crit:.03}],arco:['Arco a lame',{dmg:1.06,cd:1.05,crit:.01}],bastone:['Lanterna',{dmg:1.04,cd:1.02,crit:.02}]};
+// altri cinque modelli per tipo (modelli/oggetti/armi2.py), numeri da 7 a 11: nome, carattere, punta della lama (y, z)
+const OGP2={
+ spada:[['Gladio',{dmg:.94,cd:.90},[-1.30,0]],['Flamberga',{dmg:1.08,cd:1.06},[-1.51,.02]],['Scimitarra',{dmg:.96,cd:.96,crit:.03},[-1.38,-.19]],['Claymore',{dmg:1.11,cd:1.10,wid:1.1},[-1.54,0]],['Khopesh',{dmg:1.02,crit:.02},[-1.27,-.13]]],
+ ascia:[['Tomahawk',{dmg:.92,cd:.90},[-1.30,-.38]],['Ascia da boia',{dmg:1.12,cd:1.10,wid:1.1},[-1.37,-.51]],['Ascia da breccia',{dmg:.96,crit:.05},[-1.31,-.33]],['Bardica',{dmg:1.05,cd:1.05,wid:1.1},[-1.41,-.28]],['Ascia cornuta',{dmg:1.03,crit:.01},[-1.30,-.39]]],
+ lancia:[['Partigiana',{dmg:1.04,cd:1.03},[-2.27,0]],['Naginata',{dmg:.97,crit:.04},[-2.27,.16]],['Corsesca',{dmg:.99,wid:1.15},[-2.28,0]],['Giavellotto',{dmg:.92,cd:.90},[-2.32,0]],['Lancia da giostra',{dmg:1.12,cd:1.10},[-2.32,0]]],
+ pugnali:[['Sai',{dmg:.98,crit:.03},[-.63,0]],['Karambit',{dmg:.94,cd:.91},[-.57,-.18]],['Katar',{dmg:1.07,cd:1.05},[-.63,0]],['Kukri',{dmg:1.04,cd:1.02},[-.63,-.10]],['Zanne',{dmg:.96,crit:.05},[-.60,-.08]]],
+ martello:[['Mazza flangiata',{dmg:.97,cd:.95},[-1.40,0]],['Martello di pietra',{dmg:1.12,cd:1.10},[-1.31,-.27]],['Martello a campana',{dmg:1.02,crit:.02},[-1.28,-.37]],['Incudine',{dmg:1.13,cd:1.12,wid:1.15},[-1.31,-.25]],['Stella del mattino',{dmg:.95,crit:.05},[-1.35,0]]],
+ falce:[['Falce dentata',{dmg:1.02,crit:.02},[-1.50,-.89]],['Falce d\'ossa',{dmg:.95,crit:.05},[-1.46,-.88]],['Falce lunare',{dmg:1.05,cd:1.04},[-1.96,-.75]],['Falce a ganci',{dmg:1.09,cd:1.07},[-1.60,-.80]],['Falce alata',{dmg:.94,cd:.92},[-1.53,-.88]]],
+ katana:[['Zanbato',{dmg:1.12,cd:1.10,wid:1.1},[-1.60,.07]],['Shikomizue',{dmg:.92,cd:.89},[-1.52,.02]],['Kogarasu',{dmg:.97,crit:.04},[-1.55,.05]],['Katana a onda',{dmg:1.02,crit:.02},[-1.57,.08]],['Lama dei nove anelli',{dmg:1.06,cd:1.04},[-1.50,.09]]],
+ pugni:[['Teste d\'ariete',{dmg:1.09,cd:1.07},[-.22,0]],['Pugni di pietra',{dmg:1.12,cd:1.10},[-.19,0]],['Lame da polso',{dmg:.96,crit:.05},[-.37,0]],['Puntali',{dmg:1.02,crit:.02},[-.39,0]],['Bende ferrate',{dmg:.91,cd:.88},[-.20,0]]],
+ arco:[['Arco di corna',{dmg:1.08,cd:1.06},[.6,0]],['Arco alato',{dmg:.94,cd:.92},[.6,0]],['Arco a doppia corda',{dmg:1.10,cd:1.09},[.6,0]],['Arco serpente',{dmg:.96,crit:.05},[.6,0]],['Arco di rami',{dmg:1.02,crit:.02},[.6,0]]],
+ bastone:[['Teschio',{dmg:.96,crit:.05}],['Stella',{dmg:1.05,cd:1.03}],['Fiamma viva',{dmg:.93,cd:.90}],['Occhio',{dmg:1.01,crit:.03}],['Astrolabio',{dmg:1.09,cd:1.07}]]};
+const OG_MOD=[0,1,2,3,4,7,8,9,10,11],ogMod=()=>pick(OG_MOD);      // i modelli che si trovano, senza le esclusive
 const OGX={5:{n:'Zannadrago',r:5,q:.12,fx:'fuoco',pk:'drago'},6:{n:'Eclissi',r:6,q:.15,fx:'gelo',pk:'eclissi'}};
 PERKS.drago={name:'Soffio del drago',from:1e6,minR:99,desc:'ogni 6 colpi il drago soffia una fiammata che investe tutti i nemici davanti a te'};
 PERKS.eclissi={name:'Buio totale',from:1e6,minR:99,desc:'ogni 6 colpi si apre un\'eclissi che attira i nemici e li travolge'};
 const ogEx=w=>w&&!w.slot&&OGX[w.v]&&OGX[w.v].r===w.rarity?OGX[w.v]:null;
-for(const t in OGW){if(!WMODELS[t])continue;WMODELS[t][4]=Object.assign({n:OGW[t][0]},OGW[t][1]);for(const v in OGX)WMODELS[t][v]={n:OGX[v].n,dmg:1.08};}
+for(const t in OGW){if(!WMODELS[t])continue;WMODELS[t][4]=Object.assign({n:OGW[t][0]},OGW[t][1]);for(const v in OGX)WMODELS[t][v]={n:OGX[v].n,dmg:1.08};OGP2[t].forEach((a,i)=>{WMODELS[t][7+i]=Object.assign({n:a[0]},a[1]);});}
 // colori delle due esclusive: non cambiano con la rarità né con la gemma
 const OGP={5:{acciaio:0x5c2c34,acciaio2:0xa8321e,oro:0xe89a3a,cuoio:0x3a1a16,stoffa:0xb02818,capelli:0x3a2226,osso:0xf2dfba,gemma:0xff8a2e,scuro:0x180a0c},
   6:{acciaio:0xe6e2fa,acciaio2:0x6a5a9a,oro:0xffcf7a,stoffa:0x4a3a8a,stoffa2:0x3a2c6a,cuoio:0x2a2050,scuro:0x231a3c,gemma:0xc9a0ff}};
 const ogPal=(v,r,ec)=>OGP[v]?Object.assign(avPal(r,null),OGP[v]):avPal(r,ec);
 const OG_TIP={spada:[-1.46,.02],ascia:[-1.30,-.36],lancia:[-2.28,0],pugnali:[-.63,0],martello:[-1.28,0],falce:[-1.45,-.95],katana:[-1.55,.08],pugni:[-.22,0],arco:[.6,0]};
-for(const tipo in OG_TIP){const W=WEAPONS[tipo],N=WNEW[tipo];for(const v of [4,5,6]){const d=W.length,rip=W[N[0]];N[v]=d;
-  W.push({name:v===4?OGW[tipo][0]:OGX[v].n,desc:'',make(g,K){const r=Math.max(0,RARITY.indexOf(K.R)),T=v===4?AV.T[r]:3,D=EV.on&&avPezzo(tipo+v+'_'+T);if(!D){avCarica(tipo);return rip.make(g,K);}
-    const ec=K.gem?K.gem.color.getHex():null;avMesh(D,ogPal(v,r,ec),v+'|'+r+'|'+ec,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;g.userData.tipZ=OG_TIP[tipo][1];return OG_TIP[tipo][0];}});}}
+for(const tipo in OG_TIP){const W=WEAPONS[tipo],N=WNEW[tipo];for(const v of [4,5,6,7,8,9,10,11]){const d=W.length,rip=W[N[0]],X=OGX[v],tip=v>6?OGP2[tipo][v-7][2]:OG_TIP[tipo];N[v]=d;
+  W.push({name:X?X.n:WMODELS[tipo][v].n,desc:'',make(g,K){const r=Math.max(0,RARITY.indexOf(K.R)),T=X?3:AV.T[r],D=EV.on&&avPezzo(tipo+v+'_'+T);if(!D){avCarica(tipo);return rip.make(g,K);}
+    const ec=K.gem?K.gem.color.getHex():null;avMesh(D,ogPal(v,r,ec),v+'|'+r+'|'+ec,g);g.userData.vera=1;g.userData.vero={};g.userData.lama=D.lg;g.userData.tipZ=tip[1];return tip[0];}});}}
 // le forme nuove arrivano insieme a quelle del tipo d'arma
 const _avcOg=avCarica,OGC=new Map();avCarica=function(tipo){const p=_avcOg(tipo);if(!EV.on||!OGW[tipo])return p;let q=OGC.get(tipo);
-  if(!q){q=scarica('eroi/arminuove_'+tipo+'-'+EV.ver+'.bin').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);return true;}).catch(e=>{setTimeout(()=>OGC.delete(tipo),8000);console.warn('armi nuove non scaricate',tipo,e&&e.message);});OGC.set(tipo,q);}return Promise.all([p,q]);};
+  if(!q){q=Promise.all(['arminuove_','armipiu_'].map(n=>scarica('eroi/'+n+tipo+'-'+EV.ver+'.bin').then(j=>{for(const k in j.r)AV.dati.set(k,j.r[k]);avArrivate(tipo);}))).then(()=>true).catch(e=>{setTimeout(()=>OGC.delete(tipo),8000);console.warn('armi nuove non scaricate',tipo,e&&e.message);});OGC.set(tipo,q);}return Promise.all([p,q]);};
 for(const t of [...AV.corso.keys()])if(OGW[t])avCarica(t);
 const _mwOg=makeWeapon;makeWeapon=function(type,rarity,floor,v){if(!OGW[type])return _mwOg(type,rarity,floor,v);
-  if(v==null){v=Math.floor(Math.random()*5);for(const x in OGX)if(OGX[x].r===rarity&&Math.random()<OGX[x].q)v=+x;}else if(OGX[v]&&OGX[v].r!==rarity)v=Math.floor(Math.random()*5);
+  if(v==null){v=ogMod();for(const x in OGX)if(OGX[x].r===rarity&&Math.random()<OGX[x].q)v=+x;}else if(OGX[v]&&OGX[v].r!==rarity)v=ogMod();
   const w=_mwOg(type,rarity,floor,v),x=ogEx(w);if(x){w.name=x.n;w.effect=x.fx;w.perk=x.pk;}return w;};
 // catalizzatori: stesso montaggio di prima, coi colori delle esclusive
 const _wcOg=wfxCatalyst;wfxCatalyst=function(a,w){const v=w.v||0;if(!OGX[v])return _wcOg(a,w);const r=w.rarity||0,B=EV.on&&avPezzo('bastone'+v+'_3'),N=EV.on&&avPezzo('nucleo'+v+'_3');if(!B||!N){avCarica('bastone');return _wcOg(a,Object.assign({},w,{v:0}));}
@@ -16881,17 +16933,18 @@ const _emOg=evMini;evMini=function(cls){for(const k in OG.mini)if(k.startsWith(c
 // casse: si aspetta la forma giusta prima di mostrare il premio
 const _csOg=crateShow;crateShow=function(cr,o){const a=arguments,m=this;if(o&&o.slot&&ogT(o)&&EV.on&&!EV.dati.has(ogFile(o))){Promise.race([ogCarica(o),new Promise(r=>setTimeout(r,3500))]).catch(()=>0).then(()=>_csOg.apply(m,a));return;}return _csOg.apply(m,a);};
 /* ---------- fabbro e fusione ---------- */
-// 5 pezzi dello stesso tipo e rarità si fondono anche se il modello è diverso (con 5 modelli, trovarne 5 uguali sarebbe troppo raro)
-const _fgOg=fuseGroup;fuseGroup=function(sel){const o=sel.w||sel.g;if(ogEx(o))return [];if(sel.w)return _fgOg(sel);return INV.items.filter(it=>it.g&&it.g.slot===o.slot&&it.g.rarity===o.rarity&&(it.g.set||'')===(o.set||''));};
+// pezzi e armi dello stesso tipo e rarità si fondono anche se il modello è diverso (con 10 modelli, trovarne 5 uguali sarebbe troppo raro); le esclusive no
+fuseGroup=function(sel){const o=sel.w||sel.g;if(ogEx(o))return [];if(sel.w)return INV.items.filter(it=>it.w&&it.w.type===o.type&&it.w.rarity===o.rarity&&!ogEx(it.w));return INV.items.filter(it=>it.g&&it.g.slot===o.slot&&it.g.rarity===o.rarity&&(it.g.set||'')===(o.set||''));};
 // salendo di rarità il pezzo prende il tema corrispondente della rarità nuova
 const _uiOg=upgradeItem;upgradeItem=function(o){if(ogEx(o))return;const t=ogT(o);_uiOg(o);if(o.slot){delete o.mod;const L=OGT[o.rarity];if(t&&L&&L[t.i-1]){const q=OG.T[L[t.i-1][0]];o.mod=q.k;o.name=q.n[OGS.indexOf(o.slot)]+(o.set?' '+SETS[o.set].n:'');}}};
 const OGN_={elmo:'elmi',corazza:'corazze',guanti:'paia di guanti'};
 const _rwOg=renderWardrobe;renderWardrobe=function(){_rwOg.apply(this,arguments);const it=itemById(wrSel),o=it&&(it.w||it.g);if(!o)return;const f=document.querySelector('#wrDetail .fuse');
   if(ogEx(o)){if(f)f.remove();const r=document.querySelector('#wrDetail .rr');if(r)r.insertAdjacentHTML('beforeend',' · <b class="og-ex">Esclusiva</b>');}
+  else if(f&&!o.slot){const s=f.querySelector('span');if(s)s.textContent=s.textContent.replace('oggetti uguali','armi di questa rarità');}
   else if(f&&o.slot){const s=f.querySelector('span');if(s)s.textContent=s.textContent.replace('oggetti uguali',OGN_[o.slot]+' '+(o.set?'dello stesso set':'di questa rarità'));}};
-{const st=document.createElement('style');st.textContent='.og-ex{color:#ffe7a8;text-shadow:0 0 8px rgba(255,190,80,.7);letter-spacing:.04em}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='.fz-no{display:block;font-size:.8em;color:#ff9a8a;margin-top:4px}.fz:disabled{opacity:.5;cursor:default}.og-ex{color:#ffe7a8;text-shadow:0 0 8px rgba(255,190,80,.7);letter-spacing:.04em}';document.head.appendChild(st);}
 // voci nel pannello delle novità
-{const u=newsBox.querySelector('ul');if(u)u.insertAdjacentHTML('afterbegin','<li><b>84 pezzi di equipaggiamento nuovi</b>: ogni rarità ha 5 elmi, 5 corazze e 5 paia di guanti diversi, dal Brigante al Serafino.</li><li><b>Armi nuove</b>: un quinto modello per ogni tipo, e due esclusive. <b>Zannadrago</b> si trova solo tra le Mitiche, <b>Eclissi</b> solo tra le Divine.</li>');}
+{const u=newsBox.querySelector('ul');if(u)u.insertAdjacentHTML('afterbegin','<li><b>Il doppio dell\'equipaggiamento</b>: 105 pezzi nuovi, ora ogni rarità ha 10 elmi, 10 corazze e 10 paia di guanti. Ci sono il Taverniere, il Giullare, il Daimyo, la Medusa, il Faraone, Cerbero, l\'Albero del Mondo e tanti altri.</li><li><b>50 armi nuove</b>: 10 modelli per ogni tipo, dalla Flamberga alla Falce lunare.</li><li><b>La fusione ora costa frammenti</b>, sempre di più salendo di rarità. In cambio le armi si fondono anche se il modello è diverso: basta che siano dello stesso tipo e della stessa rarità.</li><li><b>Armi esclusive</b>: <b>Zannadrago</b> si trova solo tra le Mitiche, <b>Eclissi</b> solo tra le Divine.</li>');}
 OPT.tpl.clear();
 
 /* =========================================================
@@ -17741,21 +17794,21 @@ function fuDopo(o){const c=Object.assign({},o);try{upgradeItem(c);}catch(e){}ret
 renderForge=function(){if(!$('fgTabs'))return;$('fgFrag').textContent=fmtC(FRAG.n);$('fgTabs').innerHTML=snTab(FU_T,FU.tab,'ft');const box=$('fgList'),y=box.scrollTop,x=box.scrollLeft,T=FU.tab,det=$('fgDetail'),act=$('fgAct'),tag=$('fgTag');let L,html='';
   if(T==='su'){L=fuOrd(INV.items);if(!L.some(i=>i.id===fgSel))fgSel=(L.find(i=>isEquipped(i.id))||L[0]||{}).id||null;
     html=L.map(it=>{const o=it.w||it.g,mx=o.rarity>=MAX_R||ogEx(o),c=UPC[o.rarity];return fuCarta(it,mx?'<span class="bo-p su">Al massimo</span>':`<span class="bo-p${FRAG.n<c?' no':''}">${frI}${fmtC(c)}</span>`,isEquipped(it.id)?'Indossato':'');}).join('');}
-  else if(T==='fondi'){const R=fuseReady();L=R.map(r=>r.it);if(FU.nuovo&&itemById(FU.nuovo))fgSel=FU.nuovo;else if(!L.some(i=>i.id===fgSel))fgSel=(L[0]||{}).id||null;html=R.map(({it,n})=>fuCarta(it,`<span class="bo-p su">Ne hai ${n}</span>`,'Pronto')).join('');}
+  else if(T==='fondi'){const R=fuseReady();L=R.map(r=>r.it);if(FU.nuovo&&itemById(FU.nuovo))fgSel=FU.nuovo;else if(!L.some(i=>i.id===fgSel))fgSel=(L[0]||{}).id||null;html=R.map(({it,n})=>fuCarta(it,`<span class="bo-p${FRAG.n<fuseC((it.w||it.g).rarity)?' no':''}">${frI}${fmtC(fuseC((it.w||it.g).rarity))}</span>`,`Ne hai ${n}`)).join('');}
   else{L=fuOrd(INV.items.filter(i=>!isEquipped(i.id)));if(FU.r!=null&&!bulkOf(FU.r).length&&!bulkEq(FU.r).length)FU.r=null;if(FU.r==null&&!L.some(i=>i.id===fgSel)){const r=RARITY.findIndex((_,r)=>bulkOf(r).length||bulkEq(r).length);if(r>=0)FU.r=r;else fgSel=(L[0]||{}).id||null;}
     let a='';for(let r=0;r<RARITY.length;r++){const n=bulkOf(r).length,ne=bulkEq(r).length;if(!n&&!ne)continue;const R=RARITY[r];a+=`<button class="bo-c" data-r="${r}" aria-pressed="${FU.r===r}" style="--rc:${R.css}"><span class="bo-im">${boPic('fr'+r,'merce.frammento',{gemma:R.hex})?`<img src="${BO_PIC['fr'+r]}" alt="">`:svg('')}<u>${n+ne}</u></span><b>${R.name}</b><span class="bo-p">${frI}+${fmtC(n*DISM[r])}</span></button>`;}
     html=(a?`<div class="bo-h"><b>Tutti di una rarità</b></div>${a}`:'')+(L.length?`<div class="bo-h"><b>Uno alla volta</b></div>${L.map(it=>fuCarta(it,`<span class="bo-p">${frI}+${DISM[(it.w||it.g).rarity]}</span>`)).join('')}`:'');}
-  box.innerHTML=html||`<p class="note" style="width:min(320px,88vw);margin:0;padding-left:18px">${T==='fondi'?'Niente da fondere, per ora. Servono oggetti uguali: 5 per una Non comune, 6 per una Rara, 8 per un\'Epica, 12 per una Leggendaria, 15 oltre.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
+  box.innerHTML=html||`<p class="note" style="width:min(320px,88vw);margin:0;padding-left:18px">${T==='fondi'?'Niente da fondere, per ora. Servono oggetti dello stesso tipo e rarità: 5 per una Non comune, 6 per una Rara, 8 per un\'Epica, 12 per una Leggendaria, 15 oltre. E qualche frammento per la forgia.':T==='su'?'L\'armadio è vuoto: armi e armature si trovano nei forzieri della torre.':'Non c\'è niente da smontare.'}</p>`;box.scrollTop=y;box.scrollLeft=x;
   if(T==='giu'&&FU.r!=null){const r=FU.r,R=RARITY[r],n=bulkOf(r).length,ne=bulkEq(r).length,gn=n*DISM[r];tag.hidden=false;tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>Da smontare</small><b>${n+ne} ${n+ne===1?'oggetto':'oggetti'}</b>`;
     det.innerHTML=`<b class="n" style="--rc:${R.css}">${R.name}</b><span class="fg-nota">Ogni oggetto vale <b>${DISM[r]}</b> ${DISM[r]===1?'frammento':'frammenti'}. ${ne?`Ne indossi ${ne}: prima di toccarl${ne===1?'o':'i'} il fabbro ti chiede cosa fare. `:''}I pezzi dei set restano al sicuro.</span>`;
     act.innerHTML=`<button class="wr-go" data-fg="tutti"><b>${fgArm===r?'Confermi?':'Smonta tutti'}</b><span class="bo-pr">${frI}+${fmtC(gn)}</span></button>`;fuCentro();return;}
   const it=fgSel&&itemById(fgSel);tag.hidden=!it;if(!it){det.innerHTML=`<span class="fg-nota">I <b>frammenti</b> si ottengono smontando gli oggetti che non usi. Con quelli il fabbro alza di una rarità quelli a cui tieni.</span>`;act.innerHTML='';fuCentro();return;}
   const o=it.w||it.g,R=RARITY[o.rarity],R2=RARITY[o.rarity+1],eq=isEquipped(it.id),ex=ogEx(o);tag.style.setProperty('--rc',R.css);tag.innerHTML=`<small>${R.name}</small><b>${esc(o.name)}${o.up?' +'+o.up:''}</b>`;const passa=R2?`<span class="fg-pas"><span style="color:${R.css}">${R.name}</span><i>→</i><span style="color:${R2.css}">${R2.name}</span></span>`:'';
   if(T==='su'){const c=UPC[o.rarity],nf=RARITY_FROM[o.rarity+1],mx=o.rarity>=MAX_R||ex,bl=!mx&&forgeBest()<nf,pr=!mx&&fuseOk(o)&&fuseGroup(it).length>=fuseN(o.rarity);
-    det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${mx?`<div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">${ex?'Arma esclusiva: è già alla sua forma migliore.':'È già alla rarità più alta.'}</span>`:`${passa}<div class="wr-st">${wrStats(fuDopo(o),o)}</div>${bl?`<span class="bo-no">Il fabbro impara a fare oggetti ${R2.name} quando arrivi al piano ${nf}.</span>`:FRAG.n<c?`<span class="bo-no">Ti mancano ${fmtC(c-FRAG.n)} frammenti: smonta quello che non usi.</span>`:''}${pr?`<button class="fg-vai" data-fg="vaifondi">Ne hai ${fuseN(o.rarity)} uguali: puoi anche fonderli, gratis</button>`:''}`}`;
+    det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${mx?`<div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">${ex?'Arma esclusiva: è già alla sua forma migliore.':'È già alla rarità più alta.'}</span>`:`${passa}<div class="wr-st">${wrStats(fuDopo(o),o)}</div>${bl?`<span class="bo-no">Il fabbro impara a fare oggetti ${R2.name} quando arrivi al piano ${nf}.</span>`:FRAG.n<c?`<span class="bo-no">Ti mancano ${fmtC(c-FRAG.n)} frammenti: smonta quello che non usi.</span>`:''}${pr?`<button class="fg-vai" data-fg="vaifondi">Ne hai ${fuseN(o.rarity)} dello stesso tipo: fonderli costa ${fmtC(fuseC(o.rarity))} frammenti</button>`:''}`}`;
     act.innerHTML=(mx?'<button class="wr-go" disabled><b>Al massimo</b></button>':`<button class="wr-go" data-fg="su" ${bl||FRAG.n<c?'disabled':''}><b>Migliora</b><span class="bo-pr">${frI}${fmtC(c)}</span></button>`)+(eq?'':`<button class="mini del${FU.arm===it.id?' arm':''}" data-fg="giu">${FU.arm===it.id?'Sicuro?':`Smonta<br>+${DISM[o.rarity]}`}</button>`);}
   else if(T==='fondi'&&FU.nuovo===it.id){det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><span class="fg-pas" style="color:${R.css}">${R.name}</span><div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">Appena uscito dalla forgia: lo trovi nell'armadio.</span>`;act.innerHTML='<button class="wr-go" data-fg="avanti"><b>Avanti</b></button>';}
-  else if(T==='fondi'){const n=fuseGroup(it).length,N=fuseN(o.rarity);det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${passa}<span class="fg-nota">Il fabbro ne prende <b>${N}</b> e ne fa <b>1</b> ${R2.name}. ${n>=2*N?`Puoi farlo ${Math.floor(n/N)} volte. `:''}Non costa frammenti${eq?' e il nuovo resta addosso a chi lo portava':''}.</span>`;act.innerHTML=`<button class="wr-go" data-fg="fondi"><b>Fondi ${N} in 1</b></button>`;}
+  else if(T==='fondi'){const n=fuseGroup(it).length,N=fuseN(o.rarity),C=fuseC(o.rarity),pov=FRAG.n<C;det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b>${passa}<span class="fg-nota">Il fabbro ne prende <b>${N}</b> e ne fa <b>1</b> ${R2.name}. ${n>=2*N?`Puoi farlo ${Math.floor(n/N)} volte. `:''}Usa prima i peggiori${o.slot?'':' e tiene il modello di questo'}${eq?'; il nuovo resta addosso a chi lo portava':''}.</span>${pov?`<span class="bo-no">Ti mancano ${fmtC(C-FRAG.n)} frammenti: smonta quello che non usi.</span>`:''}`;act.innerHTML=`<button class="wr-go" data-fg="fondi" ${pov?'disabled':''}><b>Fondi ${N} in 1</b><span class="bo-pr">${frI}${fmtC(C)}</span></button>`;}
   else{det.innerHTML=`<b class="n" style="--rc:${R.css}">${esc(o.name)}</b><div class="wr-st">${wrStats(o,o)}</div><span class="fg-nota">Smontandolo lo perdi e ottieni <b>${DISM[o.rarity]}</b> ${DISM[o.rarity]===1?'frammento':'frammenti'}.${o.set?' Fa parte di un set.':''}</span>`;act.innerHTML=`<button class="wr-go" data-fg="giu"><b>${FU.arm===it.id?'Confermi?':'Smonta'}</b><span class="bo-pr">${frI}+${DISM[o.rarity]}</span></button>`;}
   fuCentro();};
 const _fuDopo=it=>{if(isEquipped(it.id))applyLoadout();};
@@ -17766,7 +17819,7 @@ $('forge').addEventListener('click',e=>{if(FU.lav)return;const tb=e.target.close
   if(a==='avanti'){FU.nuovo=null;fgSel=null;sfx('ui');renderForge();return;}
   if(a==='vaifondi'){FU.tab='fondi';sfx('ui');renderForge();return;}
   if(a==='su'){const up=UPC[o.rarity];if(FRAG.n<up||o.rarity>=MAX_R||ogEx(o)||forgeBest()<RARITY_FROM[o.rarity+1])return;FRAG.n-=up;saveFrag();upgradeItem(o);saveInv();_fuDopo(it);$('fgFrag').textContent=fmtC(FRAG.n);fuForgia(3,{k:it.id+'|'+o.rarity,m:()=>fuModello(o),hex:RARITY[o.rarity].hex,suono:o.rarity>=4?'legend':'lvl'});return;}
-  if(a==='fondi'){const o0=it.w||it.g;if(!fuseOk(o0)||fuseGroup(it).length<fuseN(o0.rarity))return;const eq=fuseGroup(it).some(i=>isEquipped(i.id));fuseItems(it.id);const nu=itemById(wrSel);if(!nu)return;if(eq)_fuDopo(nu);fgSel=FU.nuovo=nu.id;const q=nu.w||nu.g;fuForgia(3,{k:nu.id+'|'+q.rarity,m:()=>fuModello(q),hex:RARITY[q.rarity].hex,suono:'lvl'});return;}
+  if(a==='fondi'){const o0=it.w||it.g;if(!fuseOk(o0)||fuseGroup(it).length<fuseN(o0.rarity)||FRAG.n<fuseC(o0.rarity))return;const eq=fuseGroup(it).some(i=>isEquipped(i.id));fuseItems(it.id);const nu=itemById(wrSel);if(!nu)return;if(eq)_fuDopo(nu);fgSel=FU.nuovo=nu.id;$('fgFrag').textContent=fmtC(FRAG.n);const q=nu.w||nu.g;fuForgia(3,{k:nu.id+'|'+q.rarity,m:()=>fuModello(q),hex:RARITY[q.rarity].hex,suono:'lvl'});return;}
   if(a==='giu'){if(!it||isEquipped(it.id))return;if(FU.arm!==it.id){FU.arm=it.id;sfx('ui');renderForge();return;}FU.arm=null;FRAG.n+=DISM[o.rarity];saveFrag();INV.items=INV.items.filter(i=>i.id!==it.id);saveInv();$('fgFrag').textContent=fmtC(FRAG.n);fuForgia(1,{k:'',m:null,hex:RARITY[o.rarity].hex,suono:'slam'});return;}
   if(a==='tutti'){const r=FU.r;if(fgArm!==r){fgArm=r;sfx('ui');renderForge();return;}const eq=bulkEq(r),R=RARITY[r];const via=con=>{const n=bulkOf(r).length+(con?eq.length:0);G.state='forge';if(!n){fgArm=null;renderForge();return;}bulkDo(r,con);fuForgia(1,{k:'',m:null,hex:R.hex,suono:'slam'});};
     if(!eq.length){via(false);return;}const u=eq.length===1,gn=eq.length*DISM[r];G.state='ask';askOpen({ey:'Smontaggio',t:u?'Hai un oggetto indossato':`Hai ${eq.length} oggetti indossati`,d:`${u?'È':'Sono'} di rarità ${R.name}. Vuoi smontare anche ${u?'quello':'quelli'} (+${gn} frammenti) o ${u?'conservarlo':'conservarli'}?`,yes:u?'Smonta anche quello':'Smonta anche quelli',no:u?'Conservalo':'Conservali',onYes:()=>via(true),onNo:()=>via(false)});}});

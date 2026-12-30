@@ -58,6 +58,10 @@ Se un modello già pubblicato cambia, gli si dà un numero nuovo nella tabella `
 `versione.txt` lo scrive `build.py`: il gioco aperto lo controlla ogni minuto per sapere se c'è un aggiornamento. Va sempre pubblicato insieme a `index.html`.
 Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).
 
+Altri 35 completi (temi 5-9 di ogni rarità) e 50 armi (modelli 7-11): `modelli/oggetti/equip2.py` con `cuoci_equip2.py <cartella>` (vuole in `MANI` i `guanti0…6` aperti con `apri-modello.mjs`) e `armi2.py <cartella>`, poi `comprimi-modelli.mjs`; `vetrina2.py` fa il file .blend. Nomi, colori e carattere stanno in `70-oggetti-nuovi.js`. I modelli 5 e 6 delle armi restano le esclusive.
+
+Fusione: `fuseN` (quanti oggetti) e `fuseC` (quanti frammenti) in `10-piani-premi.js`. Armi e armature si fondono per tipo e rarità, qualunque sia il modello.
+
 Stanze e santuario: gli arredi si modellano in `modelli/oggetti/ambienti.py` e si cuociono con `cuoci_ambienti.py` (file `eroi/c_sale`, `c_rifugio`, `c_giardino`, `c_taverna`, `c_campo`). Il codice sta in `76-fucina.js`, `77-officina.js`, `78-trofei.js`, `79-santuario.js`. Per aggiungere un'ambientazione basta una voce in `SANT`, la sua funzione in `SA_FA` e il plastico in `SA_PLA`. La musica del santuario nasce da `modelli/musica/santuario.py`.
 
 ## Sfondi del piedistallo

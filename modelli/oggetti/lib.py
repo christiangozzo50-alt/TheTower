@@ -220,9 +220,10 @@ def esporta(ob,pelle,ao_r=.12,extra=None):
     lv=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',lv); ln=np.zeros(len(me.loops)*3); me.corner_normals.foreach_get('vector',ln); ln=ln.reshape(-1,3)
     mi=np.zeros(len(me.polygons),int); me.polygons.foreach_get('material_index',mi); ms=np.array([SI[m.name.rsplit('_',1)[0]] for m in me.materials]); sl=ms[mi]
     ca=me.attributes.get('contorno'); ol=np.zeros(len(me.polygons),int); ca.data.foreach_get('value',ol)
-    W=np.zeros((nv,17)); gi={g.index:int(g.name[4:]) for g in ob.vertex_groups}
+    W=np.zeros((nv,17)); gi={g.index:int(g.name[4:]) for g in ob.vertex_groups if g.name.startswith('osso')}
     for v in me.vertices:
-        for g in v.groups: W[v.index,gi[g.group]]=g.weight
+        for g in v.groups:
+            if g.group in gi: W[v.index,gi[g.group]]=g.weight
     # spigoli: quanto i vicini stanno sotto al piano del punto
     vn=np.zeros((nv,3)); tv=lv[lt].reshape(-1,3); fn=np.cross(co[tv[:,1]]-co[tv[:,0]],co[tv[:,2]]-co[tv[:,0]]); area=np.linalg.norm(fn,axis=1)
     for k in range(3): np.add.at(vn,tv[:,k],fn)
