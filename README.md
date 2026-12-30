@@ -107,6 +107,20 @@ Il codice che le colora e le anima, una tavolozza e un sigillo per classe, è in
 I suoni delle mosse sono in `audio/mosse-1.mp3`, costruiti da `modelli/suoni/mosse_suoni.py` (registrazioni CC0 di OpenGameArt e Kenney più strati sintetizzati).
 Pose, suoni e aspetto nuovo degli attacchi di nemici e guardiani: `src/js/93-mosse-vive.js`. Niente ricompilazioni a metà combattimento: `src/js/94-senza-scatti.js`.
 
+### Mosse supreme (la terza)
+La terza mossa è sempre la più forte: finisce con un colpo tutto suo. Regole e forza nella tavola `SUP` di `98y-supreme.js`, forme in `modelli/mosse/finali.py` → `eroi/fx_finali-1.bin`, gesto dell'eroe in `finale()` di `modelli/animazioni/speciali.py` (clip `s_f_<mossa>`, file `anim_<eroe>-3.bin`, elenco `ANK_V3` in 74b). Il tempo `h` del gesto deve essere uguale all'`h` di `SUP`. Le forme delle mosse degli altri giocatori arrivano col messaggio `mfx`, alla posizione vera.
+
+### Punti dell'eroe
+Al massimo 70 per eroe (`PT_TOT` in 01), 20 per voce. Dal livello 41 l'eroe cresce da solo (`CRE_*`), così la scalata resta fattibile. Chi ne aveva spesi di più li riceve indietro una volta (`p70`).
+
+## Sfide tra giocatori
+- `98z-arene.js`: 9 arene (tavola `ARN`: 5 per 1 contro 1, 4 per 2 contro 2). Pezzi in `modelli/oggetti/arene.py` → `eroi/c_ar_*-4.bin`.
+- `98z2-pvp.js`: armi pari (`PVP_PARI`, `PVK`: livello ed equipaggiamento non contano), colpi decisi da chi li subisce, HUD, presentazione, K.O., schermata finale, rivincita (`pvpst`, `pvpre`), telecamera.
+- Da soli si prova con «Sfida il computer» nella prova privata (`strumenti/prova/allenamento.js`): non sta nel gioco vero.
+
+## Rifinire una skin che c'è già
+`node strumenti/apri-modello.mjs eroi/<nome>-4.bin <cartella>/src_<nome>.json`, pezzi nuovi in `modelli/eroi/rifiniture.py` (elmi in `elmi.py`), poi `monta_skin.py`, `comprimi-modelli.mjs` e il numero nuovo in `EV_NUOVI` (54-eroi-veri.js). Gli elmi vanno anche in `EV_ELMI`.
+
 ## Regali tra giocatori
 Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del giocatore, pacco da scartare nel seminterrato. Limite al giorno: `REG_MAX`.
 Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.
