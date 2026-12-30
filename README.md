@@ -121,6 +121,13 @@ Al massimo 70 per eroe (`PT_TOT` in 01), 20 per voce. Dal livello 41 l'eroe cres
 ## Rifinire una skin che c'è già
 `node strumenti/apri-modello.mjs eroi/<nome>-4.bin <cartella>/src_<nome>.json`, pezzi nuovi in `modelli/eroi/rifiniture.py` (elmi in `elmi.py`), poi `monta_skin.py`, `comprimi-modelli.mjs` e il numero nuovo in `EV_NUOVI` (54-eroi-veri.js). Gli elmi vanno anche in `EV_ELMI`.
 
+## Ruota della fortuna e taglie
+- `98z3-ruota.js`: sei giri gratis al giorno (`RUO_T`: subito, 30 min, 1, 2, 5, 10 ore dal primo ingresso nel seminterrato), si azzera a mezzanotte italiana. L'ora è quella del server (`ORA`, intestazione `Date` di `versione.txt`), non quella del telefono. Il premio si salva prima che la ruota giri (`RU.pend`).
+- Probabilità: `RUO_SP` e `SPICCHI` in `modelli/oggetti/ruota.py` devono restare uguali, perché gli spicchi sono larghi quanto la probabilità vera. Modello: `eroi/c_ruota-4.bin`.
+- Cosmetici solo della ruota: voci con `festa:'ruota'` (non si vendono e non si regalano).
+- `98z4-taglie.js`: due al giorno e una a settimana, nella prima scheda della bacheca. Tipi in `TG_TESTO`, scelta in `tgGiorno` e `tgSettimana`.
+- Ruota e taglie si sbloccano al piano 5 (`RUO_PIANO`).
+
 ## Regali tra giocatori
 Tutto in `src/js/98d-regali.js`: tasto «Regala» nella bottega, scelta del giocatore, pacco da scartare nel seminterrato. Limite al giorno: `REG_MAX`.
 Il pacco viaggia nella casella `invites/<giocatore>/<chi>_<ora>__r` col campo `g` (niente regole Firebase nuove). Cosa si può regalare lo decide `regValida`, usata sia in partenza sia in arrivo.

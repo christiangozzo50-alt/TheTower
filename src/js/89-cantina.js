@@ -54,7 +54,7 @@ CANT.lastre=()=>{const [c,g]=cv(512,512);g.fillStyle='#1d1813';g.fillRect(0,0,51
   // scala di pietra con la porta di quercia in cima
   a('scala',{p:[CSCALA,0,-2.2]});a('uscio',{p:[CSCALA+4.45,7*.48,-3.02],k:.80});a('torcia',{p:[CSCALA+3.15,4.15,-3.1],k:.95});CFX.flame(C,CSCALA+3.15,4.70,-2.75,0xff8a2a,1.0);alone(CSCALA+3.2,4.7,-2.95,2.6);arr(C,'arredo.botte',{p:[CSCALA+3.72,0,-1.95],k:.74});arr(C,'arredo.botte',{p:[CSCALA+4.34,0,-2.05],k:.62});
   // botti grandi, scaffale, sacchi, paglia, provviste appese, gonfaloni
-  a('bottona',{p:[10.98,0,-2.15],k:.94});a('bottona',{p:[5.15,0,-2.1],k:.86});a('scaffale',{p:[7.45,3.74,-2.9],k:.84});a('sacchi',{p:[-8.55,0,-2.0],k:.92});a('sacchi',{p:[9.35,0,-2.1],k:.72,r:[0,.5,0]});a('paglia',{p:[18.15,0,-2.3],k:.95});
+  a('bottona',{p:[5.15,0,-2.1],k:.86});a('scaffale',{p:[7.45,3.74,-2.9],k:.84});a('sacchi',{p:[-8.55,0,-2.0],k:.92});a('sacchi',{p:[9.35,0,-2.1],k:.72,r:[0,.5,0]});a('paglia',{p:[18.15,0,-2.3],k:.95});
   a('appesi',{p:[-1.75,4.72,-2.2],k:.95});a('stemma',{p:[-16.8,5.42,-3.0],k:.92});a('stemma',{p:[11.2,5.3,-3.0],k:.95});
   for(const [x,z,r,k] of [[-17.9,1.6,0,1.1],[-13.2,2.6,1,1],[-9.4,.9,2,.9],[-4.4,2.4,.5,1.1],[-.4,.8,2.2,.9],[4.4,2.7,1.2,1],[6.0,-.9,.4,1.1],[9.6,1.2,2.8,1],[11.6,-.9,.2,1.2],[14.4,2.5,1.7,1],[17.3,.4,.3,1.2],[17.9,-1.2,2,1.2]])a('ciuffo',{p:[x,0,z],r:[0,r,0],k});
   // insegna della bottega, di legno

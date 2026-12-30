@@ -84,7 +84,7 @@ function updInterLabels(){const box=$('interLabels'),on=G.scene==='cellar'&&(G.s
   if(!box.childElementCount)for(const it of INTER){const s=document.createElement('span');s.textContent=it.name;box.appendChild(s);}
   INTER.forEach((it,k)=>{const s=box.children[k],[sx,sy]=toScreen(it.x,it.y+0.35,-1.2);s.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;s.classList.toggle('dim',it===nearInter);});}
 function updCellar(dt){
-  nearInter=null;for(const it of INTER){if(Math.abs(P.x-it.x)<1.6&&P.y<1.6){nearInter=it;break;}}
+  nearInter=null;{let m=1.6;for(const it of INTER){const d=Math.abs(P.x-it.x);if(d<m&&P.y<1.6){m=d;nearInter=it;}}}
   for(const it of INTER){const on=it===nearInter;it.ring.material.opacity=lerp(it.ring.material.opacity,on?0.75+Math.sin(G.time*5)*0.2:0.12,damp(dt,8));}
   const pr=$('prompt');
   if(nearInter&&G.state==='cellar'){pr.hidden=false;$('promptName').textContent=nearInter.name;$('promptSub').textContent=nearInter.sub();

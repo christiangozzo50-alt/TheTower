@@ -98,7 +98,7 @@ const _azFst=buildDecor;buildDecor=function(){for(const m of winMats)m.color.set
 const FST_X=5.0,CONT_X=2.1,CONT_Y=4.42;
 if(fstOn()){cvCarica('feste').then(()=>{if(!CV_PAL.feste)return;const g=new THREE.Group();cellarG.add(g);SEM.mob.add(g);const c=CANT.col,liev=q=>q.traverse(o=>{o.castShadow=false;});FST.cel=g;
     for(let i=1;i<c.length;i++)arr(g,'feste.festone',{p:[(c[i-1]+c[i])/2,4.05,-2.35],k:[(c[i]-c[i-1])/9.2,.62,.8],poi:liev});
-    const b=new THREE.Group();b.position.set(FST_X,0,-1.35);g.add(b);arr(b,'feste.bancofesta',{k:.86});arr(g,'feste.palloncini',{p:[-4.4,0,-2.2],k:.72,col:{stoffa:0x3fa8d8,iride:0xd02a3c}});arr(g,'feste.bottigliona',{p:[11.9,0,-2.2],k:.55});
+    const b=new THREE.Group();b.position.set(FST_X,0,-1.35);g.add(b);arr(b,'feste.bancofesta',{k:.86});arr(g,'feste.palloncini',{p:[-4.4,0,-2.2],k:.72,col:{stoffa:0x3fa8d8,iride:0xd02a3c}});arr(g,'feste.bottigliona',{p:[17.0,0,-2.2],k:.55});
     for(const x of [-14.0,-7.4,-.6,8.6]){const q=new THREE.Group();q.position.set(x,5.75,-.9);g.add(q);arr(q,'feste.lanterna',{k:.62,poi:liev});cellarAnims.push((dt,t)=>{q.rotation.z=Math.sin(t*.9+x)*.05;});}
     const B=fstBimboModello(b);B.g.position.set(.05,1.02*.86,-.02);B.g.scale.setScalar(.92);
     // insegna con l'anno nuovo

@@ -7622,7 +7622,7 @@ function updInterLabels(){const box=$('interLabels'),on=G.scene==='cellar'&&(G.s
   if(!box.childElementCount)for(const it of INTER){const s=document.createElement('span');s.textContent=it.name;box.appendChild(s);}
   INTER.forEach((it,k)=>{const s=box.children[k],[sx,sy]=toScreen(it.x,it.y+0.35,-1.2);s.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;s.classList.toggle('dim',it===nearInter);});}
 function updCellar(dt){
-  nearInter=null;for(const it of INTER){if(Math.abs(P.x-it.x)<1.6&&P.y<1.6){nearInter=it;break;}}
+  nearInter=null;{let m=1.6;for(const it of INTER){const d=Math.abs(P.x-it.x);if(d<m&&P.y<1.6){m=d;nearInter=it;}}}
   for(const it of INTER){const on=it===nearInter;it.ring.material.opacity=lerp(it.ring.material.opacity,on?0.75+Math.sin(G.time*5)*0.2:0.12,damp(dt,8));}
   const pr=$('prompt');
   if(nearInter&&G.state==='cellar'){pr.hidden=false;$('promptName').textContent=nearInter.name;$('promptSub').textContent=nearInter.sub();
@@ -19185,7 +19185,7 @@ CANT.lastre=()=>{const [c,g]=cv(512,512);g.fillStyle='#1d1813';g.fillRect(0,0,51
   // scala di pietra con la porta di quercia in cima
   a('scala',{p:[CSCALA,0,-2.2]});a('uscio',{p:[CSCALA+4.45,7*.48,-3.02],k:.80});a('torcia',{p:[CSCALA+3.15,4.15,-3.1],k:.95});CFX.flame(C,CSCALA+3.15,4.70,-2.75,0xff8a2a,1.0);alone(CSCALA+3.2,4.7,-2.95,2.6);arr(C,'arredo.botte',{p:[CSCALA+3.72,0,-1.95],k:.74});arr(C,'arredo.botte',{p:[CSCALA+4.34,0,-2.05],k:.62});
   // botti grandi, scaffale, sacchi, paglia, provviste appese, gonfaloni
-  a('bottona',{p:[10.98,0,-2.15],k:.94});a('bottona',{p:[5.15,0,-2.1],k:.86});a('scaffale',{p:[7.45,3.74,-2.9],k:.84});a('sacchi',{p:[-8.55,0,-2.0],k:.92});a('sacchi',{p:[9.35,0,-2.1],k:.72,r:[0,.5,0]});a('paglia',{p:[18.15,0,-2.3],k:.95});
+  a('bottona',{p:[5.15,0,-2.1],k:.86});a('scaffale',{p:[7.45,3.74,-2.9],k:.84});a('sacchi',{p:[-8.55,0,-2.0],k:.92});a('sacchi',{p:[9.35,0,-2.1],k:.72,r:[0,.5,0]});a('paglia',{p:[18.15,0,-2.3],k:.95});
   a('appesi',{p:[-1.75,4.72,-2.2],k:.95});a('stemma',{p:[-16.8,5.42,-3.0],k:.92});a('stemma',{p:[11.2,5.3,-3.0],k:.95});
   for(const [x,z,r,k] of [[-17.9,1.6,0,1.1],[-13.2,2.6,1,1],[-9.4,.9,2,.9],[-4.4,2.4,.5,1.1],[-.4,.8,2.2,.9],[4.4,2.7,1.2,1],[6.0,-.9,.4,1.1],[9.6,1.2,2.8,1],[11.6,-.9,.2,1.2],[14.4,2.5,1.7,1],[17.3,.4,.3,1.2],[17.9,-1.2,2,1.2]])a('ciuffo',{p:[x,0,z],r:[0,r,0],k});
   // insegna della bottega, di legno
@@ -21300,7 +21300,7 @@ if(/debug/.test(location.search+location.hash))window.__GU={GU,GU_T,NT,G,P,MP,gu
    - Venom, i colori dei premi, Falena e Diva della brace non si possono regalare: regValida li rifiuta anche in arrivo.
    Il giro che legge la casella è in 16-pvp-negozio-mercante.js e chiama regArrivo().
    ========================================================= */
-const REG_MAX=3,REG_X=10.3,REG_Z=-.95;
+const REG_MAX=3,REG_X=-3.85,REG_Z=-.95;
 const REG=Object.assign({d:0,n:0,visti:[]},store.get('regali',{}));const saveReg=()=>store.set('regali',REG);
 const regRestano=()=>rubGratis()?Infinity:Math.max(0,REG_MAX-(REG.d===dayNo()?REG.n:0));   // zero non ha limite
 const regRun=id=>RUN_ITEMS.find(o=>o.id===id);
@@ -21464,7 +21464,7 @@ function regMostra(){if(REGA.fase)return;const f=REGIN.slice(0,3).map(q=>q.id).j
   const on=REGIN.length>0,i=INTER.indexOf(REGA.it);REGA.g.visible=REGA.it.ring.visible=on;if(on&&i<0)INTER.push(REGA.it);else if(!on&&i>=0)INTER.splice(i,1);else return;$('interLabels').textContent='';}
 // l'avviso si dà solo in cantina e a mani libere, mai mentre si combatte
 setInterval(()=>{if(G.state!=='cellar'||G.fadeTarget>0||G.ctut||REGA.fase||document.querySelector('.screen:not([hidden]),#newsBox:not([hidden])'))return;const N=REGIN.filter(q=>!REGA.detti.has(q.id));if(!N.length)return;for(const q of N)REGA.detti.add(q.id);
-  sfx('lvl');toast(N.length>1?`Hai ricevuto ${N.length} regali!`:'Hai ricevuto un regalo!',N.length>1?'I pacchi sono vicino alle scale':`Da ${N[0].n}: il pacco è vicino alle scale`);fxRing(REG_X,.05,REG_Z,0xffd27a,2.4,.8);burst(REG_X,1.1,0xffd27a,26,4,4,.4,REG_Z);},1200);
+  sfx('lvl');toast(N.length>1?`Hai ricevuto ${N.length} regali!`:'Hai ricevuto un regalo!',N.length>1?'I pacchi sono accanto al Mercante':`Da ${N[0].n}: il pacco è accanto al Mercante`);fxRing(REG_X,.05,REG_Z,0xffd27a,2.4,.8);burst(REG_X,1.1,0xffd27a,26,4,4,.4,REG_Z);},1200);
 // chi cambia nome si porta dietro i pacchi non ancora aperti
 const _cnRegalo=confirmName;confirmName=async function(){const a=nameKey(MP.name()),L=REGIN.slice(),r=await _cnRegalo.apply(this,arguments),b=nameKey(MP.name());
   if(a!==b&&store.get('nameok',false))for(const q of L){try{await fbPut(`invites/${encodeURIComponent(b)}/${encodeURIComponent(q.id)}`,{n:q.n,g:q.g,t:q.t});await fbDel(`invites/${encodeURIComponent(a)}/${encodeURIComponent(q.id)}`);}catch(e){}}return r;};
@@ -22320,7 +22320,7 @@ const _azFst=buildDecor;buildDecor=function(){for(const m of winMats)m.color.set
 const FST_X=5.0,CONT_X=2.1,CONT_Y=4.42;
 if(fstOn()){cvCarica('feste').then(()=>{if(!CV_PAL.feste)return;const g=new THREE.Group();cellarG.add(g);SEM.mob.add(g);const c=CANT.col,liev=q=>q.traverse(o=>{o.castShadow=false;});FST.cel=g;
     for(let i=1;i<c.length;i++)arr(g,'feste.festone',{p:[(c[i-1]+c[i])/2,4.05,-2.35],k:[(c[i]-c[i-1])/9.2,.62,.8],poi:liev});
-    const b=new THREE.Group();b.position.set(FST_X,0,-1.35);g.add(b);arr(b,'feste.bancofesta',{k:.86});arr(g,'feste.palloncini',{p:[-4.4,0,-2.2],k:.72,col:{stoffa:0x3fa8d8,iride:0xd02a3c}});arr(g,'feste.bottigliona',{p:[11.9,0,-2.2],k:.55});
+    const b=new THREE.Group();b.position.set(FST_X,0,-1.35);g.add(b);arr(b,'feste.bancofesta',{k:.86});arr(g,'feste.palloncini',{p:[-4.4,0,-2.2],k:.72,col:{stoffa:0x3fa8d8,iride:0xd02a3c}});arr(g,'feste.bottigliona',{p:[17.0,0,-2.2],k:.55});
     for(const x of [-14.0,-7.4,-.6,8.6]){const q=new THREE.Group();q.position.set(x,5.75,-.9);g.add(q);arr(q,'feste.lanterna',{k:.62,poi:liev});cellarAnims.push((dt,t)=>{q.rotation.z=Math.sin(t*.9+x)*.05;});}
     const B=fstBimboModello(b);B.g.position.set(.05,1.02*.86,-.02);B.g.scale.setScalar(.92);
     // insegna con l'anno nuovo
@@ -23818,6 +23818,208 @@ let pvZ=0;function pvInq(rap,dist){if(!ARENA||!ARENA.L)return;const L=[P.x];let 
 
 /* ---------- i nomi sopra la testa hanno il colore della squadra ---------- */
 {const _pt=mpPlaceTags;mpPlaceTags=function(){document.body.classList.toggle('pvfine',G.state==='pvpend');if(G.pvp&&G.scene==='tower')for(const [pid,R] of MP.players)if(R.tag&&PV.teams[pid]!=null){const c=PV.teams[pid]===0?'#7ff0e4':'#ff9a54';if(R.tagC!==c+'p'){R.tagC=c+'p';R.tag.style.setProperty('--mc',c);}}return _pt.apply(this,arguments);};}
+
+/* =====================================================================
+   LA RUOTA DELLA FORTUNA (seminterrato, accanto alle scale)
+   Ogni giorno sei giri gratis: subito al primo ingresso, poi dopo 30 minuti, 1, 2, 5 e 10 ore. Il tempo passa anche a gioco chiuso;
+   i giri non usati si accumulano e a mezzanotte (ora italiana) si riparte da capo.
+   Forme: modelli/oggetti/ruota.py → eroi/c_ruota. Gli spicchi del modello sono larghi quanto la probabilità: RUO_SP deve restare uguale a SPICCHI.
+   ===================================================================== */
+
+/* ---------- l'ora vera: quella del server del sito, non quella del telefono (se no basterebbe cambiare la data) ---------- */
+const ORA={ok:false,s:0,p:0,busy:null,prova:0};
+async function oraChiedi(){if(ORA.busy)return ORA.busy;ORA.busy=(async()=>{try{const a=performance.now(),r=await fetch('versione.txt?ora='+Date.now(),{cache:'no-store'});if(!r.ok)return false;
+    const d=Date.parse(r.headers.get('date')||''),b=performance.now();ORA.s=(d>0?d:Date.now())+(b-a)/2;ORA.p=b;ORA.ok=true;return true;}catch(e){return false;}finally{ORA.busy=null;}})();return ORA.busy;}
+const oraMs=()=>ORA.s+(performance.now()-ORA.p)+ORA.prova;
+const oraF=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function oraRoma(ms){const o={};for(const q of oraF.formatToParts(new Date(ms)))o[q.type]=+q.value;return {g:Math.floor(Date.UTC(o.year,o.month-1,o.day)/864e5),s:o.hour*3600+o.minute*60+o.second};}
+const oraGiorno=()=>oraRoma(oraMs()).g,oraMezz=()=>864e5-oraRoma(oraMs()).s*1000,oraSett=g=>Math.floor((g+3)/7),oraLun=()=>{const g=oraGiorno();return (oraSett(g)+1)*7-3-g;};   // giorni fino a lunedì
+setTimeout(oraChiedi,1200);setInterval(()=>{if(!document.hidden)oraChiedi();},6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)oraChiedi();});
+const oraDura=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,q=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${q}`:`${m}:${q}`;};
+const oraLe=ms=>new Date(ms).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
+
+/* ---------- premi ---------- */
+const RUO_SP=[['r50',12],['viandante',7],['r100',11],['framm',4],['r50',11],['r200',5],['eroe',4],['r100',11],['r1000',2],['r50',11],['viandante',6],['r500',5],['framm',4],['r200',5],['cosm',2]];
+const RUO_P={r50:{n:'50 rubini',c:'#a88c58',v:50},r100:{n:'100 rubini',c:'#7a1a28',v:100},r200:{n:'200 rubini',c:'#a83e22',v:200},viandante:{n:'Cassa del viandante',c:'#2a5c36',cr:1},framm:{n:'Frammento di un eroe',c:'#176a74'},
+  r500:{n:'500 rubini',c:'#b8661c',v:500},eroe:{n:'Cassa dell\'eroe',c:'#26458c',cr:1},r1000:{n:'1000 rubini',c:'#d89c2c',v:1000,g:1},cosm:{n:'Cosmetico della ruota',c:'#6a2cb4',g:1}};
+const RUO_PC={};for(const [k,p] of RUO_SP)RUO_PC[k]=(RUO_PC[k]||0)+p;
+const RUO_A=[];{let a=0;for(const [,p] of RUO_SP){RUO_A.push(a);a+=TAU*p/100;}}   // dove comincia ogni spicchio, in senso orario dall'alto
+// i cosmetici che si vincono solo qui: più sono rari, più è difficile che escano
+{let oro=false;const L=[{id:'ti_ruota',cat:'title',n:'Baciato dalla fortuna',d:'La ruota ti vuole bene',r:2,w:5},{id:'tr_ruota',cat:'trail',n:'Scia della fortuna',d:'Fendenti oro e verde quadrifoglio',r:2,w:5},{id:'fr_ruota',cat:'frame',n:'Cornice quadrifoglio',d:'Bordo verde brillante',r:3,col:'#5fe08a',w:2.5},
+  {id:'kf_ruota',cat:'kill',n:'Jackpot',d:'Il nemico esplode in una pioggia di rubini e monete',r:3,col:0xffc84a,w:2.5},{id:'pet_dado',cat:'pet',n:'Dado alato',d:'Un dado con le alucce che ti segue ovunque',r:3,col:0xe9dcb8,w:2.5},{id:'au_ruota',cat:'aura',n:'Ruota del destino',d:'Gli spicchi della ruota ti girano ai piedi',r:4,col:0xffd24a,w:1}];
+ for(const c of L){c.festa='ruota';c.p=COS_P[c.r];COS_LIST.push(c);COS_BY[c.id]=c;}   // «festa»: non si vende e non si regala (98n)
+ Object.defineProperty(COS_BY.tr_ruota,'col',{get:()=>Math.floor(G.time*6)%2?0xffd24a:0x5fe08a});}
+const RUO_COS=()=>COS_LIST.filter(c=>c.festa==='ruota'),ruoCosNo=()=>RUO_COS().filter(c=>!COS.own.includes(c.id));
+const _kfRuo=killFx;killFx=function(c,x,y,big){if(c.id!=='kf_ruota')return _kfRuo.apply(this,arguments);const k=big?1.8:1;for(const [col,n] of [[0xffd24a,16],[0xff3f66,12],[0xfff0b4,7]])burst(x,y+.2,col,Math.round(n*k),5,8,.75);fxPillar(x,0,0,0xffc84a,.4*k,4.5*k,.5);fxRing(x,.06,0,0xffd24a,1.9*k,.5);if(!big&&Math.random()<.25||big)popNum(x,y+1.4,'Jackpot!','gem');};
+{const C=[0xe9dcb8,0xa52a36,0x3f7a4a,0x2c8a94,0xe89a3a,0x3a5fae,0xe8b23e,0x8a48d0];let i=0,t=0;const _atRuo=auraTick;auraTick=function(dt){const c=cosOf('aura');if(!c||c.id!=='au_ruota')return _atRuo.apply(this,arguments);
+  if(!hero||!hero.root.visible||(SPEC.on&&!G.specCos))return;const s=G.state;if(s!=='play'&&s!=='cellar'&&s!=='climb'&&s!=='enter'&&!(s==='shop'&&CV.on))return;t-=dt;if(t>0)return;t=.045;i++;
+  for(let q=0;q<2;q++){const k=(i+q*4)%8,a=G.time*2.4+k*TAU/8;burst(P.x+Math.cos(a)*.85,P.y+.10,C[k],1,.10,.25,-.02,(P.z||0)+Math.sin(a)*.42);}};}
+const _pmRuo=petModel;petModel=function(id){if(id!=='pet_dado')return _pmRuo.apply(this,arguments);const g=new THREE.Group(),d=new THREE.Group();g.add(d);arr(d,'ruota.dado',{k:1.05});const wings=[-1,1].map(s=>{const w=new THREE.Group();w.position.set(s*.17,.06,-.05);g.add(w);arr(w,'ruota.ala',{k:[s*1.15,1.15,1.15]});return w;});g.userData.parts={wings};return g;};
+
+/* ---------- i giri ---------- */
+const RUO_T=[0,30,60,120,300,600].map(m=>m*6e4),RUO_TN=['Subito','30 min','1 ora','2 ore','5 ore','10 ore'],RUO_PIANO=5,RUO_X=10.72,RUO_Z=-1.72,RUO_Y=1.62;
+const RU=Object.assign({d:0,t0:0,n:0,tot:0,pend:null},store.get('ruota',{}));const ruoSalva=()=>store.set('ruota',RU);
+const ruoAperta=()=>(STATS.best||0)>=RUO_PIANO;
+// un giorno nuovo comincia quando entri nel seminterrato, non prima
+function ruoGiorno(){if(!ORA.ok||!ruoAperta()||RUO.fase)return;const g=oraGiorno();if(g>RU.d||RU.d-g>2){RU.d=g;RU.t0=oraMs();RU.n=0;ruoSalva();}}
+const ruoMaturi=()=>{if(!ORA.ok||!RU.t0||RU.d!==oraGiorno())return 0;const p=oraMs()-RU.t0;return RUO_T.filter(t=>p>=t).length;};
+const ruoPronti=()=>Math.max(0,ruoMaturi()-RU.n);
+// quanto manca al prossimo: il giro dopo, oppure mezzanotte
+function ruoProssimo(){const m=ruoMaturi(),z=oraMezz();if(m<RUO_T.length){const q=RU.t0+RUO_T[m]-oraMs();if(q<z)return {ms:q,mezz:false};}return {ms:z,mezz:true};}
+function ruoSub(){if(!ruoAperta())return `Si sblocca al piano ${RUO_PIANO}`;if(!ORA.ok)return 'Serve la rete';const n=ruoPronti();return n?(n===1?'Un giro pronto':n+' giri pronti'):`Prossimo giro tra ${oraDura(ruoProssimo().ms)}`;}
+
+/* ---------- la ruota nella stanza ---------- */
+const RUO={g:new THREE.Group(),disco:new THREE.Group(),lan:new THREE.Group(),fase:'',t:0,a:0,v:0,la:0,lv:0,i:0,z:0,p:null,sp:0,idx:0};
+RUO.g.position.set(RUO_X,0,RUO_Z);cellarG.add(RUO.g);SEM.mob.add(RUO.g);
+if(EV.on){const liev=q=>q.traverse(o=>{o.castShadow=false;});arr(RUO.g,'ruota.cavalletto');RUO.disco.position.set(0,RUO_Y,.02);RUO.g.add(RUO.disco);arr(RUO.disco,'ruota.disco_legno');arr(RUO.disco,'ruota.disco_spicchi',{poi:liev});arr(RUO.g,'ruota.cresta',{p:[0,3.02,-.22],poi:liev});
+  RUO.lan.position.set(0,2.93,.10);RUO.g.add(RUO.lan);arr(RUO.lan,'ruota.lancetta',{poi:liev});for(const [s,h] of [[1,.35],[-1,.30]])CFX.flame(RUO.g,s*.97,h,.26,0xffb050,.34);
+  cvCarica('ruota').then(()=>{delete PET_THUMB.pet_dado;});}
+{const ri=mesh(new THREE.TorusGeometry(1.0,.035,8,48),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false}),RUO_X,.03,-.55,cellarG,true);ri.rotation.x=Math.PI/2;ri.scale.set(1,.55,1);SEM.mob.add(ri);
+  INTER.push({id:'ruota',x:RUO_X,y:3.35,name:'Ruota della fortuna',sub:ruoSub,ring:ri,act:()=>ruoApri()});$('interLabels').textContent='';}
+
+/* ---------- finestra ---------- */
+const ruoEl=document.createElement('section');ruoEl.className='screen';ruoEl.id='ruota';ruoEl.hidden=true;ruoEl.setAttribute('role','dialog');ruoEl.setAttribute('aria-label','Ruota della fortuna');document.body.appendChild(ruoEl);
+ruoEl.innerHTML=`<aside class="ru-p"><header><h2>Ruota della fortuna</h2><button class="ghost" id="ruVia">Chiudi</button></header><div class="ru-t" id="ruT"></div><button class="big" id="ruGira"></button><p class="ru-n" id="ruN" aria-live="polite"></p>
+  <div class="ru-l" id="ruL">${Object.keys(RUO_P).sort((a,b)=>RUO_PC[b]-RUO_PC[a]).map(k=>`<div${RUO_P[k].g?' class="g"':''}><i style="background:${RUO_P[k].c}"></i><span>${RUO_P[k].n}</span><b>${RUO_PC[k]}%</b></div>`).join('')}</div></aside><div class="ru-v" id="ruV" hidden></div>`;
+let ruoFirma='';
+function ruoDisegna(){if(ruoEl.hidden)return;const m=ruoMaturi(),n=ruoPronti(),gira=!!RUO.fase,q=ruoProssimo(),ok=ORA.ok&&RU.d===oraGiorno(),z=oraMs()+oraMezz(),f=[m,RU.n,RUO.fase,ok,Math.ceil(q.ms/1000)].join();if(f===ruoFirma)return;ruoFirma=f;
+  $('ruT').innerHTML=RUO_TN.map((t,i)=>{const s=i<RU.n?'fatto':i<m?'ora':'poi',quando=RU.t0+RUO_T[i],tardi=quando>=z;return `<div class="${s}${tardi?' no':''}"><b>${t}</b><small>${s==='fatto'?'✓':s==='ora'?'Pronto':!ok?'–':tardi?'domani':oraLe(quando)}</small></div>`;}).join('');
+  const b=$('ruGira');b.disabled=gira||!n||!ok;b.textContent=RUO.fase==='scheda'?'Hai vinto!':gira?'Gira…':n?(n>1?`Gira la ruota (${n})`:'Gira la ruota'):!ORA.ok?'Serve la rete':q.mezz?`Nuovi giri tra ${oraDura(q.ms)}`:`Prossimo tra ${oraDura(q.ms)}`;
+  $('ruN').textContent=!ORA.ok?'Senza rete non si sa che ore sono davvero: riprova appena sei collegato.':'Il tempo passa anche a gioco chiuso. A mezzanotte si riparte con un giro subito.';}
+function ruoApri(){if(G.state!=='cellar'||RUO.fase)return;if(!ruoAperta()){toast('La ruota è ferma',`Raggiungi il piano ${RUO_PIANO} e potrai girarla ogni giorno`);sfx('ui');return;}
+  ruoGiorno();if(!ORA.ok)oraChiedi().then(()=>{ruoGiorno();ruoDisegna();});G.state='ruota';clearInput();['prompt','bUse','touch'].forEach(id=>$(id).hidden=true);document.body.classList.add('in-ruota');P.vx=0;$('ruV').hidden=true;ruoFirma='';ruoEl.hidden=false;ruoDisegna();sfx('ui');ruoFuoco();}
+const ruoFuoco=()=>setTimeout(()=>{if(ruoEl.hidden||isTouch&&!PAD.on)return;const v=$('ruV'),b=!v.hidden?v.querySelector('button'):$('ruGira').disabled?$('ruVia'):$('ruGira');if(b)b.focus();},60);
+function ruoChiudi(){if(RUO.fase)return;ruoEl.hidden=true;document.body.classList.remove('in-ruota');if(G.state==='ruota'){G.state='cellar';clearInput();$('touch').hidden=!isTouch;canvas.focus();}sfx('ui');}
+
+/* ---------- un giro ---------- */
+function ruoEsce(){let x=Math.random()*100;for(let i=0;i<RUO_SP.length;i++)if((x-=RUO_SP[i][1])<0)return i;return 0;}
+function ruoScegliEroe(){const L=CLASSES.filter(c=>!c.ferro&&!UNL.u[c.id]&&UNLOCK[c.id]&&(c.tier||0)<3&&(UNL.frag[c.id]||0)<fragNeed(c));if(!L.length)return null;const w=c=>[6,3,1][c.tier||0]||1;let x=Math.random()*L.reduce((s,c)=>s+w(c),0);for(const c of L)if((x-=w(c))<0)return c;return L[0];}
+// il premio si decide e si salva prima che la ruota parta: chiudere il gioco a metà giro non lo cambia e non lo perde
+function ruoPremio(k){const p={k};if(k==='framm'){const c=ruoScegliEroe();if(c)p.id=c.id;else p.v=300;}else if(k==='cosm'){const L=ruoCosNo();if(L.length){let x=Math.random()*L.reduce((s,c)=>s+c.w,0);p.id=L[L.length-1].id;for(const c of L)if((x-=c.w)<0){p.id=c.id;break;}}else p.v=1500;}else if(RUO_P[k].v)p.v=RUO_P[k].v;return p;}
+function ruoGira(){if(RUO.fase||G.state!=='ruota')return;ruoGiorno();if(!ruoPronti())return;const i=RUO.forza!=null?RUO.forza:ruoEsce(),k=RUO_SP[i][0];RU.n++;RU.tot++;RU.pend=ruoPremio(k);ruoSalva();
+  const l=TAU*RUO_SP[i][1]/100,arr_=RUO_A[i]+l*rand(.14,.86);RUO.fase='gira';RUO.t=0;RUO.a0=RUO.a;let g=arr_-RUO.a;g=((g%TAU)+TAU)%TAU-TAU*(6+(Math.random()*2|0));RUO.da=g;RUO.dur=rand(5.4,6.2);RUO.idx=ruoSopra();$('ruV').hidden=true;ruoFirma='';ruoDisegna();sfx('slam');shake(.06);padRumble(.4);}
+const ruoSopra=()=>{const a=((RUO.a%TAU)+TAU)%TAU;let i=RUO_A.length-1;while(i>0&&RUO_A[i]>a)i--;return i;};
+// dà il premio in sospeso; torna la scheda da mostrare
+function ruoDai(){const p=RU.pend;if(!p)return null;RU.pend=null;const D={k:p.k,n:RUO_P[p.k].n,d:'',css:RUO_P[p.k].c,b:null};
+  if(p.k==='framm'&&p.id){const c=clsOf(p.id),n=UNL.frag[p.id]=(UNL.frag[p.id]||0)+1,q=fragNeed(c);saveUnl();D.n=`Frammento: ${c.name}`;D.d=n>=q?'Li hai tutti: sbloccalo al piedistallo delle classi.':`Ne hai ${n} su ${q}.`;D.img=heroThumb(c);}
+  else if(p.k==='cosm'&&p.id){const c=COS_BY[p.id];if(!COS.own.includes(p.id))COS.own.push(p.id);saveCos();D.n=c.n;D.d=c.d+'. Si vince solo alla ruota.';D.css=COS_R[c.r].css;D.pic=cosPic(c);D.cos=p.id;D.b=['usa','Usalo subito'];D.sopra=`Cosmetico ${COS_R[c.r].n}`;}
+  else if(RUO_P[p.k].cr){D.cr=CRATES.find(c=>c.id===p.k);D.o=crateRoll(D.cr);D.d=D.cr.d+'.';D.b=['cassa','Apri la cassa'];}
+  else{addCoins(p.v);D.n=p.v+' rubini';D.d=p.k==='framm'?'Hai già tutti gli eroi: al posto del frammento, rubini.':p.k==='cosm'?'Hai già tutti i cosmetici della ruota: al loro posto, rubini.':p.v>=1000?'Che colpo!':'Subito nella tua borsa.';}
+  ruoSalva();return D;}
+function ruoFine(){const D=ruoDai();if(!D){RUO.fase='';return;}RUO.fase='scheda';RUO.D=D;const v=$('ruV'),raro=RUO_P[D.k].g,col=parseInt(D.css.slice(1),16);v.style.setProperty('--rc',D.css);
+  v.innerHTML=`<small>${D.sopra||'Hai vinto'}</small>${D.pic?`<div class="ru-pic">${D.pic}</div>`:D.img?`<div class="ru-pic"><img src="${D.img}" alt=""></div>`:''}<h3>${esc(D.n)}</h3><p>${esc(D.d)}</p><div class="row">${D.b?`<button class="big" data-ru="${D.b[0]}">${D.b[1]}</button>`:''}${D.b&&D.b[0]==='cassa'?'':`<button class="${D.b?'ghost':'big'}" data-ru="via">${D.b?'Dopo':'Continua'}</button>`}</div>`;v.hidden=false;
+  const x=RUO_X,z=RUO_Z+.5;for(const [c,n] of [[0xffd27a,raro?46:20],[col,raro?40:18],[0xff3f66,raro?24:8]])burst(x,RUO_Y+.6,c,n,raro?8:5,raro?7:5,.5,z);fxRing(x,RUO_Y,z,col,raro?3.6:2.3,.7,true,0);sfx(raro?'legend':'lvl');sfx('chestBurst');if(raro){shake(.25);for(let q=1;q<5;q++)setTimeout(()=>{if(G.state==='ruota')burst(x+rand(-1.4,1.4),rand(1.6,3.4),pick([0xffd27a,0xff3f66,0x7ff0e4,col]),18,5,4,.5,z);},q*260);}padRumble(raro?1:.5);ruoFirma='';ruoDisegna();ruoFuoco();}
+function ruoVia(){RUO.fase='';RUO.D=null;$('ruV').hidden=true;ruoFirma='';ruoDisegna();ruoFuoco();}
+ruoEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ruGira')ruoGira();else if(b.id==='ruVia')ruoChiudi();else if(b.dataset.ru&&RUO.fase==='scheda'){const D=RUO.D,a=b.dataset.ru;
+  if(a==='cassa'){$('ruV').hidden=true;ruoEl.hidden=true;RUO.fase='cassa';try{crateShow(D.cr,D.o);}catch(x){console.warn('ruota',x);}return;}if(a==='usa'){COS.sel[COS_BY[D.cos].cat]=D.cos;saveCos();cosApply();sfx('equip');}else sfx('ui');ruoVia();}});
+addEventListener('keydown',e=>{if(G.state!=='ruota'||e.key!=='Escape'||RUO.fase==='cassa')return;e.preventDefault();e.stopPropagation();if(RUO.fase==='scheda'){const b=ruoEl.querySelector('[data-ru="via"],[data-ru="cassa"]');if(b)b.click();}else ruoChiudi();},true);
+const _pbRuo=padBack;padBack=function(){if(G.state==='ruota'&&RUO.fase!=='cassa'){if(RUO.fase==='scheda'){const b=ruoEl.querySelector('[data-ru="via"]');if(b)b.click();}else ruoChiudi();return true;}return _pbRuo.apply(this,arguments);};
+Object.assign(SFX,{ruotaTic(){note(1250+Math.random()*180,{type:'triangle',dur:.035,vol:.075,f2:640});hiss({dur:.025,vol:.05,f:3200,q:2});}});
+
+/* ---------- movimento ---------- */
+function ruoTick(dt){const D=RUO.disco,L=RUO.lan,pronti=G.state==='cellar'&&RUO.pr;
+  if(RUO.fase==='gira'){RUO.t+=dt;const t=RUO.t,c=.42;let a;if(t<c)a=RUO.a0+Math.sin(t/c*Math.PI/2)*.16;   // un po' di rincorsa all'indietro
+    else{const u=Math.min(1,(t-c)/RUO.dur),e=1-Math.pow(1-u,3.1);a=RUO.a0+.16+(RUO.da-.16)*e;}
+    RUO.a=a;const i=ruoSopra();if(i!==RUO.idx){RUO.idx=i;RUO.lv+=clamp(3+Math.abs(RUO.va||0)*2.2,3,15);const n=performance.now();if(n-(RUO.tn||0)>38){RUO.tn=n;sfx('ruotaTic');}if((RUO.va||0)>-9)burst(RUO_X,2.72,0xffe2a0,2,1.6,1.4,.3,RUO_Z+.25);}
+    if(t>c+RUO.dur+.45)ruoFine();}
+  else if(RUO.fase==='cassa'){if($('crateFx').hidden){ruoEl.hidden=false;ruoVia();}}
+  else if(pronti)RUO.a+=Math.sin(G.time*.8)*.0006;
+  RUO.va=dt>0?(RUO.a-(RUO.ap==null?RUO.a:RUO.ap))/dt:0;RUO.ap=RUO.a;D.rotation.z=RUO.a;
+  // la lancetta batte sui pioli e torna su, come una molla
+  RUO.lv+=(-RUO.la*420-RUO.lv*13)*dt;RUO.la=clamp(RUO.la+RUO.lv*dt,-.2,.62);L.rotation.z=RUO.la;
+  if(pronti&&Math.random()<dt*5){const a=Math.random()*TAU;burst(RUO_X+Math.cos(a)*1.15,RUO_Y+Math.sin(a)*1.15,Math.random()<.5?0xffe2a0:0xffd24a,1,.4,.9,-.08,RUO_Z+.2);}
+  if(G.state==='ruota'){const x=RUO_X-1.72;P.x+=(x-P.x)*damp(dt,6);P.vx=0;P.face=1;if(hero)hero.root.position.x=P.x;}}
+const ruoV=new THREE.Vector3(),ruoW=new THREE.Vector3();
+const _ucRuo=updCamera;updCamera=function(dt){_ucRuo.apply(this,arguments);if(G.scene!=='cellar'){if(RUO.fase||!ruoEl.hidden){RUO.fase='';ruoEl.hidden=true;document.body.classList.remove('in-ruota');}RUO.z=0;return;}if(cellarG.visible&&!SALA.on)try{ruoTick(dt);}catch(e){console.warn('ruota',e);RUO.fase='';}
+  RUO.z+=((G.state==='ruota'?1:0)-RUO.z)*damp(dt,4.2);if(RUO.z<.002||SALA.on)return;
+  // il riquadro sta a destra: la ruota va al centro dello spazio che resta
+  const lar=innerWidth/schermoH(),stretto=lar<1.15,d=stretto?9.6:7.4,h=2*d*Math.tan(camera.fov*Math.PI/360),sp=stretto?0:h*lar*.205,su=stretto?-1.15:0;ruoV.set(RUO_X+sp,1.95+su,RUO_Z+d);ruoW.set(RUO_X+sp,1.86+su,RUO_Z);const e=RUO.z;camera.position.lerp(ruoV,e);ruoV.copy(camLook).lerp(ruoW,e);camera.lookAt(ruoV);};
+setInterval(()=>{if(G.scene!=='cellar'||document.hidden)return;if(G.state==='cellar'&&!G.ctut)ruoGiorno();RUO.pr=ruoAperta()?ruoPronti():0;if(G.state==='ruota')ruoDisegna();
+  // la prima volta: un avviso solo, a mani libere
+  if(RUO.pr&&G.state==='cellar'&&!(G.fadeTarget>0)&&!G.ctut&&!store.get('ruota-v',0)&&!document.querySelector('.screen:not([hidden]),#newsBox:not([hidden])')&&$('nameGate').hidden&&(RUO.av=(RUO.av||0)+1)>6){store.set('ruota-v',1);toast('La ruota della fortuna','È accanto alle scale: un giro gratis subito e altri durante il giorno');sfx('lvl');fxRing(RUO_X,.06,-.4,0xffd27a,2.6,.8);}
+  if(RU.pend&&!RUO.fase&&G.state==='cellar'){const D=ruoDai();if(D)toast(D.n,'Il premio del tuo ultimo giro di ruota');}},500);
+{const st=document.createElement('style');st.textContent=`#ruota{display:block;padding:0;background:none;pointer-events:none}#ruota[hidden]{display:none}
+#ruota .ru-p{pointer-events:auto;position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;gap:12px;width:min(400px,40vw);max-height:calc(100% - 20px);overflow:auto;padding:16px 18px;background:rgba(20,14,12,.95);border:2px solid #8a5a30}
+.ru-p header{display:flex;align-items:center;justify-content:space-between;gap:10px}.ru-p h2{margin:0;font-size:24px;line-height:1.1;color:#ffd27a}.ru-p header .ghost{min-height:40px;padding:6px 14px;font-size:14px}
+.ru-t{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.ru-t div{display:grid;gap:2px;justify-items:center;padding:7px 2px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);white-space:nowrap}.ru-t b{font-size:12.5px;color:var(--ink)}.ru-t small{font-size:12px;color:var(--ink-2)}
+.ru-t .ora{border-color:#ffd27a;background:rgba(255,210,122,.16)}.ru-t .ora small{color:#ffd27a;font-weight:700}.ru-t .fatto{opacity:.5}.ru-t .fatto small{color:var(--xp)}.ru-t .no{opacity:.45}
+#ruGira{width:100%;font-variant-numeric:tabular-nums}.ru-n{margin:0;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.ru-l{display:grid;gap:3px 14px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}.ru-l div{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;color:var(--ink);line-height:1.5}.ru-l i{width:14px;height:14px;border:1px solid rgba(0,0,0,.5)}.ru-l b{font-variant-numeric:tabular-nums}.ru-l .g span,.ru-l .g b{color:#ffd27a}
+.ru-v{pointer-events:auto;position:absolute;left:calc((100% - min(400px,40vw) - 16px)/2);bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:grid;justify-items:center;gap:5px;width:min(400px,50vw);padding:12px 18px 14px;text-align:center;background:rgba(14,11,18,.95);border:2px solid var(--rc,#ffd27a);animation:ru-su .28s ease-out}@keyframes ru-su{from{translate:0 24px;opacity:0}}
+.ru-v[hidden]{display:none}.ru-v small{font-size:14px;color:var(--ink-2)}.ru-v h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(20px,3vw,30px);line-height:1.12;color:#ffd27a}.ru-v p{margin:0;font-size:14px;line-height:1.35;color:var(--ink)}.ru-v .row{margin-top:4px}.ru-pic{display:grid;place-items:center;height:76px}.ru-pic img{max-height:76px;image-rendering:pixelated}.ru-pic .cos-pic{width:74px;height:74px}
+body.in-ruota :is(#cellarHud,#prompt,#touch,#interLabels,#hint,#tutBox,#semOggi,#fstConto){visibility:hidden}
+@media (max-height:500px){#ruota .ru-p{gap:7px;padding:9px 12px;width:min(390px,45vw)}.ru-p h2{font-size:18px}.ru-p header .ghost{min-height:36px}.ru-t div{padding:4px 1px}.ru-t b,.ru-t small{font-size:11px}.ru-n{display:none}.ru-l{gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}.ru-l div{font-size:11.5px;gap:6px;grid-template-columns:11px minmax(0,1fr) auto;line-height:1.55}.ru-l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ru-l i{width:11px;height:11px}.ru-v{width:min(400px,calc(100% - min(390px,45vw) - 40px));padding:8px 10px 10px;gap:3px;left:calc((100% - min(390px,45vw) - 16px)/2)}.ru-v p{font-size:13px}.ru-pic{height:52px}.ru-pic img{max-height:52px}.ru-pic .cos-pic{width:52px;height:52px}}
+@media (max-aspect-ratio:23/20){#ruota .ru-p{right:50%;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(50%);width:calc(100% - 24px);max-height:52%}.ru-v{left:50%;bottom:auto;top:16px;width:min(400px,calc(100% - 24px))}}`;document.head.appendChild(st);}
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{RU,RUO,ORA,ruoApri,ruoGira});
+
+/* =====================================================================
+   TAGLIE: due al giorno e una a settimana (la settimana comincia di lunedì), nella bacheca delle missioni.
+   La prima del giorno chiede un eroe che usi poco: serve a far girare tutti gli eroi. Si compiono in scalata, da soli o in co-op.
+   Il giorno è quello vero (ORA, 98z3). Quelle compiute e non riscosse si pagano da sole quando cambiano.
+   ===================================================================== */
+const TG=Object.assign({d:0,w:0,L:[]},store.get('taglie',{}));let tgSporco=false;const tgSalva=()=>{tgSporco=false;store.set('taglie',TG);};
+const TG_NEM={slime:'melme',guard:'guardie d\'ossa',mage:'stregoni',bat:'pipistrelli',archer:'arcieri scheletro',knight:'cavalieri neri',imp:'folletti esplosivi',wraith:'spettri',brute:'bruti',shaman:'negromanti',spider:'ragni',fungus:'funghi',gargoyle:'gargoyle',shade:'ombre',scorpion:'scorpioni',salamander:'salamandre',eye:'occhi volanti',minotaur:'minotauri'};
+const tgEroi=()=>CLASSES.filter(c=>!c.ferro&&isUnlocked(c));
+const tgCls=id=>CLASSES.find(c=>c.id===id)||G.cls;
+// n traguardo · x eroe o nemico · r rubini · cr cassa
+const TG_TESTO={kc:t=>[`Caccia con ${tgCls(t.x).name}`,`Sconfiggi ${t.n} nemici con ${tgCls(t.x).name}`],pc:t=>[`In salita con ${tgCls(t.x).name}`,`Supera ${t.n} piani con ${tgCls(t.x).name}`],gc:t=>[`Guardiano per ${tgCls(t.x).name}`,`Batti un guardiano con ${tgCls(t.x).name}`],
+  nt:t=>[`Troppi ${TG_NEM[t.x]}`,`Sconfiggi ${t.n} ${TG_NEM[t.x]}`],el:t=>['Pezzi grossi',`Sconfiggi ${t.n} nemici élite`],sp:t=>['Occhio e gambe',`Fai ${t.n} schivate perfette`],ks:t=>['Pulizie di giornata',`Sconfiggi ${t.n} nemici`],
+  ws:t=>['Squadra al completo',`Sconfiggi ${t.n} nemici: al massimo ${t.m} contano per ogni eroe`],wp:t=>['Settimana in salita',`Supera ${t.n} piani, con qualsiasi eroe`],wg:t=>['Ammazzaguardiani',`Batti ${t.n} guardiani`]};
+TG_TESTO.nt=t=>{const f=/^(melme|guardie|ombre|salamandre)/.test(TG_NEM[t.x]||'');return [`${f?'Troppe':'Troppi'} ${TG_NEM[t.x]||'nemici'}`,`Sconfiggi ${t.n} ${TG_NEM[t.x]||'nemici'}`];};
+function tgGiorno(vecchi){const best=Math.max(5,STATS.best||1),E=tgEroi(),usati=c=>(prog(c.id).lv||1),prima=(vecchi.find(t=>t.g===1&&!t.w)||{}).x;
+  // l'eroe: fra i tre che hai allenato meno, mai lo stesso di ieri
+  let L=E.slice().sort((a,b)=>usati(a)-usati(b)).slice(0,3).filter(c=>c.id!==prima);if(!L.length)L=E;const c=pick(L)||G.cls,bc=Math.max(1,STATS.byClass[c.id]||0);
+  const a=pick(bc>=9||best>=30?['kc','pc','gc']:['kc','pc']),n={kc:best<15?40:60,pc:best<15?6:9,gc:1}[a];
+  // l'altra: nemici che hai già incontrato e che trovi entro il tuo piano migliore
+  const N=Object.keys(TG_NEM).filter(k=>TYPES[k]&&TYPES[k].from<=Math.max(4,best*.7)&&TYPES[k].from>=best*.05-8&&k!==(vecchi.find(t=>t.k==='nt')||{}).x),K=['nt','nt','ks','sp'].concat(best>=12?['el']:[]),b=pick(K);
+  const B=b==='nt'?{k:'nt',x:pick(N)||'slime',n:best<15?15:25}:b==='el'?{k:'el',n:3}:b==='sp'?{k:'sp',n:best<15?5:8}:{k:'ks',n:best<15?60:100};
+  return [{g:1,k:a,x:c.id,n,q:0,r:150},Object.assign({g:1,q:0,r:120},B)];}
+function tgSettimana(vecchi){const best=Math.max(5,STATS.best||1),E=tgEroi().length,p=(vecchi.find(t=>t.w)||{}).k,K=['wp','wg'].concat(E>=2?['ws','ws']:[]).filter(k=>k!==p),k=pick(K);
+  const o=k==='ws'?{n:E>=3?450:300,m:150,per:{}}:k==='wp'?{n:best<20?40:70}:{n:best<20?3:6};return Object.assign({w:1,k,q:0,r:600,cr:'eroe'},o);}
+function tgPaga(t){t.pr=1;if(t.r)addCoins(t.r);if(t.cr)return CRATES.find(c=>c.id===t.cr);return null;}
+function tgCambia(){if(!ORA.ok||!ruoAperta()||G.scene!=='cellar'||G.state!=='cellar')return;const g=oraGiorno(),w=oraSett(g);if(TG.d===g&&TG.w===w||TG.d>g&&TG.d-g<=2)return;const v=TG.L.slice(),via=v.filter(t=>t.w?TG.w!==w:TG.d!==g);let tot=0;
+  for(const t of via)if(t.ok&&!t.pr){const cr=tgPaga(t);tot++;if(cr)crateRoll(cr);}
+  TG.L=(TG.d!==g?tgGiorno(v):v.filter(t=>!t.w)).concat(TG.w!==w?[tgSettimana(v)]:v.filter(t=>t.w));TG.d=g;TG.w=w;tgSalva();
+  if(tot)toast('Taglie di prima pagate',tot===1?'Ne avevi una da riscuotere: il premio è già tuo':`Ne avevi ${tot} da riscuotere: i premi sono già tuoi`);if(!$('board').hidden&&bdTab==='tag')renderBoard();}
+
+/* ---------- contare ---------- */
+const tgVale=()=>G.scene==='tower'&&!G.tutorial&&!G.pvp&&!SPEC.on;
+function tgPiu(f,quanto){for(const t of TG.L){if(t.ok)continue;let n=f(t);if(!n)continue;if(t.k==='ws'){const c=G.cls.id,a=t.per[c]||0;n=Math.min(n,t.m-a);if(n<=0)continue;t.per[c]=a+n;}t.q=Math.min(t.n,t.q+n);tgSporco=true;
+  if(t.q>=t.n){t.ok=1;tgSalva();toast('Taglia compiuta: '+TG_TESTO[t.k](t)[0],'Riscuoti il premio alla bacheca del seminterrato');sfx('lvl');}}}
+const _keTg=killEnemy;killEnemy=function(e){const era=e&&e.dead,r=_keTg.apply(this,arguments);if(e&&!era&&e.dead&&e.pvp==null&&tgVale()){const b=e.type==='boss',el=e.elite&&!e.summon,c=G.cls.id;tgPiu(t=>t.k==='ks'||t.k==='ws'?1:t.k==='kc'?t.x===c:t.k==='nt'?e.type===t.x:t.k==='el'?el:t.k==='gc'?b&&t.x===c:t.k==='wg'?b:0);}return r;};
+const _pdTg=perfectDodge;perfectDodge=function(){const r=_pdTg.apply(this,arguments);if(tgVale())tgPiu(t=>t.k==='sp');return r;};
+let tgPiani=STATS.floors;setInterval(()=>{const n=STATS.floors-tgPiani;tgPiani=STATS.floors;if(n>0&&n<4&&tgVale()&&!G.horde){const c=G.cls.id;tgPiu(t=>t.k==='wp'||t.k==='pc'&&t.x===c?n:0);}if(tgSporco&&(tgPiu.t=(tgPiu.t||0)+1)%8===0)tgSalva();tgCambia();},700);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tgSporco)tgSalva();});
+const _erTg=endRun;endRun=function(){if(tgSporco)tgSalva();return _erTg.apply(this,arguments);};
+
+/* ---------- nella bacheca: la prima scheda ---------- */
+const tgDaPrendere=()=>TG.L.filter(t=>t.ok&&!t.pr).length;
+{const b=document.createElement('button');b.className='tab bo-tab';b.dataset.tab='tag';b.setAttribute('role','tab');b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><span>Taglie</span>';$('bdTabs').prepend(b);}
+const _rbTg=renderBoard;renderBoard=function(){const r=_rbTg.apply(this,arguments);if(bdTab!=='tag')return r;const box=$('bdBody'),t=$('bdTag'),n=tgDaPrendere(),f=TG.L.filter(x=>x.ok).length;
+  t.hidden=false;t.style.setProperty('--rc','#ffd27a');t.innerHTML=`<small>${n?(n===1?'Un premio da ritirare':n+' premi da ritirare'):'Taglie'}</small><b>${TG.L.length?`${f} su ${TG.L.length}`:'—'}</b>`;
+  if(!ruoAperta()){box.innerHTML=`<p class="tg-no">Le taglie si sbloccano al piano ${RUO_PIANO}.</p>`;return r;}if(!TG.L.length){box.innerHTML='<p class="tg-no">Le taglie arrivano dalla rete: collegati e riapri la bacheca.</p>';return r;}
+  const carta=(x,i)=>{const [a,b]=TG_TESTO[x.k](x),eroe=['kc','pc','gc'].includes(x.k)?tgCls(x.x):null,pc=Math.round(x.q/x.n*100);
+    return `<article class="tg${x.ok?x.pr?' fatta':' ok':''}">${eroe?`<img src="${heroThumb(eroe)}" alt="">`:x.k==='nt'&&TG_VISO(x.x)?`<img src="${TG_VISO(x.x)}" alt="">`:`<i aria-hidden="true">${x.w?'★':'✕'}</i>`}<div><h3>${esc(a)}</h3><p>${esc(b)}</p>${x.k==='ws'?`<p class="tg-e">${Object.entries(x.per).map(([c,q])=>`${esc(tgCls(c).name)} ${q}/${x.m}`).join(' · ')||'Serve più di un eroe'}</p>`:''}<div class="tg-b"><span><u style="width:${pc}%"></u></span><b>${x.q}/${x.n}</b></div></div>
+      <div class="tg-r">${x.pr?'<em>Riscossa</em>':x.ok?`<button class="big" data-tg="${i}">Riscuoti</button>`:''}<b>${x.r} ◆</b>${x.cr?'<small>+ Cassa dell\'eroe</small>':''}</div></article>`;};
+  const g=ORA.ok?oraDura(oraMezz()).replace(/:\d\d$/,''):'',l=ORA.ok?oraLun():0,I=TG.L.map((x,i)=>[x,i]);
+  box.innerHTML=`<h4 class="tg-h">Di oggi <small>${g?`cambiano tra ${g.includes(':')?g.replace(':',' h ')+' min':g+' min'}`:''}</small></h4>${I.filter(q=>!q[0].w).map(q=>carta(...q)).join('')}<h4 class="tg-h">Della settimana <small>${l?l===1?'cambia domani':`cambia tra ${l} giorni`:''}</small></h4>${I.filter(q=>q[0].w).map(q=>carta(...q)).join('')}`;return r;};
+// il ritratto del mostro si disegna un attimo dopo: quando è pronto la scheda si aggiorna
+const TG_VISO=k=>{const im=BEST_IMG[k];if(typeof im==='string'&&im)return im;if(im==null){if(!bestImgQ.includes(k))bestImgQ.push(k);bestPump();clearTimeout(TG_VISO.t);TG_VISO.n=(TG_VISO.n||0)+1;if(TG_VISO.n<12)TG_VISO.t=setTimeout(()=>{if(!$('board').hidden&&bdTab==='tag'&&!document.activeElement.dataset.tg)renderBoard();},500);}return '';};
+$('board').addEventListener('click',e=>{const b=e.target.closest('[data-tg]');if(!b)return;const t=TG.L[+b.dataset.tg];if(!t||!t.ok||t.pr)return;const cr=tgPaga(t);tgSalva();sfx('lvl');trFesta();toast(`+${t.r} rubini`,TG_TESTO[t.k](t)[0]);renderBoard();if(cr)setTimeout(()=>{try{openCrate(cr);}catch(x){console.warn('taglia',x);}},500);});
+{const b=INTER.find(i=>i.id==='board');b.act=()=>openBoard(ruoAperta()&&(tgDaPrendere()||!troToClaim().length)?'tag':'tro');b.sub=()=>{const n=tgDaPrendere()+troToClaim().length;return n?(n===1?'Un premio da ritirare':n+' premi da ritirare'):'Taglie, missioni e classifica';};}
+
+/* ---------- il riquadro in alto: ruota e taglie in due righe ---------- */
+const sgEl=document.createElement('div');sgEl.id='semOggi';sgEl.hidden=true;$('interLabels').before(sgEl);
+setInterval(()=>{const on=G.scene==='cellar'&&G.state==='cellar'&&!SALA.on&&!G.ctut&&ruoAperta()&&ORA.ok&&RU.d>0;sgEl.hidden=!on;if(!on)return;const n=ruoPronti(),q=ruoProssimo(),f=TG.L.filter(t=>t.ok).length,d=tgDaPrendere();
+  const h=`<span${n?' class="si"':''}>Ruota <b>${n?(n===1?'1 giro pronto':n+' giri pronti'):oraDura(q.ms)}</b></span>${TG.L.length?`<span${d?' class="si"':''}>Taglie <b>${d?(d===1?'1 premio':d+' premi'):`${f}/${TG.L.length}`}</b></span>`:''}`;if(sgEl._h!==h)sgEl.innerHTML=sgEl._h=h;},500);
+{const st=document.createElement('style');st.textContent=`#semOggi{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));z-index:5;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-size:13px;color:var(--ink-2)}#semOggi[hidden]{display:none}#semOggi b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}#semOggi .si b{color:#ffd27a}
+body.in-regalo #semOggi,body.in-sala #semOggi{visibility:hidden}
+.tg-h{width:fit-content;padding:3px 10px;background:rgba(14,11,18,.88);display:flex;align-items:baseline;gap:10px;margin:14px 0 8px;font-size:16px;color:var(--ink)}.tg-h:first-child{margin-top:2px}.tg-h small{font-size:13px;font-weight:400;color:var(--ink-2)}.tg-no{color:var(--ink);font-size:15px;padding:10px 12px;background:rgba(14,11,18,.88)}
+.tg{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;margin-bottom:8px;background:rgba(28,21,17,.92);border:1px solid #6b4a2c}.tg img,.tg>i{width:62px;height:62px;object-fit:contain;image-rendering:pixelated}.tg>i{display:grid;place-items:center;font-style:normal;font-size:28px;color:#d8a944;background:rgba(255,255,255,.05)}
+.tg h3{margin:0 0 2px;font-size:16px;color:#ffd27a}.tg p{margin:0;font-size:14px;line-height:1.3;color:var(--ink)}.tg .tg-e{font-size:12.5px;color:var(--ink-2)}.tg-b{display:flex;align-items:center;gap:9px;margin-top:6px}.tg-b span{flex:1;height:8px;background:rgba(255,255,255,.1)}.tg-b u{display:block;height:100%;background:#d8a944}.tg-b b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tg-r{display:grid;justify-items:end;gap:4px;font-size:14px;text-align:right}.tg-r b{color:#ff8aa0;white-space:nowrap}.tg-r small{font-size:12px;color:var(--ink-2)}.tg-r .big{min-height:40px;padding:6px 14px;font-size:14px}.tg-r em{font-style:normal;color:var(--xp)}.tg.ok{border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a}.tg.fatta{opacity:.55}
+@media (max-height:500px){#semOggi{top:calc(54px + env(safe-area-inset-top,0px));font-size:12px;gap:1px;padding:3px 8px;margin-left:-8px;background:rgba(12,14,19,.72)}.tg{grid-template-columns:44px minmax(0,1fr) auto;gap:9px;padding:6px 9px;margin-bottom:5px}.tg img,.tg>i{width:44px;height:44px}.tg h3{font-size:14px}.tg p{font-size:12.5px}.tg-b{margin-top:3px}.tg-h{margin:7px 0 4px;font-size:14px}.tg-r .big{min-height:36px}}`;document.head.appendChild(st);}
+if(/coop-debug/.test(location.hash))Object.assign(window.__F||(window.__F={}),{TG,tgPiu});
 requestAnimationFrame(frame);
 })();
 </script>
