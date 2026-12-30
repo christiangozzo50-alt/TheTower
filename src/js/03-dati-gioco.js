@@ -4,7 +4,7 @@
 const W=62,HALF=W/2,GRAV=-42,CEIL=13;
 const GATE_X=HALF-5,STAIR_X0=GATE_X+0.7,STAIR_N=5,STAIR_W=0.5,STAIR_RISE=0.6,LAND_X=STAIR_X0+STAIR_N*STAIR_W,STAIR_TOP=STAIR_N*STAIR_RISE,DOOR_X=HALF-1;
 const DSC=(GATE_X+HALF)/31,MX=x=>-HALF+(x+18)*DSC;   // allarga gli arredi pensati per la stanza vecchia
-const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CSCALA=12;   // CSCALA: dove comincia la scala del seminterrato
+const CH=19,CELLAR_CEIL=6.4,PED_X=2.6,PED_Z=-1.2,CBAY=5.2,CHR=CH+CBAY,CSCALA=12+CBAY;   // il seminterrato va da -CH a CHR: a destra c'è una campata in più (CBAY), quella della ruota della fortuna. CSCALA: dove comincia la scala
 let TOP_FLOOR=100;   // 200 quando si gioca la Torre di Ferro (file 90)
 // quale torre è in uso: 1 la Torre dei Re (piani 1-100), 2 la Torre di Ferro (piani 101-200). FERRO è vero solo durante una scalata nella seconda
 const FERRO_OK=window.TORRE_FERRO===true||/torre-ferro/.test(location.hash)&&!/github\.io$/.test(location.hostname);   // finché non è pronta e approvata, la Torre di Ferro e i suoi eroi si vedono solo in prova
@@ -402,7 +402,7 @@ const UPG=[
 /* ---------- Stato ---------- */
 const G={state:'intro',scene:'cellar',floor:1,clsIdx:clamp(store.get('class',0)|0,0,CLASSES.length-1),cls:null,weapon:null,gear:{elmo:null,guanti:null,corazza:null},
   enemies:[],corpses:[],projs:[],solids:[],queue:[],pickups:[],items:[],orbs:[],chests:[],warns:[],props:[],loot:null,won:false,winT:0,spawnT:0,cleared:false,gateY:0,gateOpen:false,hitstop:0,time:0,kills:0,runTime:0,runXp:0,lv:{},
-  zoneBuilt:-1,boss:null,overT:0,climbT:0,climbFaded:false,fade:1,fadeTarget:0,fadeCb:null,bounds:{left:-CH+0.5,right:CH-0.5,ceil:CELLAR_CEIL},
+  zoneBuilt:-1,boss:null,overT:0,climbT:0,climbFaded:false,fade:1,fadeTarget:0,fadeCb:null,bounds:{left:-CH+0.5,right:CHR-0.5,ceil:CELLAR_CEIL},
   chunks:[],timers:[],zones:[],camPunch:0,capture:null,settingsFrom:'cellar',bumpT:0,statSave:0,selPrev:0,snapCam:true,cmb:0,cmbT:-9,selTab:'st'};
 if(!UNL.u[CLASSES[G.clsIdx].id])G.clsIdx=starterIdx();G.cls=CLASSES[G.clsIdx];
 const P={x:-1.6,y:0,z:0,vx:0,vy:0,w:0.8,h:2.05,face:1,onGround:false,hp:100,stam:100,stamDelay:0,dead:false,atk:null,atkCd:0,combo:0,comboT:0,dashT:0,dashCd:0,invul:0,

@@ -9,7 +9,7 @@
    - Venom, i colori dei premi, Falena e Diva della brace non si possono regalare: regValida li rifiuta anche in arrivo.
    Il giro che legge la casella è in 16-pvp-negozio-mercante.js e chiama regArrivo().
    ========================================================= */
-const REG_MAX=3,REG_X=-3.85,REG_Z=-.95;
+const REG_MAX=3,REG_X=10.3+CBAY,REG_Z=-.95;
 const REG=Object.assign({d:0,n:0,visti:[]},store.get('regali',{}));const saveReg=()=>store.set('regali',REG);
 const regRestano=()=>rubGratis()?Infinity:Math.max(0,REG_MAX-(REG.d===dayNo()?REG.n:0));   // zero non ha limite
 const regRun=id=>RUN_ITEMS.find(o=>o.id===id);
@@ -173,7 +173,7 @@ function regMostra(){if(REGA.fase)return;const f=REGIN.slice(0,3).map(q=>q.id).j
   const on=REGIN.length>0,i=INTER.indexOf(REGA.it);REGA.g.visible=REGA.it.ring.visible=on;if(on&&i<0)INTER.push(REGA.it);else if(!on&&i>=0)INTER.splice(i,1);else return;$('interLabels').textContent='';}
 // l'avviso si dà solo in cantina e a mani libere, mai mentre si combatte
 setInterval(()=>{if(G.state!=='cellar'||G.fadeTarget>0||G.ctut||REGA.fase||document.querySelector('.screen:not([hidden]),#newsBox:not([hidden])'))return;const N=REGIN.filter(q=>!REGA.detti.has(q.id));if(!N.length)return;for(const q of N)REGA.detti.add(q.id);
-  sfx('lvl');toast(N.length>1?`Hai ricevuto ${N.length} regali!`:'Hai ricevuto un regalo!',N.length>1?'I pacchi sono accanto al Mercante':`Da ${N[0].n}: il pacco è accanto al Mercante`);fxRing(REG_X,.05,REG_Z,0xffd27a,2.4,.8);burst(REG_X,1.1,0xffd27a,26,4,4,.4,REG_Z);},1200);
+  sfx('lvl');toast(N.length>1?`Hai ricevuto ${N.length} regali!`:'Hai ricevuto un regalo!',N.length>1?'I pacchi sono vicino alle scale':`Da ${N[0].n}: il pacco è vicino alle scale`);fxRing(REG_X,.05,REG_Z,0xffd27a,2.4,.8);burst(REG_X,1.1,0xffd27a,26,4,4,.4,REG_Z);},1200);
 // chi cambia nome si porta dietro i pacchi non ancora aperti
 const _cnRegalo=confirmName;confirmName=async function(){const a=nameKey(MP.name()),L=REGIN.slice(),r=await _cnRegalo.apply(this,arguments),b=nameKey(MP.name());
   if(a!==b&&store.get('nameok',false))for(const q of L){try{await fbPut(`invites/${encodeURIComponent(b)}/${encodeURIComponent(q.id)}`,{n:q.n,g:q.g,t:q.t});await fbDel(`invites/${encodeURIComponent(a)}/${encodeURIComponent(q.id)}`);}catch(e){}}return r;};

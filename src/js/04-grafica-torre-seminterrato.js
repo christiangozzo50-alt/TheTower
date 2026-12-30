@@ -396,16 +396,16 @@ const CFX={};
 CFX.brick=()=>{const [c,g]=cv(256,256);g.fillStyle='#140a08';g.fillRect(0,0,256,256);let y=0;
   while(y<256){const h=rand(18,22);let x=-rand(0,30);while(x<256){const w=rand(40,48);g.fillStyle=shade('#5a3328',rand(0.75,1.15));rrect(g,x+3,y+3,w-6,h-6,2);
     g.fillStyle='rgba(255,255,255,0.04)';g.fillRect(x+8,y+5,w-16,3);x+=w;}y+=h;}
-  grime(g,256,256,900,0.18);return tex(c,9*(CH*2+6)/32,4);};
+  grime(g,256,256,900,0.18);return tex(c,9*(CH+CHR+6)/32,4);};
 CFX.plate=()=>{const [c,g]=cv(256,256);g.fillStyle='#14121a';g.fillRect(0,0,256,256);
   for(let y=0;y<256;y+=64)for(let x=(y/64)%2?-64:0;x<256;x+=128){g.fillStyle=shade('#4a4450',rand(0.85,1.1));g.fillRect(x+2,y+2,124,60);
     g.fillStyle='rgba(255,255,255,0.06)';g.fillRect(x+4,y+4,120,2);g.fillStyle='rgba(0,0,0,0.5)';
     for(const [rx,ry] of [[8,8],[117,8],[8,53],[117,53]]){g.beginPath();g.arc(x+rx+1.5,y+ry+1.5,2.5,0,TAU);g.fill();}}
-  grime(g,256,256,1400,0.25);return tex(c,8*(CH*2+6)/32,2);};
+  grime(g,256,256,1400,0.25);return tex(c,8*(CH+CHR+6)/32,2);};
 CFX.lava=()=>{const [c,g]=cv(256,64);g.fillStyle='#8a1a04';g.fillRect(0,0,256,64);
   for(let i=0;i<90;i++){const r=rand(4,14);const rg=g.createRadialGradient(0,0,0,0,0,r);rg.addColorStop(0,'rgba(255,230,120,0.95)');rg.addColorStop(1,'rgba(255,120,20,0)');g.save();g.translate(Math.random()*256,Math.random()*64);g.fillStyle=rg;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();g.restore();}
   for(let i=0;i<40;i++){g.fillStyle='rgba(40,8,4,0.6)';g.beginPath();g.ellipse(Math.random()*256,Math.random()*64,rand(6,18),rand(3,7),0,0,TAU);g.fill();}
-  return tex(c,8*(CH*2+4)/30,1);};
+  return tex(c,8*(CH+CHR+4)/30,1);};
 CFX.ingr=[];CFX.gear=(P,x,y,z,r,m,n)=>{const g=new THREE.Group();CFX.ingr.push(g);g.position.set(x,y,z);P.add(g);
   mesh(new THREE.CylinderGeometry(r*0.82,r*0.82,0.14,32),m,0,0,0,g).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(r*0.25,r*0.25,0.2,16),toon(0x2a2a30),0,0,0.02,g).rotation.x=Math.PI/2;
   n=n||12;for(let i=0;i<n;i++){const a=i/n*TAU,t=mesh(rbox(r*0.22,r*0.26,0.12,0.02),m,Math.cos(a)*r*0.92,Math.sin(a)*r*0.92,0,g);t.rotation.z=a+Math.PI/2;}
@@ -420,35 +420,35 @@ CFX.flame=(P,x,y,z,col,s)=>{const g=new THREE.Group();g.position.set(x,y,z);P.ad
   const o=mesh(sph(0.07*s,10,8),new THREE.MeshBasicMaterial({color:0xfff2c0}),0,0,0,g,true);o.scale.set(1,1.9,1);
   const h=mesh(sph(0.12*s,10,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}),0,0.02*s,0,g,true);h.scale.set(1,2,1);
   const sd=rand(0,9);cellarAnims.push((dt,t)=>{const k=1+Math.sin(t*11+sd)*0.12+Math.sin(t*17+sd)*0.06;g.scale.set(1/k*0.95+0.05,k,1/k*0.95+0.05);});return g;};
-CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=o.src?o.src[i%o.src.length]+rand(-0.6,0.6):rand(-CH,CH);pos[i*3+1]=rand(0,CELLAR_CEIL);pos[i*3+2]=rand(o.z0,o.z1);}
+CFX.points=(P,o)=>{const n=o.n,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=o.src?o.src[i%o.src.length]+rand(-0.6,0.6):rand(-CH,CHR);pos[i*3+1]=rand(0,CELLAR_CEIL);pos[i*3+2]=rand(o.z0,o.z1);}
   const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(dg,new THREE.PointsMaterial({color:o.col,size:o.size,transparent:true,opacity:o.op,depthWrite:false,blending:o.add?THREE.AdditiveBlending:THREE.NormalBlending}));P.add(pts);
   cellarAnims.push((dt,t)=>{const a=dg.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*(o.v+(i%5)*0.15),x=a.getX(i)+Math.sin(t*2+i)*dt*0.2;
-    if(y>CELLAR_CEIL){y=0;x=o.src?o.src[i%o.src.length]+rand(-0.6,0.6):rand(-CH,CH);}a.setX(i,x);a.setY(i,y);}a.needsUpdate=true;});return pts;};
+    if(y>CELLAR_CEIL){y=0;x=o.src?o.src[i%o.src.length]+rand(-0.6,0.6):rand(-CH,CHR);}a.setX(i,x);a.setY(i,y);}a.needsUpdate=true;});return pts;};
 
 (function buildCellar(){
   const C=cellarG,F=cellarFe;
   const iron=toon(0x4a4a54),ironD=toon(0x2a2a32),brass=toon(0xc8963a),copper=toon(0xb06a3a),brick=toon(0x6a3a2a),orange=0xff7a2e,teal=0x3fcfc0;
   const wood=toon(0x7a5434),woodD=toon(0x4a3220);
   // stanza: mattoni scuri, pavimento di lastre rivettate, travi di ferro
-  mesh(new THREE.PlaneGeometry(CH*2+6,14),mat(0xffffff,{roughness:0.95,map:CFX.brick()}),0,4,-3.2,F,true);
-  mesh(new THREE.BoxGeometry(CH*2+6,6,8),mat(0xffffff,{roughness:0.7,metalness:0.3,map:CFX.plate()}),0,-3,0.6,F,true);
-  for(const s of [-1,1])mesh(new THREE.BoxGeometry(2,14,8),mat(0x1e1414,{roughness:1}),s*(CH+1),4,0.2,F,true);
-  mesh(new THREE.BoxGeometry(CH*2+6,1,7),mat(0x140c0a,{roughness:1}),0,CELLAR_CEIL+0.7,-0.2,F,true);
-  for(let x=-CH+0.5;x<=CH;x+=3.5)mesh(rbox(0.4,0.5,7,0.04),ironD,x,CELLAR_CEIL-0.05,-0.2,F,true);
-  mesh(rbox(CH*2+2,0.5,0.3,0.04),ironD,0,CELLAR_CEIL-0.4,-2.9,F,true);
+  mesh(new THREE.PlaneGeometry(CH+CHR+6,14),mat(0xffffff,{roughness:0.95,map:CFX.brick()}),CBAY/2,4,-3.2,F,true);
+  mesh(new THREE.BoxGeometry(CH+CHR+6,6,8),mat(0xffffff,{roughness:0.7,metalness:0.3,map:CFX.plate()}),CBAY/2,-3,0.6,F,true);
+  for(const s of [-1,1])mesh(new THREE.BoxGeometry(2,14,8),mat(0x1e1414,{roughness:1}),s<0?-CH-1:CHR+1,4,0.2,F,true);
+  mesh(new THREE.BoxGeometry(CH+CHR+6,1,7),mat(0x140c0a,{roughness:1}),CBAY/2,CELLAR_CEIL+0.7,-0.2,F,true);
+  for(let x=-CH+0.5;x<=CHR;x+=3.5)mesh(rbox(0.4,0.5,7,0.04),ironD,x,CELLAR_CEIL-0.05,-0.2,F,true);
+  mesh(rbox(CH+CHR+2,0.5,0.3,0.04),ironD,CBAY/2,CELLAR_CEIL-0.4,-2.9,F,true);
   // tubi di rame con flange e valvole rosse
-  for(const [y,z,r] of [[4.9,-2.95,0.13],[5.3,-2.8,0.09]]){mesh(new THREE.CylinderGeometry(r,r,CH*2+2,12),copper,0,y,z,F).rotation.z=Math.PI/2;
-    for(let x=-CH+1;x<=CH-1;x+=3)mesh(new THREE.CylinderGeometry(r*1.4,r*1.4,0.08,12),brass,x,y,z,F).rotation.z=Math.PI/2;}
+  for(const [y,z,r] of [[4.9,-2.95,0.13],[5.3,-2.8,0.09]]){mesh(new THREE.CylinderGeometry(r,r,CH+CHR+2,12),copper,CBAY/2,y,z,F).rotation.z=Math.PI/2;
+    for(let x=-CH+1;x<=CHR-1;x+=3)mesh(new THREE.CylinderGeometry(r*1.4,r*1.4,0.08,12),brass,x,y,z,F).rotation.z=Math.PI/2;}
   for(const x of [-14.3,-8.5,0.45,5.0,10.35]){mesh(rbox(0.45,CELLAR_CEIL,0.45,0.04),ironD,x,CELLAR_CEIL/2,-2.85,F);for(let y=0.6;y<CELLAR_CEIL;y+=1.2)for(const s of [-1,1])mesh(sph(0.04,6,4),brass,x+s*0.15,y,-2.6,F,true);}
   for(const x of [-14.3,0.45,10.35])CFX.spin(CFX.gear(F,x,4.9,-2.6,0.22,toon(0xc03a2a),6),2);
   // ingranaggi grandi a muro
   CFX.spin(CFX.gear(F,-4.2,4.4,-3.05,0.95,brass,16),0.35);CFX.spin(CFX.gear(F,-2.75,3.85,-3.08,0.55,copper,10),-0.6);CFX.spin(CFX.gear(F,9.1,4.6,-3.05,0.8,brass,14),-0.4);CFX.spin(CFX.gear(F,-15.4,4.5,-3.05,0.85,copper,15),0.3);CFX.spin(CFX.gear(F,16.9,3.0,-3.05,1.15,brass,18),-0.25);CFX.spin(CFX.gear(F,17.9,4.5,-3.08,0.5,copper,10),0.55);
   // canale di lava davanti, con bordi di ferro
-  const lt=CFX.lava();mesh(new THREE.PlaneGeometry(CH*2+4,0.8),new THREE.MeshBasicMaterial({map:lt}),0,0.02,3.7,F,true).rotation.x=-Math.PI/2;
+  const lt=CFX.lava();mesh(new THREE.PlaneGeometry(CH+CHR+4,0.8),new THREE.MeshBasicMaterial({map:lt}),CBAY/2,0.02,3.7,F,true).rotation.x=-Math.PI/2;
   cellarAnims.push(dt=>{lt.offset.x+=dt*0.03;});
-  for(const z of [3.25,4.15])mesh(rbox(CH*2+4,0.16,0.12,0.03),ironD,0,0.08,z,F);
-  mesh(new THREE.PlaneGeometry(CH*2+4,0.9),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,0.3,3.7,F,true);
+  for(const z of [3.25,4.15])mesh(rbox(CH+CHR+4,0.16,0.12,0.03),ironD,CBAY/2,0.08,z,F);
+  mesh(new THREE.PlaneGeometry(CH+CHR+4,0.9),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),CBAY/2,0.3,3.7,F,true);
   CFX.lum={lava:[-8.5,8.5].map(x=>CFX.light(C,0xff6a1a,1.1,11,x,0.6,3.7,true))};
   // scaffali e casse della bottega (il mercante è in 16-pvp-negozio-mercante.js)
   const MERCH_X=-6.0;   // bottega del mercante (scambiata col banco da lavoro)

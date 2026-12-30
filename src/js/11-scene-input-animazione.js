@@ -6,7 +6,7 @@ function showScene(which){
   G.scene=which;const t=which==='tower';
   towerG.visible=t;levelGroup.visible=t;cellarG.visible=!t;
   hemi.intensity=t?0.6:0.42;sun.intensity=t?0.7:0.32;
-  G.bounds=t?{left:-HALF+0.6,right:HALF-0.6,ceil:CEIL}:{left:-CH+0.5,right:CH-0.5,ceil:CELLAR_CEIL};G.snapCam=true;
+  G.bounds=t?{left:-HALF+0.6,right:HALF-0.6,ceil:CEIL}:{left:-CH+0.5,right:CHR-0.5,ceil:CELLAR_CEIL};G.snapCam=true;
 }
 function enterCellar(){$('tutBox').hidden=true;G.tutorial=false;$('bossVig').classList.remove('on');G.bi=null;G.bossFlash=0;scene.fog.near=30;scene.fog.far=62;
   clearActors();showScene('cellar');G.solids=[];G.won=false;G.loot=null;

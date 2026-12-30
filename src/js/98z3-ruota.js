@@ -1,6 +1,6 @@
 
 /* =====================================================================
-   LA RUOTA DELLA FORTUNA (seminterrato, accanto alle scale)
+   LA RUOTA DELLA FORTUNA (seminterrato, nella campata tra armadio e scale)
    Ogni giorno sei giri gratis: subito al primo ingresso, poi dopo 30 minuti, 1, 2, 5 e 10 ore. Il tempo passa anche a gioco chiuso;
    i giri non usati si accumulano e a mezzanotte (ora italiana) si riparte da capo.
    Forme: modelli/oggetti/ruota.py → eroi/c_ruota. Gli spicchi del modello sono larghi quanto la probabilità: RUO_SP deve restare uguale a SPICCHI.
@@ -37,7 +37,7 @@ const _kfRuo=killFx;killFx=function(c,x,y,big){if(c.id!=='kf_ruota')return _kfRu
 const _pmRuo=petModel;petModel=function(id){if(id!=='pet_dado')return _pmRuo.apply(this,arguments);const g=new THREE.Group(),d=new THREE.Group();g.add(d);arr(d,'ruota.dado',{k:1.05});const wings=[-1,1].map(s=>{const w=new THREE.Group();w.position.set(s*.17,.06,-.05);g.add(w);arr(w,'ruota.ala',{k:[s*1.15,1.15,1.15]});return w;});g.userData.parts={wings};return g;};
 
 /* ---------- i giri ---------- */
-const RUO_T=[0,30,60,120,300,600].map(m=>m*6e4),RUO_TN=['Subito','30 min','1 ora','2 ore','5 ore','10 ore'],RUO_PIANO=5,RUO_X=10.72,RUO_Z=-1.72,RUO_Y=1.62;
+const RUO_T=[0,30,60,120,300,600].map(m=>m*6e4),RUO_TN=['Subito','30 min','1 ora','2 ore','5 ore','10 ore'],RUO_PIANO=5,RUO_X=9.9+CBAY/2,RUO_Z=-1.72,RUO_Y=1.62;
 const RU=Object.assign({d:0,t0:0,n:0,tot:0,pend:null},store.get('ruota',{}));const ruoSalva=()=>store.set('ruota',RU);
 const ruoAperta=()=>(STATS.best||0)>=RUO_PIANO;
 // un giorno nuovo comincia quando entri nel seminterrato, non prima

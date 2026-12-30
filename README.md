@@ -125,6 +125,7 @@ Al massimo 70 per eroe (`PT_TOT` in 01), 20 per voce. Dal livello 41 l'eroe cres
 - `98z3-ruota.js`: sei giri gratis al giorno (`RUO_T`: subito, 30 min, 1, 2, 5, 10 ore dal primo ingresso nel seminterrato), si azzera a mezzanotte italiana. L'ora è quella del server (`ORA`, intestazione `Date` di `versione.txt`), non quella del telefono. Il premio si salva prima che la ruota giri (`RU.pend`).
 - Probabilità: `RUO_SP` e `SPICCHI` in `modelli/oggetti/ruota.py` devono restare uguali, perché gli spicchi sono larghi quanto la probabilità vera. Modello: `eroi/c_ruota-4.bin`.
 - Cosmetici solo della ruota: voci con `festa:'ruota'` (non si vendono e non si regalano).
+- Il seminterrato va da `-CH` a `CHR`: a destra c'è una campata in più (`CBAY`, file 03) solo per la ruota. Tutto ciò che sta dopo l'armadio si misura da `CSCALA`, `CHR` o `+CBAY`.
 - `98z4-taglie.js`: due al giorno e una a settimana, nella prima scheda della bacheca. Tipi in `TG_TESTO`, scelta in `tgGiorno` e `tgSettimana`.
 - Ruota e taglie si sbloccano al piano 5 (`RUO_PIANO`).
 

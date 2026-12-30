@@ -7,7 +7,7 @@
    sc grandezza, vis visibile, corre passo di corsa, più le ossa della posa come in 93-mosse-vive.js. Fra un momento e l'altro si sfuma da soli.
    Per aggiungerne una: una voce in PA (partenza) e una con lo stesso nome in AR (arrivo).
    ========================================================= */
-const PAR={on:null,arr:null,L:[],bo:[],t:0},PA_OSSA=['crouch','lean','twist','head','hF','kF','hB','kB','shF','elF','wrF','shB','elB'],PA_X=13.3;
+const PAR={on:null,arr:null,L:[],bo:[],t:0},PA_OSSA=['crouch','lean','twist','head','hF','kF','hB','kB','shF','elF','wrF','shB','elB'],PA_X=CSCALA+1.3;
 const PA_ZERO={x:0,y:0,z:0,ry:.5,rz:0,sc:1,vis:1,corre:0};
 /* ---------- pose ricorrenti ---------- */
 const PO={su:{shF:-2.8,elF:-.15,shB:-2.8,elB:-.15,head:-.3},giu:{shF:-.1,elF:-.3,shB:-.1,elB:-.3,head:0,lean:0,crouch:0,twist:0,hF:-.05,kF:.1,hB:.05,kB:.1},
@@ -161,7 +161,7 @@ function paErrore(e){console.warn('partenza',e);const era=PAR.on&&!PAR.fine;paPu
 const paCP=new THREE.Vector3(),paCL=new THREE.Vector3(),paOf=new THREE.Vector3();
 const _ucPa=updCamera;updCamera=function(dt){if(!PAR.on||G.scene!=='cellar')return _ucPa.apply(this,arguments);const snap=G.snapCam;paCP.copy(camPos);paCL.copy(camLook);
   _ucPa.apply(this,arguments);paOf.copy(camera.position).sub(camPos);      // il giro normale serve lo stesso: fiamme, ombre, persone e scossoni passano di lì
-  const n=PAR.L.length||1,y=PAR.L[0]?clamp(PAR.L[0].c.y,0,4):0,w=Math.max(3.9,n*1.9+2.4),hh=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=clamp(w/(hh*camera.aspect),8.2,17),half=Math.max(0,CH+.6-d*hh*camera.aspect),x=clamp(PAR.cx,-half,half);
+  const n=PAR.L.length||1,y=PAR.L[0]?clamp(PAR.L[0].c.y,0,4):0,w=Math.max(3.9,n*1.9+2.4),hh=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=clamp(w/(hh*camera.aspect),8.2,17),half=Math.max(0,(CH+CHR)/2+.6-d*hh*camera.aspect),x=clamp(PAR.cx,CBAY/2-half,CBAY/2+half);
   dPos.set(x,2.6+y*.4,d);dLook.set(x,1.85+y*.4,0);if(snap){camPos.copy(dPos);camLook.copy(dLook);}else{const k=damp(dt,4);camPos.copy(paCP).lerp(dPos,k);camLook.copy(paCL).lerp(dLook,k);}
   camera.position.copy(camPos).add(paOf);camera.lookAt(camLook);};
 /* ---------- cominciare e finire ---------- */
