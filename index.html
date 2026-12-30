@@ -1422,6 +1422,8 @@ html.sch-alto,html.sch-alto body{height:var(--schH)}html.sch-alto body{position:
 @media (max-height:480px){.pf{grid-template-columns:130px 1fr;gap:10px}.pf-e img{width:104px}.pf-e b{font-size:15px}.pf table{font-size:12px}.pf th,.pf td{padding:2px 6px}.pf-r{margin-top:6px}#pvpEnd h2{margin:0;font-size:22px}}
 @media (prefers-reduced-motion:reduce){.vsl,.vsx,#pvpEnd.pronta .panel{animation:none}}
 .in-pvp .coin-chip{display:none!important}.in-pvp #pauseBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:7}
+
+body.pvfine .mp-tag{visibility:hidden}
 </style>
 
 <canvas id="game" tabindex="0" aria-label="Area di gioco"></canvas>
@@ -11738,7 +11740,7 @@ function bKit(e,dt,dir,dist,rage,sp){const K=BOSS_KITS[e.def.floor],fl=e.arch===
 /* ---------- nomi sopra i giocatori: fermi e leggibili ---------- */
 function mpPlaceTags(){for(const R of [...MP.players.values(),...HUB.players.values()]){const el=R.tag;if(!el||el.hidden)continue;
   if(!R.tagW){R.tagW=el.offsetWidth;R.tagH=el.offsetHeight;}
-  const [sx,sy]=toScreen(R.x,R.y+3.25,R.z||0),x=Math.round(sx-R.tagW/2),y=Math.round(sy-R.tagH);
+  const [sx,sy]=toScreen(R.x,R.y+(G.pvp&&G.scene==='tower'?2.55:3.25),R.z||0),x=Math.round(sx-R.tagW/2),y=Math.round(sy-R.tagH);
   if(x!==R.tagX||y!==R.tagY){R.tagX=x;R.tagY=y;el.style.transform=`translate3d(${x}px,${y}px,0)`;}}}
 const _ucTag=updCamera;updCamera=function(dt){_ucTag(dt);if(MP.players.size||HUB.players.size){camera.updateMatrixWorld();mpPlaceTags();}};
 
@@ -20086,7 +20088,7 @@ const MS_FS='uniform sampler2D uN;uniform float uT,uA,uDis,uInt,uCal;uniform vec
   'vec3 c=f<.5?mix(uC0,uC1,f*2.):mix(uC1,uC2,min(1.,(f-.5)*1.7));gl_FragColor=vec4(c*uInt,smoothstep(.03,.3,f)*uA);}';
 function msFuoco(pal,o){o=o||{};pal=pal||MS_PAL.fuoco;const C=h=>new THREE.Color(h);
   return new THREE.ShaderMaterial({vertexShader:MS_VS,fragmentShader:MS_FS,transparent:true,depthWrite:false,blending:o.normale?THREE.NormalBlending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-    uniforms:{uN:{value:MS_RUMORE},uT:{value:rand(0,9)},uA:{value:(o.a==null?1:o.a)*(G.pvp?.86:1)},uDis:{value:o.dis||0},uInt:{value:(o.int||1)*(G.pvp?.60:1)},uCal:{value:o.cal||1},
+    uniforms:{uN:{value:MS_RUMORE},uT:{value:rand(0,9)},uA:{value:(o.a==null?1:o.a)*(G.pvp?PV.mode==='2v2'?.72:.86:1)},uDis:{value:o.dis||0},uInt:{value:(o.int||1)*(G.pvp?PV.mode==='2v2'?.48:.55:1)},uCal:{value:o.cal||1},
       uVel:{value:new THREE.Vector2(...(o.vel||[-1.7,.15]))},uRip:{value:new THREE.Vector2(...(o.rip||[2,1]))},uC0:{value:C(pal[0])},uC1:{value:C(pal[1])},uC2:{value:C(pal[2])}}});}
 const MS_RVS='attribute float calore;varying float vC;varying vec3 vN;void main(){vC=calore;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 const MS_RFS='uniform vec3 uR,uL;uniform float uT,uA,uK;varying float vC;varying vec3 vN;void main(){float l=.3+.7*max(dot(vN,normalize(vec3(.35,.8,.55))),0.);'+
@@ -23515,7 +23517,7 @@ const _sfViv=startFloor;startFloor=function(){const r=_sfViv.apply(this,argument
    Le forme sono in Blender (modelli/mosse/finali.py → eroi/fx_finali-1.bin). SUP è la tavola delle regole:
    t quando parte dopo la mossa · h quanto manca al colpo da quando si vede · mul danno (in colpi d'arma) · r raggio · o opzioni del colpo.
    Tarata misurando le tre mosse di ogni eroe su un manichino e su cinque: la terza deve battere le altre due in tutti e due i casi.
-   Le mosse degli altri giocatori ora si vedono: messaggio 'mfx' (prima in sfida e in co-op si vedevano solo i proiettili).
+   Le mosse degli altri giocatori arrivano con le posizioni vere: messaggio 'mfx' (prima la replica le rifaceva a occhio, dove credeva che fosse il compagno).
    ========================================================= */
 const SUP={
   bastione:{t:.45,h:.42,mul:9.5,r:5.4,o:{kb:14,ky:9,stun:1.2}},
@@ -23597,7 +23599,7 @@ function supColpo(id){const T=SUP[id];if(!T||P.dead)return;const L=G.bounds.left
   P.invul=Math.max(P.invul||0,T.h+.15);P.intero=G.time+T.h+.2;
   later(T.h,()=>{if(P.dead)return;const o=Object.assign({hs:.4,unblockable:true},T.o),m=T.mul*(o.k||1);delete o.k;shake(.8);G.camPunch=Math.max(G.camPunch||0,.8);G.hitstop=Math.max(G.hitstop,.11);sfx('boom');padRumble(.9);
     const n=aoe(x,y+1,T.r,m,o);if(T.cura&&n)heal(Math.round(S.maxHp*T.cura*Math.min(3,n)));});}
-const _daSup=doAbility;doAbility=function(id){const T=SUP[id],r=_daSup.apply(this,arguments);if(!T)return r;supBuio(FX());if(T.suolo){P.supSuolo=id;return r;}later(T.t,()=>supColpo(id));
+const _daSup=doAbility;doAbility=function(id){const T=SUP[id],r=_daSup.apply(this,arguments);if(!T)return r;if(!MP.ghost)supBuio(FX());if(T.suolo){P.supSuolo=id;return r;}later(T.t,()=>supColpo(id));
   if(id==='orso')later(7.85,()=>supColpo(id));return r;};
 const _diSup=dragonImpact;dragonImpact=function(){const r=_diSup.apply(this,arguments),id=P.supSuolo;P.supSuolo=null;if(id){const a=G.inAbil,s=G.abSlot;G.inAbil=true;G.abSlot=3;try{supColpo(id);}finally{G.inAbil=a;G.abSlot=s;}}return r;};
 /* ---------- quello che si legge ---------- */
@@ -23610,7 +23612,8 @@ const _diSup=dragonImpact;dragonImpact=function(){const r=_diSup.apply(this,argu
 /* ---------- le mosse degli altri giocatori ---------- */
 const mfxOn=()=>MP.live()&&G.scene==='tower'&&!MSR&&!(typeof SPEC!=='undefined'&&SPEC.on)&&G.state!=='menu';
 const _fmSu0=fxMossa,_fmSup=function(tipo,x,y){const z=MSZ;if(!/^sup_/.test(tipo)&&supMio(x,y))MSZ=-1;try{return _fmSu0.apply(this,arguments);}finally{MSZ=z;}};
-fxMossa=function(tipo,x,y,a,b,pc){const r=_fmSup.apply(this,arguments);if(r&&mfxOn()&&!MP.ghost)try{MP.send({t:'mfx',pid:MP.myPid,f:G.floor,k:tipo,x:r2(x),y:r2(y),a:r2(+a||0),b:r2(+b||0),c:pc||''});}catch(e){}return r;};
+// La replica delle mosse dei compagni (ghostRun, 16) rifà suoni e proiettili: le forme arrivano già da 'mfx', al posto esatto, e lì non si ridisegnano
+fxMossa=function(tipo,x,y,a,b,pc){if(MP.ghost&&mfxOn())return true;const r=_fmSup.apply(this,arguments);if(r&&mfxOn()&&!MP.ghost)try{MP.send({t:'mfx',pid:MP.myPid,f:G.floor,k:tipo,x:r2(x),y:r2(y),a:r2(+a||0),b:r2(+b||0),c:pc||''});}catch(e){}return r;};
 const _mmSup=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='mfx')return _mmSup.apply(this,arguments);const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}
   if(pid===MP.myPid||G.scene!=='tower'||!G.pvp&&m.f!==G.floor||typeof m.k!=='string'||!Object.prototype.hasOwnProperty.call(MSF,m.k)||![m.x,m.y,m.a,m.b].every(Number.isFinite))return;const R=MP.players.get(pid);if(!R||(R.mfN=R.mfT===Math.floor(G.time)?(R.mfN||0)+1:0)>40)return;R.mfT=Math.floor(G.time);
   MSR=R;try{_fmSup(m.k,m.x,m.y,m.a,m.b,String(m.c||''));}finally{MSR=null;}if(/^sup_/.test(m.k)){supBuio((MS_PAL[m.c]||MS_PAL.cavaliere)[1]);shake(.3);}};
@@ -23663,7 +23666,7 @@ const ARN={
   monta(p,c,hw,L){for(let i=-4;i<=4;i++)if(i)p('ar_tem.parete',{p:[c+i*4.4,0,-2.7]});p('ar_tem.campana',{p:[c,0,-3.0]});for(const s of [-1,1]){p('ar_tem.torre',{p:[c+s*(hw+.8),0,-.2]});p('ar_tem.gargolla',{p:[c+s*4.4,1.9,-2.8],r:[0,-s*.35,0],k:.95});p('ar_tem.gargolla',{p:[c+s*10.6,1.9,-2.8],r:[0,-s*.45,0],k:.95});}
     const pts=[],R=luRnd(77);let x=0,y=0;for(let i=0;i<9;i++){pts.push([x,y]);x+=(R()-.5)*2.6;y-=1.7;}const m=new THREE.MeshBasicMaterial({color:0xf0f6ff,fog:false,transparent:true}),b=new THREE.Group();for(let i=1;i<pts.length;i++){const [a,q]=[pts[i-1],pts[i]],l=Math.hypot(q[0]-a[0],q[1]-a[1]),t=mesh(new THREE.PlaneGeometry(l,.16*(1-i/12)),m,(a[0]+q[0])/2,(a[1]+q[1])/2,0,b,true);t.rotation.z=Math.atan2(q[1]-a[1],q[0]-a[0]);}b.position.set(c,17,-13);b.visible=false;L.g.add(b);ARENA.bolt=b;},
   aria:['pioggia',240,[0xa8c4ff,0xd8e8ff],.06],luci:(c,hw)=>[[c-hw,4,1.8,0xffb858,.8,9],[c+hw,4,1.8,0xffb858,.8,9],[c,4,1,0x9ab8ff,.8,13]]},
- tempio:{f:'tmp',nome:'Tempio in rovina',modo:2,sf:[0x4a7a5c,18,58],sole:[0xc8e8b8,.62,.50,0xfff0b8],pz:'ar_tmp.piatt',fronte:['#8a8a6c','#7a7a5e','#3c4430'],
+ tempio:{f:'tmp',nome:'Tempio in rovina',modo:2,sf:[0x35604a,18,58],sole:[0xb8d8b0,.50,.40,0xffe8b0],pz:'ar_tmp.piatt',fronte:['#8a8a6c','#7a7a5e','#3c4430'],
   pal:{lana:0xb4b294,osso:0x969678,pelo:0x74745c,stoffa2:0x4f8a42,pelle:0x86b04e,cuoio:0x5e452e,gemma:0x9affb0},cielo(g,w,h){const R=luRnd(14);luGrad(g,w,h,[[0,'#2f6a7a'],[.5,'#7ab890'],[1,'#e0e8a0']]);luDisco(g,w*.30,h*.36,40,'#fffbd8','rgba(255,255,190,.5)');for(let k=0;k<3;k++){g.fillStyle=['rgba(70,130,96,.75)','rgba(46,98,70,.9)','#234f3a'][k];for(let i=0;i<30;i++){const x=R()*w,b=h*(.10+R()*.16),y=h*(.80+k*.08);g.beginPath();g.ellipse(x,y,b*.55,b,0,0,TAU);g.fill();}g.fillRect(0,h*(.84+k*.06),w,h);}},
   terra(g,w,h){const R=luRnd(26);arLastre(g,w,h,['#4a5a38','#8c8c70','#7e7e62','#98987c','#86865e'],R,6);luMacchie(g,w,220,['rgba(84,130,62,.65)','rgba(104,150,72,.5)'],5,24,R);},
   monta(p,c,hw,L){for(let i=-4;i<=4;i++)if(i)p('ar_tmp.parete',{p:[c+i*4.4,0,-2.9],k:[i%2?1:-1,1,1]});p('ar_tmp.idolo',{p:[c,0,-2.9],k:1.15});for(const s of [-1,1]){p('ar_tmp.quinta',{p:[c+s*(hw+.8),0,-.2],k:[s,1,1]});p('ar_tmp.rotta',{p:[c+s*3.6,0,-2.0],k:[s*.9,.9,.9]});}p('ar_tmp.rotta',{p:[c-9.8,0,-2.0],r:[0,2,0],k:.8});},
@@ -23789,7 +23792,8 @@ const _mmPv=mpMsg;mpMsg=function(m,from){if(!m)return;
   if(m.t==='pvphit'){if(MP.host&&m.to!==0){MP.sendTo(m.to,Object.assign(m,{from}));return;}if(MP.host)m.from=from;if(m.to===MP.myPid)pvSubisci(m);return;}
   if(m.t==='pvpst'){const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}const o={};for(const k in pvStat())o[k]=Math.max(0,Math.min(99999,Math.round(+m.s[k]||0)));PVS.altri[pid]=o;pvFine();return;}
   if(m.t==='pvpre'){const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}PVS.re.add(pid);pvRivincita();return;}
-  if(m.t==='pvpdie'){const pid=MP.host?from:m.pid,r=_mmPv.apply(this,arguments);if(PV.teams[pid]!=null){$('toast').classList.remove('show');if(m.by===MP.myPid&&PVS.me)PVS.me.ko++;if(m.by!=null||PV.on)pvKO(pid,m.by);}return r;}
+  if(m.t==='pvpdie'){const pid=MP.host?from:m.pid;if(PV.teams[pid]!=null&&m.by===MP.myPid&&PVS.me)PVS.me.ko++;   // prima: se era l'ultima vita, le statistiche partono subito
+    const r=_mmPv.apply(this,arguments);if(PV.teams[pid]!=null){$('toast').classList.remove('show');if(m.by!=null||PV.on)pvKO(pid,m.by);}return r;}
   return _mmPv.apply(this,arguments);};
 /* ---------- fine della sfida ---------- */
 const PV_RANGHI=[[0,'Bronzo','#c98a5a'],[1100,'Argento','#c8d0dc'],[1250,'Oro','#ffd27a'],[1400,'Diamante','#7fe8ff'],[1600,'','']];
@@ -23811,6 +23815,9 @@ if(window.__T)Object.assign(window.__T,{PVS,pvSubisci,pvKO});
 /* ---------- inquadratura (la chiama updCamera, 12): i duellanti stanno sempre nello schermo e non si guarda oltre i muri dell'arena ---------- */
 let pvZ=0;function pvInq(rap,dist){if(!ARENA||!ARENA.L)return;const L=[P.x];let su=P.y;for(const [pid,R] of MP.players)if(PV.teams[pid]!=null&&(PV.lives[pid]||0)>0&&Number.isFinite(R.x)){L.push(R.x);su=Math.max(su,R.y||0);}
   const a=Math.min(...L),b=Math.max(...L),z=clamp(((b-a)/2+4.2)/rap,dist*.62,dist*1.02),lim=Math.max(0,(PVA.r-PVA.l)/2+3.2-z*rap),x=clamp((a+b)/2,PVA.c-lim,PVA.c+lim),y=2.6+z*.10+Math.max(0,su-3)*.35;dPos.set(x,y,z);dLook.set(x,y-(touchUI()?1.7:.9),0);}
+
+/* ---------- i nomi sopra la testa hanno il colore della squadra ---------- */
+{const _pt=mpPlaceTags;mpPlaceTags=function(){document.body.classList.toggle('pvfine',G.state==='pvpend');if(G.pvp&&G.scene==='tower')for(const [pid,R] of MP.players)if(R.tag&&PV.teams[pid]!=null){const c=PV.teams[pid]===0?'#7ff0e4':'#ff9a54';if(R.tagC!==c+'p'){R.tagC=c+'p';R.tag.style.setProperty('--mc',c);}}return _pt.apply(this,arguments);};}
 requestAnimationFrame(frame);
 })();
 </script>

@@ -72,7 +72,8 @@ const _mmPv=mpMsg;mpMsg=function(m,from){if(!m)return;
   if(m.t==='pvphit'){if(MP.host&&m.to!==0){MP.sendTo(m.to,Object.assign(m,{from}));return;}if(MP.host)m.from=from;if(m.to===MP.myPid)pvSubisci(m);return;}
   if(m.t==='pvpst'){const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}const o={};for(const k in pvStat())o[k]=Math.max(0,Math.min(99999,Math.round(+m.s[k]||0)));PVS.altri[pid]=o;pvFine();return;}
   if(m.t==='pvpre'){const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}PVS.re.add(pid);pvRivincita();return;}
-  if(m.t==='pvpdie'){const pid=MP.host?from:m.pid,r=_mmPv.apply(this,arguments);if(PV.teams[pid]!=null){$('toast').classList.remove('show');if(m.by===MP.myPid&&PVS.me)PVS.me.ko++;if(m.by!=null||PV.on)pvKO(pid,m.by);}return r;}
+  if(m.t==='pvpdie'){const pid=MP.host?from:m.pid;if(PV.teams[pid]!=null&&m.by===MP.myPid&&PVS.me)PVS.me.ko++;   // prima: se era l'ultima vita, le statistiche partono subito
+    const r=_mmPv.apply(this,arguments);if(PV.teams[pid]!=null){$('toast').classList.remove('show');if(m.by!=null||PV.on)pvKO(pid,m.by);}return r;}
   return _mmPv.apply(this,arguments);};
 /* ---------- fine della sfida ---------- */
 const PV_RANGHI=[[0,'Bronzo','#c98a5a'],[1100,'Argento','#c8d0dc'],[1250,'Oro','#ffd27a'],[1400,'Diamante','#7fe8ff'],[1600,'','']];
@@ -94,3 +95,6 @@ if(window.__T)Object.assign(window.__T,{PVS,pvSubisci,pvKO});
 /* ---------- inquadratura (la chiama updCamera, 12): i duellanti stanno sempre nello schermo e non si guarda oltre i muri dell'arena ---------- */
 let pvZ=0;function pvInq(rap,dist){if(!ARENA||!ARENA.L)return;const L=[P.x];let su=P.y;for(const [pid,R] of MP.players)if(PV.teams[pid]!=null&&(PV.lives[pid]||0)>0&&Number.isFinite(R.x)){L.push(R.x);su=Math.max(su,R.y||0);}
   const a=Math.min(...L),b=Math.max(...L),z=clamp(((b-a)/2+4.2)/rap,dist*.62,dist*1.02),lim=Math.max(0,(PVA.r-PVA.l)/2+3.2-z*rap),x=clamp((a+b)/2,PVA.c-lim,PVA.c+lim),y=2.6+z*.10+Math.max(0,su-3)*.35;dPos.set(x,y,z);dLook.set(x,y-(touchUI()?1.7:.9),0);}
+
+/* ---------- i nomi sopra la testa hanno il colore della squadra ---------- */
+{const _pt=mpPlaceTags;mpPlaceTags=function(){document.body.classList.toggle('pvfine',G.state==='pvpend');if(G.pvp&&G.scene==='tower')for(const [pid,R] of MP.players)if(R.tag&&PV.teams[pid]!=null){const c=PV.teams[pid]===0?'#7ff0e4':'#ff9a54';if(R.tagC!==c+'p'){R.tagC=c+'p';R.tag.style.setProperty('--mc',c);}}return _pt.apply(this,arguments);};}

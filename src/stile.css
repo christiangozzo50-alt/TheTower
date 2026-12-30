@@ -1414,3 +1414,5 @@ html.sch-alto,html.sch-alto body{height:var(--schH)}html.sch-alto body{position:
 @media (max-height:480px){.pf{grid-template-columns:130px 1fr;gap:10px}.pf-e img{width:104px}.pf-e b{font-size:15px}.pf table{font-size:12px}.pf th,.pf td{padding:2px 6px}.pf-r{margin-top:6px}#pvpEnd h2{margin:0;font-size:22px}}
 @media (prefers-reduced-motion:reduce){.vsl,.vsx,#pvpEnd.pronta .panel{animation:none}}
 .in-pvp .coin-chip{display:none!important}.in-pvp #pauseBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:7}
+
+body.pvfine .mp-tag{visibility:hidden}

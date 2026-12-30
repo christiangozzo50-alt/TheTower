@@ -41,7 +41,7 @@ const MS_FS='uniform sampler2D uN;uniform float uT,uA,uDis,uInt,uCal;uniform vec
   'vec3 c=f<.5?mix(uC0,uC1,f*2.):mix(uC1,uC2,min(1.,(f-.5)*1.7));gl_FragColor=vec4(c*uInt,smoothstep(.03,.3,f)*uA);}';
 function msFuoco(pal,o){o=o||{};pal=pal||MS_PAL.fuoco;const C=h=>new THREE.Color(h);
   return new THREE.ShaderMaterial({vertexShader:MS_VS,fragmentShader:MS_FS,transparent:true,depthWrite:false,blending:o.normale?THREE.NormalBlending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-    uniforms:{uN:{value:MS_RUMORE},uT:{value:rand(0,9)},uA:{value:(o.a==null?1:o.a)*(G.pvp?.86:1)},uDis:{value:o.dis||0},uInt:{value:(o.int||1)*(G.pvp?.60:1)},uCal:{value:o.cal||1},
+    uniforms:{uN:{value:MS_RUMORE},uT:{value:rand(0,9)},uA:{value:(o.a==null?1:o.a)*(G.pvp?PV.mode==='2v2'?.72:.86:1)},uDis:{value:o.dis||0},uInt:{value:(o.int||1)*(G.pvp?PV.mode==='2v2'?.48:.55:1)},uCal:{value:o.cal||1},
       uVel:{value:new THREE.Vector2(...(o.vel||[-1.7,.15]))},uRip:{value:new THREE.Vector2(...(o.rip||[2,1]))},uC0:{value:C(pal[0])},uC1:{value:C(pal[1])},uC2:{value:C(pal[2])}}});}
 const MS_RVS='attribute float calore;varying float vC;varying vec3 vN;void main(){vC=calore;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 const MS_RFS='uniform vec3 uR,uL;uniform float uT,uA,uK;varying float vC;varying vec3 vN;void main(){float l=.3+.7*max(dot(vN,normalize(vec3(.35,.8,.55))),0.);'+
