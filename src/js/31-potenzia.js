@@ -5,7 +5,7 @@
    ========================================================= */
 const AB_MAX=10,AB_STEP=0.1;   // ogni livello di potenza: +10% danno della mossa (non mostrato, si vedono solo i livelli)
 const AB_SLOTS=[[1,'ability','ab1',1],[2,'ability2','ab2',LV_ABIL2],[3,'ability3','ab3',LV_ABIL3]];
-const abLv=(cls,n)=>(prog(cls.id).alloc['ab'+n]||0);
+const abLv=(cls,n)=>G.pvp?0:(prog(cls.id).alloc['ab'+n]||0);
 const abCost=l=>2+Math.floor(l/2);   // le mosse costano più delle statistiche e salgono di prezzo a ogni livello
 const PST_HINT={hp:'più punti vita',dmg:'colpi più forti',spd:'attacchi più rapidi',arm:'subisci meno danni',crit:'più colpi critici',stam:'più stamina per schivate e salti',move:'corri più veloce'};
 const pips=(n,max)=>{const m=max||10,f=Math.min(m,n%m||(n?m:0)),rounds=Math.floor((n-1)/m);

@@ -37,11 +37,11 @@ function updCamera(dt){
     const tower=G.scene==='tower',climb=G.state==='climb',intimo=tower&&!climb&&SA.g&&G.safe,dist=(tower?(climb?19:intimo?18.5:24):17)*(isTouch?(tower?(intimo?.76:0.66):0.8):1)*(100/(SETTINGS.zoom||100)),halfH=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfW=halfH*camera.aspect;
     const half=tower?HALF+0.8:CH+0.6,maxX=Math.max(0,half-halfW),focusX=G.state==='intro'||G.state==='waking'?-9:P.x;
     const cx=clamp(focusX+(G.lookX||0),-maxX,maxX),cy=intimo?4.0+Math.max(0,P.y-1)*.5:touchUI()&&tower&&!climb?Math.max(5.5,P.y+2.6):(tower?(climb?4.4:5.2):3.5)+Math.max(0,P.y-(climb?1:2.5))*(climb?0.6:0.45),look=tower?(intimo?.75:touchUI()?2.4:1.2):(touchUI()?1.5:0.8);
-    dPos.set(cx,cy,dist);dLook.set(cx,cy-look,0);
+    dPos.set(cx,cy,dist);dLook.set(cx,cy-look,0);if(G.pvp&&tower)pvInq(halfW/dist,dist);
     if(G.camFocus&&G.camFocus.t>0&&G.state==='play'){G.camFocus.t-=dt;dPos.set(G.camFocus.x+1.2,G.camFocus.h||2.7,dist*(G.camFocus.d||0.4));dLook.set(G.camFocus.x,(G.camFocus.h||2.7)-1.4,-0.6);}
     if(G.killcam){const k=G.killcam,z=k.xray?0.32:0.55;dPos.set(lerp(cx,k.x,k.xray?0.95:0.7),k.y+(k.xray?0.5:0.9),dist*z);dLook.set(lerp(cx,k.x,k.xray?1:0.85),k.y,0);}
     else if(G.finT>0&&G.finCam&&tower&&G.state==='play'){const k=G.finCam,z=k.boss?0.5:0.6;dPos.set(lerp(cx,k.x,0.75),k.y+1.1,dist*z);dLook.set(lerp(cx,k.x,0.85),k.y,0);}   // ultimo colpo al rallentatore
-    else if(P.dead&&tower&&G.state==='play'){dPos.set(lerp(cx,P.x,0.8),P.y+1.8,dist*0.6);dLook.set(lerp(cx,P.x,0.9),P.y+1,0);}
+    else if(P.dead&&tower&&!G.pvp&&G.state==='play'){dPos.set(lerp(cx,P.x,0.8),P.y+1.8,dist*0.6);dLook.set(lerp(cx,P.x,0.9),P.y+1,0);}
   }
   if(G.snapCam){camPos.copy(dPos);camLook.copy(dLook);G.snapCam=false;}
   else{const k=damp(dt,(G.camFocus&&G.camFocus.t>0)?3.5:G.killcam||(P.dead&&G.state==='play')?7:G.finT>0?5.5:SALA.on?(SALA.t<1.6?2.4:4):G.state==='climb'?2.6:G.state==='bossintro'?2.4:5);camPos.lerp(dPos,k);camLook.lerp(dLook,k);}
@@ -49,7 +49,7 @@ function updCamera(dt){
   G.camPunch=Math.max(0,G.camPunch-dt*2);const pz=G.camPunch*G.camPunch*6;
   camera.position.set(camPos.x+s*(Math.sin(st*1.7)*0.7+Math.sin(st*3.1+1)*0.4),camPos.y+s*(Math.sin(st*2.3+2)*0.7+Math.sin(st*3.7)*0.4),camPos.z-pz);camera.lookAt(camLook);if(s>0)camera.rotateZ(s*0.035*Math.sin(st*1.3));
 }
-function updAbilBar(){const lv=prog(G.cls.id).lv;[...$('abilBar').children].forEach((b,i)=>{const n=i+1,s=SLOT[n],a=G.cls[s.k];if(!a)return;
+function updAbilBar(){const lv=eroeLv();[...$('abilBar').children].forEach((b,i)=>{const n=i+1,s=SLOT[n],a=G.cls[s.k];if(!a)return;
   const lock=lv<s.lv,cd=Math.max(0,P[s.cd]||0),mx=a.cd*S.cdMul,ready=!lock&&cd<=0;b.classList.toggle('ready',ready);if(b.classList.contains('lock')!==lock)setupAbilUi();
   b.firstElementChild.style.height=(lock?0:cd/mx*100)+'%';const sm=b.querySelector('small');if(!lock&&sm)sm.textContent=cd>0?Math.ceil(cd)+' s':'Pronta';});}
 function updHud(){updAbilBar();
@@ -69,10 +69,10 @@ function updHud(){updAbilBar();
   $('abilMed').classList.toggle('ready',ready);$('bAbil').classList.toggle('ready',ready);
   $('medKey').textContent=keyLabel(KEYS.ability[0]);$('medState').textContent=ready?'Pronta':Math.ceil(P.abilCd)+' s';
   $('dashCd').style.setProperty('--p',(Math.max(0,P.dashCd)/0.6*100)+'%');
-  if(prog(G.cls.id).lv>=LV_ABIL3){const c3=G.cls.ability3.cd*S.cdMul,p3=Math.max(0,P.abil3Cd)/c3*100,r3=P.abil3Cd<=0;
+  if(eroeLv()>=LV_ABIL3){const c3=G.cls.ability3.cd*S.cdMul,p3=Math.max(0,P.abil3Cd)/c3*100,r3=P.abil3Cd<=0;
     $('med3Cd').style.setProperty('--p',p3+'%');$('abil3CdT').style.setProperty('--p',p3+'%');$('abilMed3').classList.toggle('ready',r3);$('bAbil3').classList.toggle('ready',r3);
     $('med3Key').textContent=keyLabel(KEYS.ability3[0]);$('med3State').textContent=r3?'Pronta':Math.ceil(P.abil3Cd)+' s';}
-  if(prog(G.cls.id).lv>=LV_ABIL2){const c2=G.cls.ability2.cd*S.cdMul,p2=Math.max(0,P.abil2Cd)/c2*100,r2=P.abil2Cd<=0;
+  if(eroeLv()>=LV_ABIL2){const c2=G.cls.ability2.cd*S.cdMul,p2=Math.max(0,P.abil2Cd)/c2*100,r2=P.abil2Cd<=0;
     $('med2Cd').style.setProperty('--p',p2+'%');$('abil2CdT').style.setProperty('--p',p2+'%');$('abilMed2').classList.toggle('ready',r2);$('bAbil2').classList.toggle('ready',r2);
     $('med2Key').textContent=keyLabel(KEYS.ability2[0]);$('med2State').textContent=r2?'Pronta':Math.ceil(P.abil2Cd)+' s';}
 }

@@ -40,9 +40,9 @@ function ptsHTML(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.al
 function spendPoint(id){const c=G.cls,pr=prog(c.id);if(pr.pts<=0||(pr.alloc[id]||0)>=PT_MAX)return;pr.pts--;pr.alloc[id]=(pr.alloc[id]||0)+1;
   applyPoint(S,id,1,c);if(id==='hp')P.hp+=10;if(id==='stam')P.stam+=8;store.set('prog',PROG);sfx('pick');}
 function resetPoints(){const pr=prog(G.cls.id);for(const k in pr.alloc)pr.pts+=pr.alloc[k];pr.alloc={};store.set('prog',PROG);resetStats();P.hp=S.maxHp;P.stam=S.stamMax;sfx('ui');}
-function showMeds(on){$('abilBar').hidden=!on;['abilMed','abilMed2','abilMed3','bAbil','bAbil2','bAbil3'].forEach(id=>$(id).style.display='none');const lv=prog(G.cls.id).lv,has2=lv>=LV_ABIL2,has3=lv>=LV_ABIL3;$('abilMed').hidden=!on||isTouch;$('abilMed2').hidden=!on||isTouch||!has2;$('bAbil2').hidden=!has2;
+function showMeds(on){$('abilBar').hidden=!on;['abilMed','abilMed2','abilMed3','bAbil','bAbil2','bAbil3'].forEach(id=>$(id).style.display='none');const lv=eroeLv(),has2=lv>=LV_ABIL2,has3=lv>=LV_ABIL3;$('abilMed').hidden=!on||isTouch;$('abilMed2').hidden=!on||isTouch||!has2;$('bAbil2').hidden=!has2;
   $('abilMed3').hidden=!on||isTouch||!has3;$('bAbil3').hidden=!has3;}
-function setupAbilUi(){const lv=prog(G.cls.id).lv;
+function setupAbilUi(){const lv=eroeLv();
   [...$('abilBar').children].forEach((b,i)=>{const n=i+1,a=G.cls[SLOT[n].k],lock=lv<SLOT[n].lv;b.classList.toggle('lock',lock);
     b.innerHTML=`<i class="cdv"></i><span class="ico">${lock?LOCK_SVG:svg(a.icon)}</span><span class="nm"><b>${a.short||a.name}</b><small>${lock?'Liv '+SLOT[n].lv:''}</small></span>${touchUI()?'':`<kbd>${inputLabel(SLOT[n].k)}</kbd>`}`;});
   const ab=G.cls.ability,a2=G.cls.ability2;

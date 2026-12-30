@@ -12,7 +12,7 @@ const bufClear=()=>{BUF.atk=BUF.dash=BUF.a1=BUF.a2=BUF.a3=0;BUF.dir=null;};
 const _upBuf=updPlayer;
 updPlayer=function(dt){const fight=G.scene==='tower'&&!G.safe&&!P.dead&&G.state==='play';
   if(!fight){bufClear();return _upBuf(dt);}
-  const lv=prog(G.cls.id).lv;
+  const lv=eroeLv();
   // schivata: il tasto resta valido 0,16 s
   const dashOk=P.dashCd-dt<=0&&P.dashT<=0&&!P.dragon;
   if(input.dashPressed)BUF.dash=dashOk?0:0.16;else if(BUF.dash>0){BUF.dash-=dt;if(dashOk){input.dashPressed=true;BUF.dash=0;}}

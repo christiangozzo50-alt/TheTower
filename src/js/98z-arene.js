@@ -38,7 +38,7 @@ const ARN={
   monta(p,c,hw,L){for(let i=-3;i<=3;i++)p('ar_ghi.parete',{p:[c+i*4.3,0,-3.4],k:[i%2?1:-1,1,1]});p('ar_ghi.drago',{p:[c-.4,0,-2.6],k:1.05});for(const s of [-1,1])p('ar_ghi.quinta',{p:[c+s*(hw+.95),0,-.4],k:[s,1,1]});},
   aria:['neve',150,[0xffffff,0xd8f0ff],.08],luci:(c,hw)=>[[c+2.2,4,.4,0x8af0ff,.9,9],[c-hw+1,3,2,0xa0d8ff,.6,9],[c+hw-1,3,2,0xa0d8ff,.6,9],[c,6,4,0xffffff,.3,14]]},
  ciliegi:{f:'l_samurai',nome:'Giardino dei ciliegi',modo:1,luo:'samurai',plat:[[0,2.6,3.2]],pz:'ar_pon.piatt',pf:'pon',ppal:{cuoio:0x5a2a2a,cuoio2:0xa84038,acciaio2:0x6a5a50},fronte:['#a8988a','#96877a','#54483f'],
-  monta(p,c,hw,L){const a=(n,o)=>{o.p=[c+o.p[0]*1.25,o.p[1],o.p[2]-.8];return p('l_samurai.'+n,o);};a('pagoda',{p:[-4.4,0,-3.2],k:1.0});a('torii',{p:[2.6,0,-2.3],k:1.0});a('ciliegio',{p:[-8.4,0,-2.0],r:[0,.15,0],k:1.25});a('ciliegio',{p:[7.6,0,-2.6],r:[0,Math.PI-.3,0],k:1.3});a('ciliegio',{p:[-.6,0,-6.4],r:[0,.6,0],k:1.3});for(const x of [-6,-1.6,5.4])a('lanterna',{p:[x,0,-1.7],k:1.0});a('rocce',{p:[-2.8,0,-1.6],r:[0,.5,0]});a('rocce',{p:[6.4,0,-1.5],r:[0,-.3,0]});for(const s of [-1,1])p('l_samurai.torii',{p:[c+s*(hw+.9),0,-.4],r:[0,Math.PI/2,0],k:1.0});},
+  monta(p,c,hw,L){const a=(n,o)=>{o.p=[c+o.p[0]*1.25,o.p[1],o.p[2]-.8];return p('l_samurai.'+n,o);};a('pagoda',{p:[-4.4,0,-3.2],k:1.0});a('torii',{p:[2.6,0,-2.3],k:1.0});a('ciliegio',{p:[-8.4,0,-2.0],r:[0,.15,0],k:1.25});a('ciliegio',{p:[7.6,0,-2.6],r:[0,Math.PI-.3,0],k:1.3});a('ciliegio',{p:[-.6,0,-6.4],r:[0,.6,0],k:1.3});for(const x of [-6,-1.6,5.4])a('lanterna',{p:[x,0,-1.7],k:1.0});a('rocce',{p:[-2.8,0,-1.6],r:[0,.5,0]});a('rocce',{p:[6.4,0,-1.5],r:[0,-.3,0]});for(const s of [-1,1])p('l_samurai.torii',{p:[c+s*(hw+1.3),0,-1.5],r:[0,Math.PI/2,0],k:1.0});},
   luci:(c,hw)=>[[c-7.5,1.6,-1.2,0xffb860,.7,5],[c-2,1.6,-1.2,0xffb860,.7,5],[c+6.8,1.6,-1.2,0xffb860,.7,5],[c,5,3.5,0xffe6e0,.45,15]]},
  tempesta:{f:'tem',nome:'Terrazza della tempesta',modo:2,storm:1,sf:[0x1a2444,20,66],sole:[0x98acec,.62,.40,0xc8d8ff],pz:'ar_tem.piatt',fronte:['#5e5c70','#524f64','#262434'],
   pal:{pelo:0x6e6c80,capelli:0x504e62,stoffa3:0x3a4478,gemma:0xffc45a},cielo(g,w,h){const R=luRnd(9);luGrad(g,w,h,[[0,'#070b1c'],[.5,'#1a2850'],[1,'#3f5688']]);for(let i=0;i<26;i++)luNube(g,R()*w,h*(.08+R()*.5),50+R()*60,i%2?'rgba(24,32,62,.75)':'rgba(70,88,140,.40)',R);luMonti(g,w,h,h*.92,h*.16,'#141c3a',R,14);},
@@ -73,7 +73,7 @@ function arRiempi(L){if(L.pieno||ARENA!==L.A||!arFile(L.D).every(f=>CV_PAL[f]))r
 /* ---------- al posto di quelle di prima ---------- */
 buildArena=function(mode,c,hw,idx){const T=idx!=null?(mode==='1v1'?ARN1:ARN2)[idx]:arTipo(mode,MP.seed);
   while(levelGroup.children.length){const o=levelGroup.children.pop();if(o.traverse)o.traverse(q=>{if(q.userData.vera||q.userData.hull)q.userData.tieni=1;});try{disposeObj(o);}catch(e){}}
-  G.solids=[];for(const b of G.barrels||[])b.dead=true;G.barrels=[];for(const p of G.pickups||[]){const o=p.m||p.g;if(o&&o.parent)o.parent.remove(o);}G.pickups=[];
+  G.solids=[];G.props=[];for(const b of G.barrels||[])b.dead=true;G.barrels=[];for(const p of G.pickups||[]){const o=p.m||p.g;if(o&&o.parent)o.parent.remove(o);}G.pickups=[];
   const g=new THREE.Group(),L={g,D:T,c,hw,anim:[],folla:[],dondola:[],segna:[],fiamme:[]};levelGroup.add(g);
   ARENA={T,L,flames:[],lights:[],cloth:[],lava:[],bolt:null,boltT:2+Math.random()*3,flash:0,sole:sun.color.clone(),soleI:sun.intensity,hemiI:hemi.intensity,fl:FLMS.slice()};L.A=ARENA;for(const F of FLMS)F.o.layers.enable(0);FLMS.length=0;towerG.visible=false;
   // cielo, pavimento, fronte
@@ -90,6 +90,8 @@ buildArena=function(mode,c,hw,idx){const T=idx!=null?(mode==='1v1'?ARN1:ARN2)[id
   scene.background.setHex(T.sf[0]);scene.fog.color.setHex(T.sf[0]);scene.fog.near=T.sf[1];scene.fog.far=T.sf[2];hemi.color.setHex(T.sole[0]);hemi.intensity=T.sole[1];sun.intensity=T.sole[2];sun.color.setHex(T.sole[3]);G.zoneBuilt=-1;
   const z=$('zoneName');if(z)z.textContent=T.nome;arRiempi(L);if(!L.pieno)arCarica(T).then(()=>arRiempi(L)).catch(()=>{});return T;};
 const _aoAr=arenaOff;arenaOff=function(){const A=ARENA;if(A&&A.L){if(A.sole)sun.color.copy(A.sole);sun.intensity=A.soleI;hemi.intensity=A.hemiI;FLMS.length=0;if(A.L.g.parent)A.L.g.parent.remove(A.L.g);A.L.g.traverse(o=>{const m=o.material;if(!m||o.userData.vera||o.userData.skipOl||m===OUT)return;if(m.map){m.map.dispose();m.dispose();}});ARENA=null;towerG.visible=true;return;}return _aoAr.apply(this,arguments);};
+// nell'arena ci sono solo le fiamme dell'arena
+const _fcAr=flmCollect;flmCollect=function(){const r=_fcAr.apply(this,arguments);if(ARENA&&ARENA.L){for(const F of FLMS)F.o.layers.enable(0);FLMS.length=0;for(const F of ARENA.L.fiamme){FLMS.push(F);F.o.layers.disable(0);}}return r;};
 // il pubblico salta quando qualcuno viene colpito o abbattuto
 let arTifo=0;const arEsulta=n=>{arTifo=Math.min(1,arTifo+n);};
 const _atAr=arenaTick;arenaTick=function(dt){const A=ARENA;if(!A)return;const h0=A.L?A.L.D.sole[1]:.85;_atAr.apply(this,arguments);if(!A.L)return;const L=A.L,t=G.time;if(L.D.storm)hemi.intensity=h0+A.flash*.7;for(const f of L.anim)f(dt,t);arTifo=Math.max(0,arTifo-dt*.45);

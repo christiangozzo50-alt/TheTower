@@ -406,7 +406,7 @@ function hurtPlayer(dmg,fromX,eff){
 const SLOT=[null,{k:'ability',cd:'abilCd',lv:1},{k:'ability2',cd:'abil2Cd',lv:LV_ABIL2},{k:'ability3',cd:'abil3Cd',lv:LV_ABIL3}];
 function useAbility(){useSlot(1);}function useAbility2(){useSlot(2);}function useAbility3(){useSlot(3);}
 function useSlot(n){const s=SLOT[n],ab=G.cls[s.k];
-  if(!ab||P[s.cd]>0||P.dead||P.dragon||prog(G.cls.id).lv<s.lv)return;
+  if(!ab||P[s.cd]>0||P.dead||P.dragon||eroeLv()<s.lv)return;
   P[s.cd]=ab.cd*S.cdMul;absnd(n);if(n>1)P.atk=null;abilityFx(n,ab);G.inAbil=true;try{doAbility(ab.id);}finally{G.inAbil=false;}}
 function fxSigil(x,y,z,col,r,dur){const g=new THREE.Group();g.position.set(x,y+0.05,z);g.rotation.x=-Math.PI/2;
   const mt=fxM(col),lm=new THREE.LineBasicMaterial({color:col,transparent:true,opacity:1,blending:THREE.AdditiveBlending});

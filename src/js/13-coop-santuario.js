@@ -372,9 +372,9 @@ setInterval(()=>{
   if(!MP.live())return;
   MP.send(mpMyState());
   if(MP.host&&G.scene==='tower'&&!G.pvp)MP.bcast(mpSnap());
-  // se chi ha creato la partita torna al seminterrato, gli altri lo seguono
+  // se chi ha creato la partita torna al seminterrato, gli altri lo seguono (non nelle sfide: chi entrava in arena per primo veniva riportato indietro)
   const H=MP.players.get(0);
-  if(!MP.host&&H&&H.seen&&G.scene==='tower'&&H.sc==='cellar'&&!MP.pulling&&!['menu','tip','intro','waking'].includes(G.state)){MP.pulling=true;
+  if(!MP.host&&!G.pvp&&!PV.on&&H&&H.seen&&G.scene==='tower'&&H.sc==='cellar'&&!MP.pulling&&!['menu','tip','intro','waking'].includes(G.state)){MP.pulling=true;
     toast(`${H.name||'Il compagno'} è tornato al seminterrato`,'Lo raggiungi');mpWait(false);
     ['over','pause','upgrade','loot'].forEach(id=>{const el=$(id);if(el)el.hidden=true;});$('deathFx').classList.remove('on');G.deathSlow=0;clearInput();
     G.state='menu';fadeThen(()=>{enterCellar();G.fadeTarget=0;MP.pulling=false;});}

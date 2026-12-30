@@ -190,6 +190,7 @@ const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD*(lv>=70?2/3:1));   // ogni livello costa sempre di più; gli ultimi dieci un terzo in meno
 const XP2_LV=50;
 const MAX_LV=80, LV_ABIL2=40, LV_ABIL3=70;
+const eroeLv=()=>G.pvp?MAX_LV:prog(G.cls.id).lv;   // nel PvP tutti hanno le tre mosse
 // i punti dei livelli si spendono su queste statistiche
 const PSTATS=[
   {id:'hp',  name:'Vita',               txt:n=>'+'+(10*n)},
