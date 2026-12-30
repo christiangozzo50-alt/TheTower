@@ -7,11 +7,15 @@ s=open(R+'/index.html').read()
 def r(a,b):
     global s
     assert s.count(a)>=1,a; s=s.replace(a,b,1)
-M=json.load(open(Q+'/pacchetti.json')); nuovi=sorted(f[:-6] for f in os.listdir(R+'/eroi') if f.endswith('-4.bin') and f[:-6] not in M)
+M=json.load(open(Q+'/pacchetti.json'))
+# modelli rifatti: vale il numero più alto (EV_NUOVI in 54-eroi-veri.js); arene in un pacchetto loro
+RIF=sorted(f[:-6] for f in os.listdir(R+'/eroi') if f.endswith('-5.bin'))
+nuovi=sorted(f[:-6] for f in os.listdir(R+'/eroi') if f.endswith('-4.bin') and f[:-6] not in M)
 pac={}
 NOVE={'pistolero0','minatrice0','palombaro0','speziale0','galvanista0','orologiaia0','illusionista0','corazziera0'}   # eroi da guardare al piedistallo
-for n in nuovi: m=re.match(r'(?:elmo|fregio|corazza|guanti)(\d)_1\d$',n); q='ferroP'+m[1] if m else 'ferroB' if n in NOVE else 'ferroA'; pac.setdefault(q,{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]=q
-for n in ('fx_eroi','fx_fuoco'): pac.setdefault('mosse',{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-1.bin','rb').read()).decode(); M[n]='mosse'   # effetti delle mosse
+for n in nuovi: m=re.match(r'(?:elmo|fregio|corazza|guanti)(\d)_1\d$',n); q='arene' if n.startswith('c_ar_') else 'ferroP'+m[1] if m else 'ferroB' if n in NOVE else 'ferroA'; pac.setdefault(q,{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-4.bin','rb').read()).decode(); M[n]=q
+for n in RIF: pac.setdefault('eroiN',{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-5.bin','rb').read()).decode(); M[n]='eroiN'
+for n in ('fx_eroi','fx_fuoco','fx_finali'): pac.setdefault('mosse',{})[n]=base64.b64encode(open(f'{R}/eroi/{n}-1.bin','rb').read()).decode(); M[n]='mosse'   # effetti delle mosse
 for f in sorted(os.listdir(R+'/eroi')):
     if f.startswith('anim_'): n=f[:-6];pac.setdefault('anim',{})[n]=base64.b64encode(open(f'{R}/eroi/{f}','rb').read()).decode();M[n]='anim'   # animazioni a pose chiave
 import shutil
@@ -24,5 +28,5 @@ r("if(!mobile||standalone||/[?&]noapp/.test(location.search))return;","return;")
 r("setTimeout(async()=>{if(!store.get('mpname',''))openNameGate(false);","setTimeout(async()=>{if(1)return;if(!store.get('mpname',''))openNameGate(false);")
 r("if(me&&!me.querySelector('#frAcc')){","if(false){")
 r("function accountServe(){","function accountServe(){return;")   # qui l'account non serve
-k=s.rindex('requestAnimationFrame(frame);'); s=s[:k]+'/* SOLO PROVA PRIVATA */\n'+open(Q+'/pannello.js').read()+'\n'+s[k:]
+k=s.rindex('requestAnimationFrame(frame);'); s=s[:k]+'/* SOLO PROVA PRIVATA */\n'+open(Q+'/pannello.js').read()+'\n'+open(Q+'/allenamento.js').read()+'\n'+s[k:]
 open(D+'/index.html','w').write(s); print(len(s)//1024,'KB')

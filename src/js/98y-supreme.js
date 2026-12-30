@@ -98,7 +98,7 @@ const _diSup=dragonImpact;dragonImpact=function(){const r=_diSup.apply(this,argu
   vuoto:'Un fendente attraversa la stanza e la maschera dell\'Oni fa a pezzi chi resta.',ascesa:'Voli in alto col drago e piombi giù: due palmi giganti travolgono tutto ai lati.',sostituzione:'Lasci un tronco che esplode, attraversi i nemici e uno shuriken gigante cade dal cielo.'};
  for(const c of CLASSES)if(c.ability3&&D[c.ability3.id])c.ability3.desc=D[c.ability3.id];}
 /* ---------- le mosse degli altri giocatori ---------- */
-const mfxOn=()=>MP.live()&&G.scene==='tower'&&!MSR&&!(typeof SPEC!=='undefined'&&SPEC.on)&&G.state!=='menu';
+const mfxOn=()=>!MP.finta&&MP.live()&&G.scene==='tower'&&!MSR&&!(typeof SPEC!=='undefined'&&SPEC.on)&&G.state!=='menu';
 const _fmSu0=fxMossa,_fmSup=function(tipo,x,y){const z=MSZ;if(!/^sup_/.test(tipo)&&supMio(x,y))MSZ=-1;try{return _fmSu0.apply(this,arguments);}finally{MSZ=z;}};
 // La replica delle mosse dei compagni (ghostRun, 16) rifà suoni e proiettili: le forme arrivano già da 'mfx', al posto esatto, e lì non si ridisegnano
 fxMossa=function(tipo,x,y,a,b,pc){if(MP.ghost&&mfxOn())return true;const r=_fmSup.apply(this,arguments);if(r&&mfxOn()&&!MP.ghost)try{MP.send({t:'mfx',pid:MP.myPid,f:G.floor,k:tipo,x:r2(x),y:r2(y),a:r2(+a||0),b:r2(+b||0),c:pc||''});}catch(e){}return r;};
