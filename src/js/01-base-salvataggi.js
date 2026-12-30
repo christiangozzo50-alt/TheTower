@@ -179,9 +179,13 @@ const prog=id=>{let p=PROG[id];if(!p)p=PROG[id]={lv:1,xp:0};
   if(p.pts==null){p.pts=Math.max(0,p.lv-1);p.alloc={};}if(!p.alloc)p.alloc={};
   // una volta sola per eroe: i punti doppi dei livelli già fatti e, se una statistica superava il tetto, i punti in più tornano da spendere
   if(!p.x2){p.x2=1;p.pts+=ptTot(p.lv)-Math.max(0,p.lv-1);for(const s of PSTATS){const n=p.alloc[s.id]||0;if(n>PT_MAX){p.alloc[s.id]=PT_MAX;p.pts+=n-PT_MAX;}}}
+  // una volta sola per eroe: il tetto è 70 punti in tutto. Chi ne aveva spesi di più li riceve indietro da ridistribuire, gli altri tengono le scelte
+  if(!p.p70){p.p70=1;let sp=0;for(const k in p.alloc)sp+=Math.max(p.alloc[k]||0,p.abSpent&&p.abSpent[k]||0);const t=ptTot(p.lv);if(sp>t){p.alloc={};p.abSpent={};sp=0;p.rifatti=1;}p.pts=Math.max(0,t-sp);}
   return p;};
-// punti: 1 per livello fino al 40, 2 dal 41 in su (119 in tutto al livello 80); in ogni statistica se ne mettono al massimo 20
-const PT_MAX=20,ptLiv=lv=>lv>40?2:1,ptTot=lv=>Math.max(0,lv-1)+Math.max(0,lv-40);
+// punti: 1 per livello fino a 70 in tutto (li hai tutti dal livello 71); in ogni statistica se ne mettono al massimo 20
+const PT_TOT=70,PT_MAX=20,ptTot=lv=>Math.min(PT_TOT,Math.max(0,lv-1)),ptLiv=lv=>ptTot(lv)-ptTot(lv-1);
+// crescita naturale: dal livello 41 l'eroe diventa più forte da solo, a ogni livello, senza spendere punti (così la scalata resta fattibile con 70 punti)
+const CRE_DA=40,creLiv=lv=>Math.max(0,Math.min(MAX_LV,lv)-CRE_DA),CRE_HP=4,CRE_DMG=.013,CRE_ARM=.002;
 const XP_HARD=1.5;   // quanto è più difficile livellare gli eroi (1.5 = serve il 50% di esperienza in più)
 const xpNeed=lv=>Math.round((18+lv*12+lv*lv*1.5+lv*lv*lv*0.04)*XP_HARD*(lv>=70?2/3:1));   // ogni livello costa sempre di più; gli ultimi dieci un terzo in meno
 const XP2_LV=50;

@@ -1365,3 +1365,14 @@ body.tut-on #clsChip{visibility:hidden}body.tut-on #interLabels span:not(.meta){
 
 /* iPhone che dichiara uno schermo più basso (00-schermo.js): il corpo prende l'altezza vera e tutto ciò che è fisso si ancora a lui */
 html.sch-alto,html.sch-alto body{height:var(--schH)}html.sch-alto body{position:relative;transform:translateZ(0)}
+/* mosse supreme: la scena si fa buia e il colore dell'eroe entra dai bordi */
+#abilBuio{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 58%,transparent 26%,rgba(4,3,10,.62) 78%,color-mix(in srgb,var(--c,#7ff0e4) 30%,rgba(4,3,10,.8)) 130%)}
+#abilBuio.on{animation:ab-buio 1.7s ease-out}@keyframes ab-buio{0%{opacity:0}12%{opacity:1}70%{opacity:.85}100%{opacity:0}}
+/* il nome della mossa suprema sta in basso a sinistra, piccolo: il centro dello schermo è del colpo */
+#abilSplash.big{left:calc(22px + env(safe-area-inset-left));top:auto;bottom:calc(27% + env(safe-area-inset-bottom));transform:none}
+#abilSplash.big b{font-size:clamp(20px,3.4vw,42px)!important;background:linear-gradient(90deg,rgba(6,4,12,.86),rgba(6,4,12,.55) 70%,transparent)!important;color:#fff!important;border-left:5px solid var(--c,#7ff0e4);padding:.28em 1.4em .3em .6em!important;clip-path:none!important;text-shadow:0 0 18px var(--c,#7ff0e4),2px 2px 0 #000}
+#abilSplash.big.on{animation:as-big 1.5s cubic-bezier(.16,1,.3,1) forwards}@keyframes as-big{0%{opacity:0;transform:translateX(-46px)}14%{opacity:1;transform:none}78%{opacity:1;transform:translateX(6px)}100%{opacity:0;transform:translateX(26px)}}
+/* Potenzia: quanti punti ha l'eroe sul massimo */
+.pts-tot{display:grid;gap:5px;margin:0 0 10px;padding:9px 12px;background:rgba(255,210,122,.07);border-left:3px solid #ffd27a}.pts-tot>div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-2)}
+.pts-tot b{color:#ffd27a}.pts-tot>div:first-child b{font-family:var(--f-display);font-weight:400;font-size:22px}.pts-tot i{font-style:normal}.pts-tot>div:first-child i{font-size:14px;color:var(--ink-2)}.pts-tot small{font-size:12px;color:var(--ink-2)}
+.pts-bar{height:7px;background:rgba(0,0,0,.45)}.pts-bar i{display:block;height:100%;background:linear-gradient(90deg,#b8742a,#ffd27a)}

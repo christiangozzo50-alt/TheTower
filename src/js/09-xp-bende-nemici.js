@@ -25,13 +25,13 @@ function gainXP(v){
   pr.xp+=v;G.runXp+=v;sfx('xp');
   while(pr.lv<MAX_LV&&pr.xp>=xpNeed(pr.lv)){pr.xp-=xpNeed(pr.lv);pr.lv++;levelUp(c);}
 }
-// ogni livello dà punti statistica: 1 fino al 40, 2 dal 41 (ptLiv)
+// ogni livello dà punti statistica: 1 per livello, 70 al massimo (ptLiv); dal 41 l'eroe cresce anche da solo
 function levelUp(c){
   const pr=prog(c.id),pn=ptLiv(pr.lv);pr.pts+=pn;
   sfx('lvl');burst(P.x,P.y+1.2,0xffd27a,30,6,4,0.4);popNum(P.x,P.y+2.6,'Livello '+pr.lv,'xp');
   if(pr.lv===LV_ABIL3){toast(`Terza mossa: ${c.ability3.name}`,touchUI()?'Usa il nuovo tasto viola':`Usala con ${inputLabel('ability3')}`);setupAbilUi();showMeds(G.state==='play');}
   else if(pr.lv===LV_ABIL2){toast(`Nuova mossa: ${c.ability2.name}`,touchUI()?'Usa il nuovo tasto arancione':`Usala con ${inputLabel('ability2')}`);setupAbilUi();showMeds(G.state==='play');}
-  else popNum(P.x,P.y+3.0,pn>1?`+${pn} punti`:'+1 punto','xp');
+  else popNum(P.x,P.y+3.0,pn?'+1 punto':'Più vita e più danno','xp');
   store.set('prog',PROG);
 }
 function ptsHTML(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.alloc).reduce((a,b)=>a+b,0);

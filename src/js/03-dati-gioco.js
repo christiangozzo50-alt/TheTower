@@ -378,7 +378,7 @@ for(const c of CLASSES){const u=UNLOCK[c.id];if(u&&((u.t==='floor'&&UNL.best>=u.
 const RAR_F=[1,1.2,1.45,1.75],rarFor=c=>G.pvp||c.ferro?1:RAR_F[c.tier||0]||1;
 const rarTxt=c=>!c.ferro&&c.tier?`+${Math.round((RAR_F[c.tier]-1)*100)}% danno e vita`:'';
 function classStats(cls,pr){const tr=cls.ferro&&!G.pvp?cls.tier||0:0,s={rar:rarFor(cls),maxHp:Math.round(cls.hp*(1+0.1*tr)),lvDmg:0.08*tr,atkSpd:1,speed:cls.speed,armor:cls.armor,crit:cls.crit,stamMax:100,reach:1};
-  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);s.maxHp=Math.round(s.maxHp*s.rar);return s;}
+  for(const k in pr.alloc)applyPoint(s,k,pr.alloc[k],cls);{const n=G.pvp?0:creLiv(pr.lv||1);s.maxHp+=CRE_HP*n;s.lvDmg+=CRE_DMG*n;s.armor+=CRE_ARM*n;}s.maxHp=Math.round(s.maxHp*s.rar);return s;}
 const S={};   // statistiche dell'eroe in questa scalata
 function resetStats(){const c=G.cls;Object.assign(S,classStats(c,prog(c.id)),{dmgMul:1,jump:17,extraJumps:c.jumps,lifesteal:0,lsUp:0,wave:0,cdMul:1,stamRegen:46});
   if(G.gear)for(const k in G.gear)gearMod(G.gear[k],1);}

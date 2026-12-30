@@ -272,7 +272,7 @@ const newsBox=document.createElement('div');newsBox.id='newsBox';newsBox.hidden=
 <li><b>Equilibrio</b>: guardiani e nemici grossi hanno una barra gialla. Svuotala e crollano a terra.</li>
 <li><b>Cambia colpo</b>: ripetere sempre la stessa mossa rende meno, alternarle rende di più.</li>
 <li><b>Premi di ogni eroe</b>: casse e skin Bronzo, Argento, Oro e Ossidiana, dal livello 10 all'80. Li ritiri al piedistallo.</li>
-<li><b>Punti ed esperienza</b>: 2 punti per livello dal 41, al massimo 20 per statistica, ed esperienza doppia dal livello 50.</li>
+<li><b>Punti ed esperienza</b>: un punto per livello, 70 al massimo per eroe e 20 per statistica, ed esperienza doppia dal livello 50.</li>
 <li><b>Piani alti più giusti</b>: dal 40 in su i nemici non aumentano più, e il Drago e i guardiani volanti ogni tanto atterrano: lì li raggiungi anche da vicino.</li>
 <li><b>Meteore pericolose</b>: fanno molto più male, a te e ai nemici. Attirali sotto!</li>
 <li><b>Mercante e potenziamenti</b>: vedi subito se un affare è meglio di quello che indossi, e punti e premi stanno in una schermata sola.</li>

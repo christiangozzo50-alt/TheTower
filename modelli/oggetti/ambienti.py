@@ -665,5 +665,6 @@ import stanze as _sz   # le stanze private dietro all'armadio
 for _k,_v in (('CAVALIERE','CAV'),('ASSASSINO','ASS'),('MAGO','MAG')): globals()['S_'+_k]=getattr(_sz,_v); globals()['PAL_S_'+_k]=getattr(_sz,'PAL_'+_v)
 import stanze2 as _s2   # le altre dodici stanze
 for _k,_v in (('BERSERKER','BER'),('LANCIERE','LAN'),('ARCIERE','ARC'),('MONACO','MON'),('DRUIDO','DRU'),('CRIOMANTE','GEL'),('TEMPESTA','TEM'),('SAMURAI','SAM'),('NINJA','NIN'),('PALADINO','PALA'),('ASTROMANTE','AST'),('NEGROMANTE','NEG')): globals()['S_'+_k]=getattr(_s2,_v); globals()['PAL_S_'+_k]=getattr(_s2,'PAL_'+_v)
+from arene import ARENE,PAL_ARENE   # le arene del PvP
 import luoghi2 as _l2   # gli altri dodici
 for _k,_v in (('BERSERKER','BER'),('LANCIERE','LAN'),('ARCIERE','ARC'),('ASSASSINO','ASS'),('MONACO','MON'),('DRUIDO','DRU'),('CRIOMANTE','GEL'),('MAGO','FUO'),('TEMPESTA','TEM'),('NINJA','NIN'),('PALADINO','PALA'),('ASTROMANTE','AST')): globals()['L_'+_k]=getattr(_l2,_v); globals()['PAL_L_'+_k]=getattr(_l2,'PAL_'+_v)

@@ -1,7 +1,7 @@
 
 /* =========================================================
    POTENZIA LA CLASSE: livelli al posto delle percentuali, e la potenza delle mosse speciali
-   Ogni livello della classe dà 1 punto (2 dal 41 in su): si spende, fino a 20 per statistica, per alzare di un livello una statistica o una mossa speciale.
+   Ogni livello della classe dà 1 punto, 70 al massimo: si spende, fino a 20 per statistica, per alzare di un livello una statistica o una mossa speciale.
    ========================================================= */
 const AB_MAX=10,AB_STEP=0.1;   // ogni livello di potenza: +10% danno della mossa (non mostrato, si vedono solo i livelli)
 const AB_SLOTS=[[1,'ability','ab1',1],[2,'ability2','ab2',LV_ABIL2],[3,'ability3','ab3',LV_ABIL3]];
@@ -12,7 +12,8 @@ const pips=(n,max)=>{const m=max||10,f=Math.min(m,n%m||(n?m:0)),rounds=Math.floo
   return `<span class="pips${rounds>0?' r'+Math.min(3,rounds):''}" aria-hidden="true">${Array.from({length:m},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</span>`;};
 ptsHTML=function(cls,allowReset){const pr=prog(cls.id),spent=Object.values(pr.alloc).reduce((a,b)=>a+b,0),lv=pr.lv,can=pr.pts>0;
   return `<div class="pts-head"><span>Punti da spendere <b>${pr.pts}</b></span>${allowReset&&spent?'<button class="mini" data-reset="1">Azzera</button>':''}</div>
-  <p class="pts-help">Ogni livello della classe ti dà <b>1 punto</b>, <b>2 dal livello 41</b> in su. Toccando <b>+</b> alzi una statistica (al massimo ${PT_MAX}) o la potenza di una mossa speciale.</p>
+  <div class="pts-tot"><div><span>Punti dell'eroe</span><b>${ptTot(lv)}<i>/${PT_TOT}</i></b></div><div class="pts-bar"><i style="width:${ptTot(lv)/PT_TOT*100}%"></i></div><small>${ptTot(lv)>=PT_TOT?`Hai raggiunto il massimo: ${PT_TOT} punti. Scegli bene dove metterli.`:`Il massimo è <b>${PT_TOT} punti per eroe</b>: non bastano per tutto, scegli il tuo stile.`}</small></div>
+  <p class="pts-help">Ogni livello della classe ti dà <b>1 punto</b>. Toccando <b>+</b> alzi una statistica (al massimo ${PT_MAX}) o la potenza di una mossa speciale.${lv>CRE_DA?` Dal livello 41 cresci anche da solo: <b>+${CRE_HP*creLiv(lv)} vita, +${String(+(CRE_DMG*creLiv(lv)*100).toFixed(1)).replace('.',',')}% danno, +${String(+(CRE_ARM*creLiv(lv)*100).toFixed(1)).replace('.',',')}% armatura</b>.`:' Dal livello 41 l\'eroe diventa più forte anche da solo.'}</p>
   <div class="pts-sec">Statistiche</div>
   <div class="pts2">${PSTATS.map(s=>{const n=pr.alloc[s.id]||0;return `<div class="pt-row"><div class="pt-n"><b>${s.name}</b><small>${PST_HINT[s.id]||''}</small></div>${pips(n,PT_MAX)}<em>${n>=PT_MAX?'Max':n+'/'+PT_MAX}</em><button data-pt="${s.id}" ${can&&n<PT_MAX?'':'disabled'} aria-label="Alza ${s.name} al livello ${n+1}">+</button></div>`;}).join('')}</div>
   <div class="pts-sec">Mosse speciali <small>più livelli, più danno · costano di più, e ogni livello costa un po' più del precedente</small></div>
@@ -39,7 +40,7 @@ const _rsPot=renderSelect;renderSelect=function(){_rsPot.apply(this,arguments);c
   if(G.selTab!=='pt'&&pr.pts>0){const tabs=box.querySelector('.cs-tabs');if(tabs)tabs.insertAdjacentHTML('afterend',`<button class="pts-cta" data-tab="pt">Hai ${pr.pts} ${pr.pts===1?'punto':'punti'}: potenzia la classe</button>`);}
   if(G.selTab==='ab'){const rows=box.querySelectorAll('.cs-abil');AB_SLOTS.forEach(([n,k,id,need],i)=>{const el=rows[i];if(!el)return;const l=pr.alloc[id]||0,lock=pr.lv<need,full=l>=AB_MAX,cost=abCost(l);
     el.querySelector('div').insertAdjacentHTML('beforeend',`<div class="ab-pow">${pips(l,AB_MAX)}<em>${lock?'Potenza —':'Potenza '+(full?'max':'liv. '+l+'/'+AB_MAX)}</em>${lock||full?'':`<button class="mini" data-pt="${id}" ${pr.pts>=cost?'':'disabled'} aria-label="Alza la potenza di ${c[k].name}: costa ${cost} punti">+ ${cost} punti</button>`}</div>`);});
-    if(!pr.pts)box.insertAdjacentHTML('beforeend','<div class="cs-grow">Per potenziare le mosse servono punti: ne ottieni 1 a ogni livello della classe, 2 dal 41 in su.</div>');}};
+    if(!pr.pts)box.insertAdjacentHTML('beforeend','<div class="cs-grow">Per potenziare le mosse servono punti: ne ottieni 1 a ogni livello della classe, 70 al massimo.</div>');}};
 
 /* ---------- potenziare gli oggetti dall'armadio ----------
    Con i rubini ogni arma o pezzo d'armatura sale fino a +10: +5% delle sue statistiche a livello, partendo sempre dai valori di base (b0).
@@ -54,3 +55,5 @@ function upHTML(it,o){const n=o.up||0,p=upCosto(o),si=rubDisp()>=p,col=RARITY[o.
 function upPaga(id){const it=itemById(id);if(!it)return false;const o=it.w||it.g,p=upCosto(o);if((o.up||0)>=UP_MAX||rubDisp()<p)return false;COINS.n-=rubSpesa(p);saveCoins();coinHud();tributo(p);upMetti(o,(o.up||0)+1);
   sfx(o.up>=UP_MAX?'legend':'lvl');SALA.gesto={k:wrSlot,t:0,d:1.25};salaLampo(RARITY[o.rarity].hex,true);if(o.up>=UP_MAX)toast(`${o.name} +${o.up}`,'Potenziamento al massimo');return true;}
 const _uiUp=upgradeItem;upgradeItem=function(o){const n=o.up||0;if(n)upMetti(o,0);const r=_uiUp.apply(this,arguments);if(n)upMetti(o,n);return r;};
+// chi aveva speso più di 70 punti li ha riavuti: glielo si dice una volta, nel seminterrato
+setInterval(()=>{if(G.state!=='cellar'||!G.cls)return;const p=prog(G.cls.id);if(!p.rifatti)return;delete p.rifatti;store.set('prog',PROG);resetStats();toast(`${G.cls.name}: punti da ridistribuire`,`Ora il massimo è ${PT_TOT} punti per eroe. Li trovi in Potenzia.`);},1500);
