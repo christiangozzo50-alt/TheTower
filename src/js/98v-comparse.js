@@ -57,7 +57,7 @@ const _shCm=selShow;selShow=function(dt,t){if(FEP.e)return _shCm.apply(this,argu
 const cmFase=(F,t)=>{let i=0;while(i<F.length&&t>=F[i])t-=F[i++];return i>=F.length?F.length:i+t/F[i];};
 function cmPosa(dt){const R=hero;if(G.state!=='select'||FEP.e||!R||!(R.vero||G.cls&&G.cls.id==='ninja')||!R.legs||!G.cls)return false;const chi=cmChiuso(G.cls),E=ANK.set.get(cmNome()),N=ANK.set.get(cmBase(G.cls));if(!chi&&CMPD[G.cls.id]&&!E)ankCarica(cmNome());if(!N&&ANK_E[cmBase(G.cls)])ankCarica(cmBase(G.cls));
   if(CMP.film&&!CMP.vai)return false;const C=!chi&&E?E:null;if(!C&&!(N&&N.riposo))return false;const M=ankStato(R),o=M.ora;M.S.length=0;M.mos=M.coda=null;if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}let k,T=.7,V=null;
-  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){{const c=N[D.clip||'camminata'];ankLeggi(c,CMP.t/(D.ritmo||.72),o);}k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);k='ce';T=.01;}}
+  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){{const c=N[D.clip||'camminata'];ankLeggi(c,CMP.t/(D.ritmo||.72),o);}k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);T=M.k==='cp'&&!D.nascosto&&!D.orso?.25:.01;k='ce';}}
   else if(C){if((CMP.tp+=dt)>6.2){CMP.tp=0;CMP.posa=(CMP.posa+1)%3;}const c=C['posa'+(CMP.posa+1)];CMP.i=(CMP.i||0)+dt;if(!CMP.posa&&M.k==='ce')CMP.i=0;ankLeggi(c,CMP.i/c.t[0],o);k='q'+CMP.posa;if(M.k==='ce')T=.35;}
   else{CMP.i=(CMP.i||0)+dt;ankLeggi(N.riposo,CMP.i/N.riposo.t[0],o);k='qr';}
   M.wp=R.wpnF?R.wpnF.position.y:null;ankMostra(R,M,k,T,dt);if(R.wpnF)R.wpnF.position.y=0;ankLibera(M);ankCattura(R,M.ult);

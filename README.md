@@ -170,8 +170,11 @@ Le mosse speciali stanno in `modelli/animazioni/speciali.py` (clip `s_<mossa>`, 
 Nel gioco le riproduce `src/js/74b-animazioni.js`: la fase segue i tempi veri dei colpi, quindi portata e danni non cambiano. Eroi in `ANK_E`, nemici in `ANK_N`, guardiani in `ANK_G`/`ANK_GN`.
 Movimenti comuni a tutti gli eroi in `fam.py`; eroi con le armi in `eroi_arti.py`, maghi in `maghi.py`, mostri in `nemici.py` (i file `e_<nome>.py` li richiamano). `piedi.py` controlla appoggi, incroci ed equilibrio. `#animazioni-prima` le spegne.
 
+### Movimenti veri (dal 30 dic 2026)
+Guardia, corsa, salti, scatti, colpi e reazioni dei 14 eroi vengono da attori veri (Mixamo): `modelli/animazioni/vere.py` li porta sullo scheletro e li cuoce in `eroi/anim_<eroe>-4.bin` (elenco `ANK_V4` in 74b). La tabella `F` dice quale movimento usa ogni colpo e il fotogramma dell'impatto; `CHI` a quale famiglia appartiene ogni eroe. Mosse speciali e capriola sono ancora quelle disegnate. `contatti.py` controlla che armi, scudi e braccia non entrino nel corpo e li scosta: si accende con `FIGURE=<cartella coi json delle figure>` prima di `vere.py` e `piedistallo.py`. I file originali di Mixamo NON vanno mai messi nel repository: solo i `.bin`. `#animazioni-disegnate` riporta quelle di prima.
+
 ### Comparse al piedistallo
-`modelli/animazioni/comparse.py` (clip `entra` e `posa1..3`, cotte in `eroi/anim_p_<eroe>-1.bin`) e `src/js/98v-comparse.js` (percorso, inquadrature, effetti, sagome degli eroi bloccati). Per aggiungere un eroe: una funzione in `comparse.py` col suo nome in `NOMI`, e una voce in `CMPD`. Chi non ce l'ha sta fermo nella sua posa di riposo.
+`modelli/animazioni/comparse.py` (clip `entra` e `posa1..3`, cotte in `eroi/anim_p_<eroe>-1.bin`) e `src/js/98v-comparse.js` (percorso, inquadrature, effetti, sagome degli eroi bloccati). I file usati dal gioco sono però i `anim_p_<eroe>-2.bin` di `modelli/animazioni/piedistallo.py`: stesse pose, 60 fotogrammi veri al secondo, senza fermate, col respiro di un attore; l'Arciere è tutto da movimenti veri. Per aggiungere un eroe: una funzione in `comparse.py` col suo nome in `NOMI`, e una voce in `CMPD`. Chi non ce l'ha sta fermo nella sua posa di riposo.
 
 ### Animazioni dei mostri piccoli
 

@@ -11188,7 +11188,7 @@ const _sbAr=stepBody;stepBody=function(b,h){_sbAr(b,h);if(G.pvp&&ARENA&&PVA&&PVA
    ACCOUNT (nome utente + password, per giocare su più dispositivi)
    e AGGIORNAMENTI AUTOMATICI quando esce una nuova versione
    ========================================================= */
-const BUILD_ID='1798643203';
+const BUILD_ID='1798663628';
 // Chiave Web API di Firebase (Impostazioni progetto → Generali). Vuota = account non attivi.
 const FB_KEY='AIzaSyAGoRYCkQJYEvEGLGCEeCwksHGdlMntWrI';
 const AUTH=Object.assign({},store.get('auth',{}));
@@ -17335,9 +17335,11 @@ syncEnemy=function(e,dt){const R=e.parts&&e.parts.rig,M0=R&&R.sc;if(M0)scRimetti
 const ANK={on:SCI.on&&!/animazioni-prima/.test(location.hash),ver:1,set:new Map(),corso:new Map(),salta:false,mosse:!/mosse-prima/.test(location.hash)};
 // file rifatti dopo la pubblicazione (il nome cambia perché il telefono tiene in memoria quello vecchio)
 const ANK_V2=new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco','filatrice','fuochista']);
+// movimenti catturati da attori (modelli/animazioni/vere.py); #animazioni-disegnate riporta quelli di prima
+const ANK_V4=/animazioni-disegnate/.test(location.hash)?new Set():new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco']);
 const ANK_NB=16,ANK_W=ANK_NB*4+3;
 function ankCarica(n){if(!ANK.on||ANK.set.has(n))return Promise.resolve(ANK.set.get(n));let p=ANK.corso.get(n);if(p)return p;
-  p=fetch('eroi/anim_'+n+'-'+(ANK_V3.has(n)?3:ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
+  p=fetch('eroi/anim_'+n+'-'+(n.slice(0,2)==='p_'&&ANK_V4.size?2:ANK_V4.has(n)?4:ANK_V3.has(n)?3:ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
     for(const h of H){const f=new Float32Array(h.f*ANK_W);for(let c=0;c<ANK_W;c++){let a=0;const k=c<ANK_NB*4?1/32767:1/8000;for(let i=0;i<h.f;i++){a=(a+D[h.o+c*h.f+i])<<16>>16;f[i*ANK_W+c]=a*k;}}
       C[h.n]={nome:h.n,n:h.f,ciclo:!!h.c,t:h.t,fasi:h.t.length,f};}
     ANK.set.set(n,C);return C;}).catch(e=>{setTimeout(()=>ANK.corso.delete(n),8000);console.warn('animazioni non scaricate',n,e&&e.message);});
@@ -23016,7 +23018,7 @@ const _shCm=selShow;selShow=function(dt,t){if(FEP.e)return _shCm.apply(this,argu
 const cmFase=(F,t)=>{let i=0;while(i<F.length&&t>=F[i])t-=F[i++];return i>=F.length?F.length:i+t/F[i];};
 function cmPosa(dt){const R=hero;if(G.state!=='select'||FEP.e||!R||!(R.vero||G.cls&&G.cls.id==='ninja')||!R.legs||!G.cls)return false;const chi=cmChiuso(G.cls),E=ANK.set.get(cmNome()),N=ANK.set.get(cmBase(G.cls));if(!chi&&CMPD[G.cls.id]&&!E)ankCarica(cmNome());if(!N&&ANK_E[cmBase(G.cls)])ankCarica(cmBase(G.cls));
   if(CMP.film&&!CMP.vai)return false;const C=!chi&&E?E:null;if(!C&&!(N&&N.riposo))return false;const M=ankStato(R),o=M.ora;M.S.length=0;M.mos=M.coda=null;if(!M.v){ankCattura(R,M.ult);M.k='prima';M.v=1;}let k,T=.7,V=null;
-  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){{const c=N[D.clip||'camminata'];ankLeggi(c,CMP.t/(D.ritmo||.72),o);}k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);k='ce';T=.01;}}
+  if(CMP.film){const D=CMPD[CMP.id];V=D.via(CMP.t);if(D.passo&&CMP.t<D.passo){{const c=N[D.clip||'camminata'];ankLeggi(c,CMP.t/(D.ritmo||.72),o);}k='cp';T=.01;}else{ankLeggi(C.entra,cmFase(D.fasi,CMP.t-(D.passo||0)),o);T=M.k==='cp'&&!D.nascosto&&!D.orso?.25:.01;k='ce';}}
   else if(C){if((CMP.tp+=dt)>6.2){CMP.tp=0;CMP.posa=(CMP.posa+1)%3;}const c=C['posa'+(CMP.posa+1)];CMP.i=(CMP.i||0)+dt;if(!CMP.posa&&M.k==='ce')CMP.i=0;ankLeggi(c,CMP.i/c.t[0],o);k='q'+CMP.posa;if(M.k==='ce')T=.35;}
   else{CMP.i=(CMP.i||0)+dt;ankLeggi(N.riposo,CMP.i/N.riposo.t[0],o);k='qr';}
   M.wp=R.wpnF?R.wpnF.position.y:null;ankMostra(R,M,k,T,dt);if(R.wpnF)R.wpnF.position.y=0;ankLibera(M);ankCattura(R,M.ult);

@@ -11,9 +11,11 @@
 const ANK={on:SCI.on&&!/animazioni-prima/.test(location.hash),ver:1,set:new Map(),corso:new Map(),salta:false,mosse:!/mosse-prima/.test(location.hash)};
 // file rifatti dopo la pubblicazione (il nome cambia perché il telefono tiene in memoria quello vecchio)
 const ANK_V2=new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco','filatrice','fuochista']);
+// movimenti catturati da attori (modelli/animazioni/vere.py); #animazioni-disegnate riporta quelli di prima
+const ANK_V4=/animazioni-disegnate/.test(location.hash)?new Set():new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco']);
 const ANK_NB=16,ANK_W=ANK_NB*4+3;
 function ankCarica(n){if(!ANK.on||ANK.set.has(n))return Promise.resolve(ANK.set.get(n));let p=ANK.corso.get(n);if(p)return p;
-  p=fetch('eroi/anim_'+n+'-'+(ANK_V3.has(n)?3:ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
+  p=fetch('eroi/anim_'+n+'-'+(n.slice(0,2)==='p_'&&ANK_V4.size?2:ANK_V4.has(n)?4:ANK_V3.has(n)?3:ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
     for(const h of H){const f=new Float32Array(h.f*ANK_W);for(let c=0;c<ANK_W;c++){let a=0;const k=c<ANK_NB*4?1/32767:1/8000;for(let i=0;i<h.f;i++){a=(a+D[h.o+c*h.f+i])<<16>>16;f[i*ANK_W+c]=a*k;}}
       C[h.n]={nome:h.n,n:h.f,ciclo:!!h.c,t:h.t,fasi:h.t.length,f};}
     ANK.set.set(n,C);return C;}).catch(e=>{setTimeout(()=>ANK.corso.delete(n),8000);console.warn('animazioni non scaricate',n,e&&e.message);});
