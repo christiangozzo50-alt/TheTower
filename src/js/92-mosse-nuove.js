@@ -51,7 +51,8 @@ function msRoccia(lava){return new THREE.ShaderMaterial({vertexShader:MS_RVS,fra
 function msMesh(nome,mat){const g=MS.geo.get(nome);if(!g)return null;const m=new THREE.Mesh(g,mat);m.renderOrder=3;return m;}
 const msU=(m,k,v)=>{if(m&&m.material&&m.material.uniforms)m.material.uniforms[k].value=v;};
 // effetto che vive dur secondi; alla fine butta via i suoi materiali
-function msVivi(o,dur,fn){const mats=[];o.traverse(c=>{if(c.material)mats.push(c.material);});
+let MSZ=0;   // sposta indietro gli effetti: chi li lancia deve restare visibile
+function msVivi(o,dur,fn){if(MSZ&&o.position)o.position.z+=MSZ;const mats=[];o.traverse(c=>{if(c.material)mats.push(c.material);});
   return fxAdd(o,dur,(o,k,dt)=>{dt=dt||0;for(const m of mats)if(m.uniforms)m.uniforms.uT.value+=dt;fn(o,k,dt);if(k>=1)for(const m of mats)m.dispose();});}
 const msGruppo=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z||0);return g;};
 

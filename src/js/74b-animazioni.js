@@ -13,11 +13,13 @@ const ANK={on:SCI.on&&!/animazioni-prima/.test(location.hash),ver:1,set:new Map(
 const ANK_V2=new Set(['cavaliere','berserker','lanciere','assassino','mago','criomante','tempesta','druido','astromante','negromante','paladino','arciere','samurai','monaco','filatrice','fuochista']);
 const ANK_NB=16,ANK_W=ANK_NB*4+3;
 function ankCarica(n){if(!ANK.on||ANK.set.has(n))return Promise.resolve(ANK.set.get(n));let p=ANK.corso.get(n);if(p)return p;
-  p=fetch('eroi/anim_'+n+'-'+(ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
+  p=fetch('eroi/anim_'+n+'-'+(ANK_V3.has(n)?3:ANK_V2.has(n)?2:ANK.ver)+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(gonfiaPresto).then(u=>{u=u.slice();const dv=new DataView(u.buffer),hl=dv.getUint32(0,true),H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),D=new Int16Array(u.buffer,4+hl),C={};
     for(const h of H){const f=new Float32Array(h.f*ANK_W);for(let c=0;c<ANK_W;c++){let a=0;const k=c<ANK_NB*4?1/32767:1/8000;for(let i=0;i<h.f;i++){a=(a+D[h.o+c*h.f+i])<<16>>16;f[i*ANK_W+c]=a*k;}}
       C[h.n]={nome:h.n,n:h.f,ciclo:!!h.c,t:h.t,fasi:h.t.length,f};}
     ANK.set.set(n,C);return C;}).catch(e=>{setTimeout(()=>ANK.corso.delete(n),8000);console.warn('animazioni non scaricate',n,e&&e.message);});
   ANK.corso.set(n,p);return p;}
+// chi ha anche il gesto del colpo finale (s_f_<mossa>)
+const ANK_V3=new Set(['cavaliere','berserker','lanciere','assassino','criomante','tempesta','negromante','paladino','arciere','samurai']);
 /* ---------- posa: 16 rotazioni + bacino ---------- */
 const ankPosa=()=>new Float32Array(ANK_W);
 function ankNorm(o,i){const l=1/(Math.hypot(o[i],o[i+1],o[i+2],o[i+3])||1);o[i]*=l;o[i+1]*=l;o[i+2]*=l;o[i+3]*=l;}
@@ -57,7 +59,7 @@ const ankSpeciale=C=>P.dead||P.rebirth||P.bearT>0||P.slowT>0&&!P.atk||!ankMosseV
 /* Mosse speciali: il tempo è quello del gioco, quindi il gesto cade dove cade l'effetto (che non cambia).
    Chi corre o è in aria muove le gambe per conto suo e fa la mossa col busto; chi corre dopo il colpo non resta impalato: la coda va più svelta. */
 const ANK_INTERE=new Set(['carica','fenice','iaido','turbine','tempestalame','drago','ascesa']),ankPreso=()=>P.chargeT>0||P.spinT>0||!!P.dragon;   // il corpo intero anche in aria, finché dura lo scatto, il giro o il balzo
-const ANK_SUOI=new Set(['raffica','centopugni','mille']);   // fanno partire colpi loro: il gesto è uno solo, della mossa
+const ANK_SUOI=new Set(['raffica','centopugni','mille','f_mille']);   // fanno partire colpi loro: il gesto è uno solo, della mossa
 const ANK_SCUDO=new Set(['scudo','scudodivino']);
 function ankMossa(C,M,dt){if(!ankMosseVive(C)){M.mos=null;return null;}
   if(P.msS!=null&&M.m0!==P.msS){const da=G.time-P.msS;M.m0=P.msS;const c=C['s_'+P.msN];if(c&&da>=0&&da<.6){M.mos={c,id:P.msN,h:P.hurtT||0,d:0,t:Math.max(0,da-dt),A:P.atk,n:(M.nm=(M.nm||0)+1)};M.coda=M.das=M.col=M.att=M.fr=null;}}

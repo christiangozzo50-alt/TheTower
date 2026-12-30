@@ -27,10 +27,12 @@ const SUP={
 /* ---------- aspetto ---------- */
 MS_SOL.iceberg=[0x0d3a78,0x4fa6e2,0xbfeeff];
 const supF=(n,pal,o)=>mkF(n,pal,Object.assign({rip:[2,1.4],vel:[-1.4,.3],cal:1.0,int:.92},o||{}));
-function supBotto(x,y,pal,s){msScoppio(x,y+.7,.85*s,pal,true);msOnda(x,y+.05,6.4*s,pal,.75);msOnda(x,y+1.1,4.6*s,pal,.5,true,1);msCorona(x,y,2.1*s,pal,.7,.95);const r=mkS('cerchio_rocce','roccia');
-  if(r){r.position.set(x,y,0);msVivi(r,1,(r,k)=>{const e=easeOutBack(Math.min(1,k*5));r.position.y=y-.8+.8*e-(k>.65?(k-.65)/.35*1:0);r.scale.set(2.5*s,.8*s,1.8*s);msU(r,'uA',k>.8?(1-k)/.2:1);});}}
+const supMio=(x,y)=>Math.abs(x-(MSR||P).x)<1.7&&Math.abs(y-(MSR||P).y)<2.5;   // l'effetto è addosso a chi lo lancia: gli va dietro, non davanti
+function supBotto(x,y,pal,s){const su=supMio(x,y);MSZ=su?-1.3:0;try{supBotto2(x,y,pal,su?s*.92:s,su);}finally{MSZ=0;}}
+function supBotto2(x,y,pal,s,su){msScoppio(x,y+.7,.85*s,pal,true);msOnda(x,y+.05,6.4*s,pal,.75);msOnda(x,y+1.1,4.6*s,pal,.5,true,1);msCorona(x,y,2.1*s,pal,.7,.95);const r=mkS('cerchio_rocce','roccia');
+  if(r){r.position.set(x,y,0);msVivi(r,1,(r,k)=>{const e=easeOutBack(Math.min(1,k*5));r.position.y=y-.8+.8*e-(k>.65?(k-.65)/.35*1:0);r.scale.set(2.5*s,(su?.55:.8)*s,(su?1.1:1.8)*s);msU(r,'uA',k>.8?(1-k)/.2:1);});}}
 // arma che cade dall'alto: h secondi di caduta, poi resta piantata e si consuma
-function supCade(nome,x,y,s,h,pal,f,o){const m=supF(nome,pal,o);if(!m)return false;const D=h+.95;let giu=false;m.position.set(x,y+11,1.3);m.renderOrder=6;m.material.depthTest=false;
+function supCade(nome,x,y,s,h,pal,f,o){const m=supF(nome,pal,o);if(!m)return false;const D=h+.95;let giu=false;const su=supMio(x,y);m.position.set(x,y+11,su?-1.1:1.3);if(!su){m.renderOrder=6;m.material.depthTest=false;}
   msVivi(m,D,(m,k)=>{const t=k*D,u=Math.min(1,t/h);m.position.y=y+(1-u*u*u)*9-(u>=1?.25*s:0);const v=u<1?1.12-.12*u:1+.06*Math.sin((t-h)*40)*Math.max(0,1-(t-h)*6);m.scale.set(s*f/v,s*v,s);if(u>=1&&!giu){giu=true;supBotto(x,y,pal,.72);}msU(m,'uDis',t>h+.5?(t-h-.5)/.45*1.25:0);});
   msSigillo(x,y,h+.15,2.4,pal,1);return true;}
 Object.assign(MSF,{
@@ -79,8 +81,10 @@ function supColpo(id){const T=SUP[id];if(!T||P.dead)return;const L=G.bounds.left
   let x=P.x;if(T.davanti){const e=nearest(1,P.x+f*3,7)[0];x=clamp(e?e.x:P.x+f*3.4*T.davanti,L,R);}
   if(T.vicino){const e=nearest(1,P.x,T.vicino)[0];if(e)x=clamp(e.x,L,R);}
   const pc=supPal(),visto=fxMossa('sup_'+id,x,y,f,T.h,pc);if(!visto)fxPillar(x,y,0,FX(),1.6,9,.6);
+  // il gesto che chiama il colpo (clip s_f_ in 74b): cade nello stesso istante, e lo vedono anche gli altri giocatori
+  {const C=ANK.set.get(G.cls.id);if(C&&C['s_f_'+id]){P.msN='f_'+id;P.msS=G.time;P.msC=((P.msC||0)+1)%1000;P.mossaDur=0;}}
   // durante la caduta l'eroe non subisce colpi: è il momento della mossa
-  P.invul=Math.max(P.invul||0,T.h+.15);
+  P.invul=Math.max(P.invul||0,T.h+.15);P.intero=G.time+T.h+.2;
   later(T.h,()=>{if(P.dead)return;const o=Object.assign({hs:.4,unblockable:true},T.o),m=T.mul*(o.k||1);delete o.k;shake(.8);G.camPunch=Math.max(G.camPunch||0,.8);G.hitstop=Math.max(G.hitstop,.11);sfx('boom');padRumble(.9);
     const n=aoe(x,y+1,T.r,m,o);if(T.cura&&n)heal(Math.round(S.maxHp*T.cura*Math.min(3,n)));});}
 const _daSup=doAbility;doAbility=function(id){const T=SUP[id],r=_daSup.apply(this,arguments);if(!T)return r;supBuio(FX());if(T.suolo){P.supSuolo=id;return r;}later(T.t,()=>supColpo(id));
@@ -95,7 +99,8 @@ const _diSup=dragonImpact;dragonImpact=function(){const r=_diSup.apply(this,argu
  for(const c of CLASSES)if(c.ability3&&D[c.ability3.id])c.ability3.desc=D[c.ability3.id];}
 /* ---------- le mosse degli altri giocatori ---------- */
 const mfxOn=()=>MP.live()&&G.scene==='tower'&&!MSR&&!(typeof SPEC!=='undefined'&&SPEC.on)&&G.state!=='menu';
-const _fmSup=fxMossa;fxMossa=function(tipo,x,y,a,b,pc){const r=_fmSup.apply(this,arguments);if(r&&mfxOn()&&!MP.ghost)try{MP.send({t:'mfx',pid:MP.myPid,f:G.floor,k:tipo,x:r2(x),y:r2(y),a:r2(+a||0),b:r2(+b||0),c:pc||''});}catch(e){}return r;};
+const _fmSu0=fxMossa,_fmSup=function(tipo,x,y){const z=MSZ;if(!/^sup_/.test(tipo)&&supMio(x,y))MSZ=-1;try{return _fmSu0.apply(this,arguments);}finally{MSZ=z;}};
+fxMossa=function(tipo,x,y,a,b,pc){const r=_fmSup.apply(this,arguments);if(r&&mfxOn()&&!MP.ghost)try{MP.send({t:'mfx',pid:MP.myPid,f:G.floor,k:tipo,x:r2(x),y:r2(y),a:r2(+a||0),b:r2(+b||0),c:pc||''});}catch(e){}return r;};
 const _mmSup=mpMsg;mpMsg=function(m,from){if(!m||m.t!=='mfx')return _mmSup.apply(this,arguments);const pid=MP.host?from:m.pid;if(MP.host){m.pid=pid;MP.bcast(m,pid);}
   if(pid===MP.myPid||G.scene!=='tower'||!G.pvp&&m.f!==G.floor||typeof m.k!=='string'||!Object.prototype.hasOwnProperty.call(MSF,m.k)||![m.x,m.y,m.a,m.b].every(Number.isFinite))return;const R=MP.players.get(pid);if(!R||(R.mfN=R.mfT===Math.floor(G.time)?(R.mfN||0)+1:0)>40)return;R.mfT=Math.floor(G.time);
   MSR=R;try{_fmSup(m.k,m.x,m.y,m.a,m.b,String(m.c||''));}finally{MSR=null;}if(/^sup_/.test(m.k)){supBuio((MS_PAL[m.c]||MS_PAL.cavaliere)[1]);shake(.3);}};
