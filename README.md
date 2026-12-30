@@ -53,6 +53,8 @@ I modelli 3D sono in `eroi/` (`<nome>-4.bin`) e si scaricano solo quando servono
 Gli script di Blender esportano `<nome>-3.json`; `strumenti/comprimi-modelli.mjs` li trasforma nei `.bin` (stesse forme, un quarto del peso, più i livelli ridotti per quando sono piccoli a schermo):
 `npm i meshoptimizer@1.3.0 && node strumenti/comprimi-modelli.mjs <cartella json> eroi [filtro]`
 
+Se un modello già pubblicato cambia, gli si dà un numero nuovo nella tabella `EV_NUOVI` di `54-eroi-veri.js` (es. `cavaliere0-5.bin`): i telefoni tengono i file vecchi per sempre. L'elmo del Cavaliere base (B, barbuta reale) nasce da `modelli/eroi/elmi_cavaliere_dal_vivo.py`, che contiene anche le versioni A e C.
+
 `versione.txt` lo scrive `build.py`: il gioco aperto lo controlla ogni minuto per sapere se c'è un aggiornamento. Va sempre pubblicato insieme a `index.html`.
 Gli oggetti nuovi si generano con Blender 5.2 (`pip install bpy==5.2.2`): `modelli/oggetti/cuoci_equip.py`, `cuoci_armi.py`, e `vetrina.py` per il file .blend con tutta la collezione (i percorsi in cima ai programmi vanno adattati).
 

@@ -9,6 +9,8 @@
 const EV={on:!/eroi-prima/.test(location.hash),ver:4,dati:new Map(),corso:new Map(),no:new Set(),H:.225,S:.76,A:.60};
 // una forma scaricata si apre solo la prima volta che serve: quelle mai viste non occupano memoria
 EV.dati.get=function(n){const D=Map.prototype.get.call(this,n);if(!D||!D.chiuso)return D;const E=evLeggi(D.chiuso,n);E.nome=n;this.set(n,E);return E;};
+// modelli rifatti dopo la pubblicazione: il numero nuovo fa scaricare la forma nuova anche a chi ha già quella vecchia sul telefono
+const EV_NUOVI={cavaliere0:5};
 const EVS=['pelle','capelli','stoffa','stoffa2','stoffa3','cuoio','cuoio2','acciaio','acciaio2','oro','scuro','bianco','iride','bocca','pelo','gemma','lana','osso'];
 const EVM={acciaio:.55,acciaio2:.45,oro:.55,gemma:1,bianco:0};
 const evNome=(id,sk)=>id+(sk||0);
@@ -23,7 +25,7 @@ function scarica(u){return new Promise((ok,no)=>{const prova=k=>{SCA.coda.push((
     fetch(u,ac?{signal:ac.signal}:undefined).then(r=>{if(!r.ok){const e=new Error(r.status);e.no=r.status===404;throw e;}return r.arrayBuffer();}).then(gonfiaPresto).then(mdApri).then(j=>{clearTimeout(tm);fine();ok(j);},e=>{clearTimeout(tm);fine();if(e&&e.no||k>=9)return no(e);setTimeout(()=>prova(k+1),Math.min(15000,700*Math.pow(1.8,k)));});});scaAvanti();};prova(0);});}
 function scaAvanti(){while(SCA.n<SCA.max&&SCA.coda.length)SCA.coda.shift()();}
 function evCarica(nome){if(!EV.on||EV.dati.has(nome)||EV.no.has(nome))return Promise.resolve(EV.dati.get(nome));let p=EV.corso.get(nome);if(p)return p;
-  p=scarica('eroi/'+nome+'-'+EV.ver+'.bin').then(j=>{EV.dati.set(nome,{nome,chiuso:j});return EV.dati.get(nome);}).catch(e=>{EV.no.add(nome);setTimeout(()=>EV.no.delete(nome),6000);console.warn('eroe non scaricato',nome,e&&e.message);}).finally(()=>EV.corso.delete(nome));
+  p=scarica('eroi/'+nome+'-'+(EV_NUOVI[nome]||EV.ver)+'.bin').then(j=>{EV.dati.set(nome,{nome,chiuso:j});return EV.dati.get(nome);}).catch(e=>{EV.no.add(nome);setTimeout(()=>EV.no.delete(nome),6000);console.warn('eroe non scaricato',nome,e&&e.message);}).finally(()=>EV.corso.delete(nome));
   EV.corso.set(nome,p);return p;}
 /* ---------- scheletro ---------- */
 const evG=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
@@ -100,7 +102,7 @@ function evRasa(R,m){const D=R.evD;if(!R.pelle)return;if(!m){if(R.rasa){R.pelle.
   const g0=R.rasa?R.rasa.g0:R.pelle.geometry,cp=(g,a)=>{const n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setAttribute('position',a);n.setIndex(g.index);n.drawRange=g.drawRange;n.boundingSphere=evLim.clone();n.userData.keep=true;return n;};
   R.rasa={g0};R.pelle.geometry=cp(g0,M[m].p);R.pelle.userData.hull.geometry=cp(D.hg,M[m].h);}
 // dove si posa il fregio: sopra la tesa se c'è, altrimenti all'altezza della fronte, sul giro vero della testa
-function evFronte(R){const D=R.evD;if(D.fronte)return D.fronte;const P_=gearFit(R),tesa=P_.brimR>.19&&P_.band(P_.brimY+.06,P_.brimY+.10).rx<P_.brimR*.8,y=tesa&&D.slot.length?P_.crownY:.105,b=P_.band(y-.02,y+.02);
+function evFronte(R){const D=R.evD;if(D.fronte)return D.fronte;const P_=gearFit(R),tesa=D.nome!=='cavaliere0'&&P_.brimR>.19&&P_.band(P_.brimY+.06,P_.brimY+.10).rx<P_.brimR*.8,y=tesa&&D.slot.length?P_.crownY:.105,b=P_.band(y-.02,y+.02);
   if(!tesa||y>P_.top-.03){const z=(b.zf+b.zb)/2;return D.fronte={y:Math.min(y,.105),rx:Math.min(b.rx,z*.98),zf:b.zf,zb:b.zb};}return D.fronte={y,rx:b.rx,zf:b.zf,zb:b.zb};}
 gearBuild=function(R,cls,gear){if(!R||!R.vero)return _gbEv(R,cls,gear);
   for(const o of R.gearObjs||[])if(o.parent)o.parent.remove(o);R.gearObjs=[];evRasa(R,0);if(!gear)return;let rasa=0;
